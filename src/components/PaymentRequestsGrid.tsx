@@ -543,7 +543,6 @@ const PaymentRequestsGrid: React.FC = () => {
                         >
                           <Icon icon={DollarSign} />
                         </button>
-                        {(authService.getUser()?.role === 'admin' || (authService.getUser()?.role === 'staff' && canFinance('finance.reconcile'))) && request.status !== 'cancelled' && !request.participantBookings?.length && <button type="button" className="rounded border border-blue-300 px-3 py-2 text-sm text-blue-700" onClick={()=>setLinkingRequest(request)}>Link existing payment</button>}
                         <button
                           onClick={() => handleSendPaymentRequest(request)}
                           className="icon-action-btn icon-action-btn-view disabled:opacity-50"
@@ -566,6 +565,10 @@ const PaymentRequestsGrid: React.FC = () => {
                           <Icon icon={Edit2} />
                         </button>
                         <Dropdown trigger={['click']} open={openActionMenu === request._id} onOpenChange={(open, info) => { if (info.source === 'trigger') setOpenActionMenu(open ? request._id : null); }} menu={{ items: [
+                          ...((authService.getUser()?.role === 'admin' || (authService.getUser()?.role === 'staff' && canFinance('finance.reconcile')))
+                            && request.status !== 'cancelled' && !request.participantBookings?.length
+                            ? [{ key: 'link-payment', label: 'Link existing payment', onClick: () => { setOpenActionMenu(null); setLinkingRequest(request); } }]
+                            : []),
                           { key: 'share', label: 'Copy payment message or link', onClick: () => { setOpenActionMenu(null); setShareRequest(request); } },
                           { key: 'duplicate', label: <DuplicatePaymentRequestButton request={request} className="request-grid-duplicate" /> },
                           ...(canFinance('finance.requests') && request.status !== 'cancelled' && request.status !== 'paid' ? [{ key: 'cancel', label: 'Cancel invoice (Storno)', icon: <Slash size={16} />, danger: true, onClick: () => { setOpenActionMenu(null); setCancellingRequest(request); setCancelReason('Client did not pay'); } }] : []),

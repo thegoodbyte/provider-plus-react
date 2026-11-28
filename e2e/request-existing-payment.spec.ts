@@ -67,10 +67,12 @@ for (const width of [1440, 390])
         .filter({
           has: page.getByRole("button", { name: "1900", exact: true }),
         });
+    const openLinkDialog = async () => {
+      await gridRow().getByRole("button", { name: "More actions for request 1900", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Link existing payment", exact: true }).click();
+    };
     await page.goto("/admin/payment-requests");
-    await gridRow()
-      .getByRole("button", { name: "Link existing payment", exact: true })
-      .click();
+    await openLinkDialog();
     const dialog = page.getByRole("dialog");
     await expect(
       dialog.getByRole("button", { name: "Retry matching payments" }),
@@ -99,9 +101,7 @@ for (const width of [1440, 390])
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await snapshot()).toEqual(before);
     expect(writes).toEqual([]);
-    await gridRow()
-      .getByRole("button", { name: "Link existing payment", exact: true })
-      .click();
+    await openLinkDialog();
     await dialog
       .getByLabel("Payment date from", { exact: true })
       .fill("2026-10-20");
@@ -146,9 +146,7 @@ for (const width of [1440, 390])
     ).not.toBe("paid");
     expect(saved.bookings[0].amountPaid).toBe(100);
     expect(saved.bookings[0].totalAmount).toBe(7500);
-    await gridRow()
-      .getByRole("button", { name: "Link existing payment", exact: true })
-      .click();
+    await openLinkDialog();
     await dialog
       .getByLabel("Payment date from", { exact: true })
       .fill("2026-10-20");

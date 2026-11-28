@@ -33,6 +33,19 @@ for (const width of [1800,1024,390,320]) test(`compact reference with linked/unl
  await page.getByRole('heading',{name:/payment requests/i}).scrollIntoViewIfNeeded();
  await page.screenshot({path:test.info().outputPath('compact-grid.png'),fullPage:true});
  await row.screenshot({path:test.info().outputPath('compact-row.png')});
+ const unlinked = page.getByRole('row').filter({
+  has: page.getByRole('button', { name: '1465', exact: true }),
+ });
+ await expect(unlinked.getByRole('button', { name: 'Link existing payment', exact: true })).toHaveCount(0);
+ if (width >= 1024) expect((await unlinked.boundingBox())!.height).toBeLessThan(150);
+ await unlinked.getByRole('button', { name: 'More actions for request 1465' }).click();
+ await page.getByRole('menuitem', { name: 'Link existing payment', exact: true }).click();
+ const linkDialog = page.getByRole('dialog', { name: 'Link existing payment to request #1465' });
+ await expect(linkDialog).toBeVisible();
+ await linkDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+ await expect(linkDialog).toBeHidden();
+ await expect(page.getByRole('menu')).toHaveCount(0);
+ await unlinked.screenshot({ path: test.info().outputPath('unlinked-compact-row.png') });
  await row.getByRole('button',{name:'More actions for request INV-997'}).click();
  const duplicate=page.getByRole('button',{name:'Duplicate payment request',exact:true});await expect(duplicate).toHaveText(/Duplicate/);await duplicate.scrollIntoViewIfNeeded();
  if(process.env.GRID_ARTIFACT_DIR){await row.screenshot({path:process.env.GRID_ARTIFACT_DIR+`/row-${width}.png`});await page.screenshot({path:process.env.GRID_ARTIFACT_DIR+`/grid-${width}.png`,fullPage:true});}
