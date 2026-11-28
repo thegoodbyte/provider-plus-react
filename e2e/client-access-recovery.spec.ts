@@ -1,0 +1,14 @@
+import {test,expect}from '@playwright/test';import fs from 'node:fs';
+const file=process.env.CLIENT_RECOVERY_FIXTURE,f=file?JSON.parse(fs.readFileSync(file,'utf8')):{};const portal=process.env.CLIENT_PORTAL_FIXTURE_BASE_URL;test.skip(!file||!portal,'Requires fresh recovery API/Mongo and matching client portal');test.describe.configure({mode:'serial'});
+for(const width of [1440,390])test(`existing client recovers access without duplicate application or unverified PIN change at ${width}px`,async({page,request},info)=>{
+ const seed=await(await request.post(f.url+'/fixture/recovery-reset')).json();await page.setViewportSize({width,height:1000});await page.addInitScript(()=>{localStorage.clear();sessionStorage.clear()});
+ let confirmations=0;
+ await page.route('**/*',async route=>{const q=route.request(),u=new URL(q.url());if(!['xhr','fetch'].includes(q.resourceType()))return route.continue();if(u.pathname.startsWith('/public/client-access/')){if(u.pathname.endsWith('/confirm'))confirmations++;return route.fulfill({response:await route.fetch({url:f.url+u.pathname})})}return route.fulfill({json:[]})});
+ await page.goto(new URL('/recover-access',portal!).href);await page.getByLabel('Email address').fill(seed.email);await page.getByRole('button',{name:'Email recovery link'}).click();await expect(page.getByRole('status')).toContainText('If portal access is available');
+ const messages=await(await request.get(f.url+'/fixture/recovery-emails')).json();expect(messages).toHaveLength(1);const proofURL=messages[0].bodyText.match(/https?:\/\/\S+/)[0],token=new URL(proofURL).hash;
+ await page.goto(new URL('/recover-access'+token,portal!).href);await expect(page.getByRole('button',{name:'Verify link and set new PIN'})).toBeVisible();expect(confirmations).toBe(0);
+ await page.getByRole('button',{name:'Verify link and set new PIN'}).click();const pin=await page.getByLabel('New login PIN').innerText();expect(pin).toMatch(/^\d{6}$/);expect(new URL(page.url()).hash).toBe('');
+ const login=await request.post(f.url+'/auth/client-login',{data:{email:seed.email,code:pin}});expect(login.status()).toBe(201);expect((await login.json()).client.id).toBe(seed.id);
+ const state=await(await request.get(f.url+'/fixture/recovery-state')).json();expect(state.clients).toHaveLength(1);expect(state.clients[0]._id).toBe(seed.id);expect(state.clients[0].workflowStatus).toBe('entered');
+ await page.screenshot({path:info.outputPath('recovered-access.png'),fullPage:true});await page.goto(new URL('/recover-access'+token,portal!).href);await page.getByRole('button',{name:'Verify link and set new PIN'}).click();await expect(page.getByRole('alert')).toContainText('invalid, expired or already used');await expect(page.getByLabel('New login PIN')).toHaveCount(0);await page.unrouteAll({behavior:'wait'});
+});
