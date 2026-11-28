@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MedicalReviewQuickAccessPage from './MedicalReviewQuickAccessPage';
 import { medicalReviewRequestsApi } from '../services/api';
 
@@ -21,25 +21,37 @@ const request: any = {
   _id: 'request-1',
   display_id: 1245,
   requestType: 'liver_panel_review',
+  status: 'pending',
   clientId: { firstName: 'Ewa', lastName: 'Franus' },
   retreatId: { code: 'NOV-29' },
 };
-const artifacts: any = [
-  { _id: 'artifact-1', title: 'Liver panel results', files: [{ fileName: 'liver.pdf', url: 'https://files.example.invalid/liver.pdf' }] },
+
+const imageArtifacts: any = [
+  {
+    _id: 'artifact-1',
+    title: 'Entry EKG',
+    files: [
+      { fileName: 'ekg-1.jpg', url: 'https://files.example.invalid/ekg-1.jpg', mimeType: 'image/jpeg' },
+      { fileName: 'ekg-2.jpg', url: 'https://files.example.invalid/ekg-2.jpg', mimeType: 'image/jpeg' },
+      { fileName: 'ekg-3.jpg', url: 'https://files.example.invalid/ekg-3.jpg', mimeType: 'image/jpeg' },
+    ],
+  },
 ];
+
+const getSubmitButton = () => screen.getByRole('button', { name: /Choose a decision|Submit review|Submitting/ });
 
 describe('MedicalReviewQuickAccessPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('loads the record and renders client, request type, retreat and documents', async () => {
-    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts } } as any);
+  it('loads the record and renders client, request type, retreat and status', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
     render(<MedicalReviewQuickAccessPage />);
     expect(await screen.findByText('Ewa Franus')).toBeInTheDocument();
-    expect(screen.getByText('Liver Panel Review')).toBeInTheDocument();
-    expect(screen.getByText('NOV-29')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open liver.pdf' })).toHaveAttribute('href', 'https://files.example.invalid/liver.pdf');
+    expect(screen.getAllByText('Liver Panel Review').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Retreat NOV-29').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Awaiting review').length).toBeGreaterThan(0);
     expect(api.getQuickAccess).toHaveBeenCalledWith('1245', 'synthetic-token');
   });
 
@@ -48,42 +60,146 @@ describe('MedicalReviewQuickAccessPage', () => {
     render(<MedicalReviewQuickAccessPage />);
     expect(await screen.findByText("This link can't be opened")).toBeInTheDocument();
     expect(screen.getByText('Medical review link is invalid or expired')).toBeInTheDocument();
-    expect(screen.queryByText('Submit review')).not.toBeInTheDocument();
+    expect(screen.queryByText('No decision yet')).not.toBeInTheDocument();
   });
 
-  it('keeps the submit button disabled until a decision is picked and the note is long enough', async () => {
+  it('renders the empty-documents state when there are no artifacts', async () => {
     api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
     render(<MedicalReviewQuickAccessPage />);
-    const submit = await screen.findByRole('button', { name: 'Submit review' });
+    expect(await screen.findByText('No documents are attached to this request.')).toBeInTheDocument();
+  });
+
+  it('renders all 5 decision options with icon, label and description, each selectable', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    await screen.findByText('Your decision');
+
+    const expected: Array<[string, string]> = [
+      ['OK', 'Approved — clear to proceed'],
+      ['Caution', 'Approved with conditions'],
+      ['Declined', 'Not safe to attend'],
+      ['Need more info', 'Ask client for more documents'],
+      ['Will not do', 'Pass to another advisor'],
+    ];
+    expected.forEach(([label, description]) => {
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(description)).toBeInTheDocument();
+    });
+
+    const okButton = screen.getByText('OK').closest('button') as HTMLElement;
+    fireEvent.click(okButton);
+    expect(okButton).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('keeps the footer button inert as "Choose a decision" until a decision is picked, then requires notes', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    expect(await screen.findByText('No decision yet')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('OK').closest('button') as HTMLElement);
+    expect(await screen.findByText('OK selected')).toBeInTheDocument();
+    const submit = getSubmitButton();
+    expect(submit).toHaveTextContent('Submit review');
     expect(submit).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Approved — clear to proceed' }));
-    expect(submit).toBeDisabled();
+
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'A' } });
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Looks fine' } });
     expect(submit).toBeEnabled();
   });
 
-  it('submits the chosen decision and note, then shows the confirmation screen', async () => {
+  it('submits a normal decision with reviewDecision and medicalStaffNotes only, then shows the confirmation screen', async () => {
     api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
     api.submitQuickAccessDecision.mockResolvedValue({ data: { ...request, reviewDecision: 'caution' } } as any);
     render(<MedicalReviewQuickAccessPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Approved with caution' }));
+    fireEvent.click(await screen.findByText('Caution').then((el) => el.closest('button') as HTMLElement));
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Mild elevation, monitor' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
-    await waitFor(() => expect(api.submitQuickAccessDecision).toHaveBeenCalledWith('1245', 'synthetic-token', { reviewDecision: 'caution', medicalStaffNotes: 'Mild elevation, monitor' }));
+    fireEvent.click(getSubmitButton());
+    await waitFor(() => expect(api.submitQuickAccessDecision).toHaveBeenCalledWith('1245', 'synthetic-token', {
+      reviewDecision: 'caution', medicalStaffNotes: 'Mild elevation, monitor',
+    }));
     expect(await screen.findByText('Thank you')).toBeInTheDocument();
     expect(screen.getByText('Your review has been recorded.')).toBeInTheDocument();
+  });
+
+  it('reveals the WONT_DO reason field only when Will not do is selected, requiring a note only for "other"', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    await screen.findByText('Your decision');
+    expect(screen.queryByLabelText('Why are you passing this along?')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Will not do').closest('button') as HTMLElement);
+    const reasonSelect = await screen.findByLabelText('Why are you passing this along?');
+    const submit = getSubmitButton();
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(reasonSelect, { target: { value: 'not_relevant' } });
+    expect(submit).toBeEnabled();
+    expect(screen.queryByLabelText('Explain why this will not be done')).not.toBeInTheDocument();
+
+    fireEvent.change(reasonSelect, { target: { value: 'other' } });
+    expect(submit).toBeDisabled();
+    const noteField = screen.getByLabelText('Explain why this will not be done');
+    fireEvent.change(noteField, { target: { value: 'A' } });
+    expect(submit).toBeDisabled();
+    fireEvent.change(noteField, { target: { value: 'Pass to Dr. Nowak' } });
+    expect(submit).toBeEnabled();
+  });
+
+  it('submits WONT_DO with wontDoReason/wontDoNote plus medicalStaffNotes', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    api.submitQuickAccessDecision.mockResolvedValue({ data: { ...request, reviewDecision: 'WONT_DO' } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Will not do').then((el) => el.closest('button') as HTMLElement));
+    fireEvent.change(screen.getByLabelText('Why are you passing this along?'), { target: { value: 'other' } });
+    fireEvent.change(screen.getByLabelText('Explain why this will not be done'), { target: { value: 'Pass to Dr. Nowak, out of my scope' } });
+    fireEvent.click(getSubmitButton());
+    await waitFor(() => expect(api.submitQuickAccessDecision).toHaveBeenCalledWith('1245', 'synthetic-token', {
+      reviewDecision: 'WONT_DO',
+      medicalStaffNotes: "Won't do: other",
+      wontDoReason: 'other',
+      wontDoNote: 'Pass to Dr. Nowak, out of my scope',
+    }));
+    expect(await screen.findByText('Thank you')).toBeInTheDocument();
   });
 
   it('shows a distinct message when the link is no longer valid for the reviewer', async () => {
     api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
     api.submitQuickAccessDecision.mockRejectedValue({ response: { status: 403, data: { message: 'Forbidden' } } });
     render(<MedicalReviewQuickAccessPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Not safe to proceed' }));
+    fireEvent.click(await screen.findByText('Declined').then((el) => el.closest('button') as HTMLElement));
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Needs escalation' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
+    fireEvent.click(getSubmitButton());
     expect(await screen.findByText(/no longer valid for the assigned reviewer/)).toBeInTheDocument();
     expect(screen.queryByText('Thank you')).not.toBeInTheDocument();
+  });
+
+  it('renders multiple image files with working prev/next navigation and thumbnail selection', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    expect(await screen.findByText('1 of 3 images')).toBeInTheDocument();
+    expect(screen.getByText('ekg-1.jpg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Next file'));
+    expect(await screen.findByText('2 of 3 images')).toBeInTheDocument();
+    expect(screen.getByText('ekg-2.jpg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Previous file'));
+    expect(await screen.findByText('1 of 3 images')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Show ekg-3.jpg'));
+    expect(await screen.findByText('3 of 3 images')).toBeInTheDocument();
+    expect(screen.getByText('ekg-3.jpg')).toBeInTheDocument();
+  });
+
+  it('opens and closes the "Tap to enlarge" lightbox', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Tap to enlarge'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByAltText('ekg-1.jpg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Close enlarged image'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

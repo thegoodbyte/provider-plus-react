@@ -1,0 +1,187 @@
+import React, { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Expand, FileText, X } from 'lucide-react';
+import { MedicalArtifact } from '../types';
+
+interface FlatFile {
+  key: string;
+  artifactTitle: string;
+  file: any;
+  fileName: string;
+  isImage: boolean;
+}
+
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif', '.bmp'];
+
+const isImageFile = (file: any): boolean => {
+  if (typeof file?.mimeType === 'string') return file.mimeType.startsWith('image/');
+  const name = String(file?.fileName || file?.url || file?.filePath || '').toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => name.endsWith(ext));
+};
+
+const fileSrc = (file: any): string => file?.url || file?.filePath || file?.s3Key || '';
+const thumbSrc = (file: any): string => file?.thumbnailUrl || file?.thumbnailPath || fileSrc(file);
+
+/**
+ * PPVC-1088: inline document viewer for the unauthenticated MRR quick-access
+ * page. Artifacts commonly carry several files under one logical document
+ * (e.g. one "Entry EKG" artifact with 5 photographed strips) - the mockups'
+ * "1 of 5 images" counter flattens every artifact's files into a single
+ * navigable sequence rather than nesting a carousel per artifact, which
+ * keeps prev/next and the thumbnail filmstrip meaningful across the whole
+ * request regardless of how the files are grouped into artifacts upstream.
+ *
+ * Files already arrive with presigned URLs (PPVC-1069) - images render via
+ * a plain <img>, no authenticated blob-fetch. Non-image files (e.g. a PDF)
+ * fall back to a file-icon tile with an "Open file" link instead of trying
+ * to inline-render them.
+ */
+const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }> = ({ artifacts }) => {
+  const files = useMemo<FlatFile[]>(() => {
+    const flat: FlatFile[] = [];
+    (artifacts || []).forEach((artifact) => {
+      (artifact.files || []).forEach((file: any, index: number) => {
+        flat.push({
+          key: `${artifact._id || artifact.title}-${file.fileName || index}`,
+          artifactTitle: artifact.title || 'Document',
+          file,
+          fileName: file.fileName || `File ${index + 1}`,
+          isImage: isImageFile(file),
+        });
+      });
+    });
+    return flat;
+  }, [artifacts]);
+
+  const [index, setIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  if (files.length === 0) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-gray-900">Documents</h2>
+        <p className="mt-3 text-base text-gray-500">No documents are attached to this request.</p>
+      </div>
+    );
+  }
+
+  const safeIndex = Math.min(index, files.length - 1);
+  const current = files[safeIndex];
+  const goTo = (next: number) => setIndex((next + files.length) % files.length);
+
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold text-gray-900">{current.artifactTitle}</h2>
+        {files.length > 1 && (
+          <span className="shrink-0 text-sm text-gray-500">
+            {safeIndex + 1} of {files.length} {files.length === 1 ? 'image' : 'images'}
+          </span>
+        )}
+      </div>
+
+      <div className="relative mt-4 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+        {current.isImage ? (
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="block w-full"
+            aria-label={`Enlarge ${current.fileName}`}
+          >
+            <img src={fileSrc(current.file)} alt={current.fileName} className="max-h-[60vh] w-full object-contain" />
+          </button>
+        ) : (
+          <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 p-8 text-center">
+            <FileText className="h-12 w-12 text-gray-400" aria-hidden="true" />
+            <p className="text-base font-medium text-gray-700">{current.fileName}</p>
+            <a
+              href={fileSrc(current.file)}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800"
+            >
+              Open file
+            </a>
+          </div>
+        )}
+
+        {current.isImage && (
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-gray-900/80 px-3 py-2 text-sm font-semibold text-white"
+          >
+            <Expand className="h-4 w-4" aria-hidden="true" /> Tap to enlarge
+          </button>
+        )}
+      </div>
+
+      {files.length > 1 && (
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => goTo(safeIndex - 1)}
+            aria-label="Previous file"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 active:bg-gray-100"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="flex flex-1 gap-2 overflow-x-auto">
+            {files.map((flatFile, fileIndex) => (
+              <button
+                key={flatFile.key}
+                type="button"
+                onClick={() => setIndex(fileIndex)}
+                aria-label={`Show ${flatFile.fileName}`}
+                aria-current={fileIndex === safeIndex}
+                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-gray-50 ${fileIndex === safeIndex ? 'border-green-600' : 'border-gray-200'}`}
+              >
+                {flatFile.isImage ? (
+                  <img src={thumbSrc(flatFile.file)} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <FileText className="h-full w-full p-3 text-gray-400" aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => goTo(safeIndex + 1)}
+            aria-label="Next file"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 active:bg-gray-100"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      <p className="mt-2 truncate text-sm text-gray-500">{current.fileName}</p>
+
+      {lightboxOpen && current.isImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          onClick={() => setLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${current.fileName} enlarged`}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close enlarged image"
+            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <img
+            src={fileSrc(current.file)}
+            alt={current.fileName}
+            className="max-h-full max-w-full object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default MedicalReviewQuickAccessViewer;

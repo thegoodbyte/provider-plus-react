@@ -1,16 +1,72 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { AlertTriangle, Ban, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { medicalReviewRequestsApi } from '../services/api';
 import { MedicalArtifact, MedicalReviewRequest } from '../types';
+import { getMedicalReviewStatusPresentation } from './medicalReviewStatus';
 import LoadingSpinner from './LoadingSpinner';
+import MedicalReviewQuickAccessViewer from './MedicalReviewQuickAccessViewer';
 
-type Decision = 'OK' | 'caution' | 'more_info_needed' | 'NOT OK';
+type Decision = 'OK' | 'caution' | 'more_info_needed' | 'NOT OK' | 'WONT_DO';
 
-const DECISION_OPTIONS: Array<{ value: Decision; label: string; selectedClass: string; idleClass: string }> = [
-  { value: 'OK', label: 'Approved — clear to proceed', selectedClass: 'border-green-600 bg-green-600 text-white', idleClass: 'border-green-200 bg-green-50 text-green-900 hover:bg-green-100' },
-  { value: 'caution', label: 'Approved with caution', selectedClass: 'border-yellow-500 bg-yellow-500 text-white', idleClass: 'border-yellow-200 bg-yellow-50 text-yellow-900 hover:bg-yellow-100' },
-  { value: 'more_info_needed', label: 'Need more information', selectedClass: 'border-blue-600 bg-blue-600 text-white', idleClass: 'border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100' },
-  { value: 'NOT OK', label: 'Not safe to proceed', selectedClass: 'border-red-600 bg-red-600 text-white', idleClass: 'border-red-200 bg-red-50 text-red-900 hover:bg-red-100' },
+// PPVC-1088: the desktop admin's WONT_DO flow (MedicalReviewRequestsPage.tsx)
+// requires picking a reason from this exact taxonomy, with a free-text note
+// required only when the reason is "other" - that's also what the backend's
+// QuickAccessDecisionDto validates. Rather than inventing a new reason
+// vocabulary for the external advisor (which the backend wouldn't accept),
+// this page reuses the same values/labels so a reviewer picking "Will not
+// do" here produces a record indistinguishable from one entered by staff on
+// the desktop page - "not_relevant" or "other" (with a note naming who
+// should take it) cover the "pass to another advisor" framing well enough.
+const WONT_DO_REASON_OPTIONS: Array<{ value: 'duplicate' | 'not_relevant' | 'mistake' | 'no_longer_needed' | 'test_request' | 'other'; label: string }> = [
+  { value: 'duplicate', label: 'Duplicate request' },
+  { value: 'not_relevant', label: 'Not relevant to me' },
+  { value: 'mistake', label: 'Sent to me by mistake' },
+  { value: 'no_longer_needed', label: 'No longer needed' },
+  { value: 'test_request', label: 'Test/demo request' },
+  { value: 'other', label: 'Other (explain below)' },
+];
+
+const DECISION_OPTIONS: Array<{
+  value: Decision;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconClass: string;
+  selectedClass: string;
+  idleClass: string;
+  labelClass: string;
+}> = [
+  {
+    value: 'OK', label: 'OK', description: 'Approved — clear to proceed',
+    icon: ThumbsUp, iconClass: 'bg-green-100 text-green-700',
+    selectedClass: 'border-green-600 bg-green-50', idleClass: 'border-gray-200 bg-white hover:bg-gray-50',
+    labelClass: 'text-green-700',
+  },
+  {
+    value: 'caution', label: 'Caution', description: 'Approved with conditions',
+    icon: AlertTriangle, iconClass: 'bg-amber-100 text-amber-700',
+    selectedClass: 'border-amber-500 bg-amber-50', idleClass: 'border-gray-200 bg-white hover:bg-gray-50',
+    labelClass: 'text-amber-700',
+  },
+  {
+    value: 'NOT OK', label: 'Declined', description: 'Not safe to attend',
+    icon: ThumbsDown, iconClass: 'bg-red-100 text-red-700',
+    selectedClass: 'border-red-600 bg-red-50', idleClass: 'border-gray-200 bg-white hover:bg-gray-50',
+    labelClass: 'text-red-700',
+  },
+  {
+    value: 'more_info_needed', label: 'Need more info', description: 'Ask client for more documents',
+    icon: CircleHelp, iconClass: 'bg-blue-100 text-blue-700',
+    selectedClass: 'border-blue-600 bg-blue-50', idleClass: 'border-gray-200 bg-white hover:bg-gray-50',
+    labelClass: 'text-blue-700',
+  },
+  {
+    value: 'WONT_DO', label: 'Will not do', description: 'Pass to another advisor',
+    icon: Ban, iconClass: 'bg-gray-100 text-gray-700',
+    selectedClass: 'border-gray-500 bg-gray-50', idleClass: 'border-gray-200 bg-white hover:bg-gray-50',
+    labelClass: 'text-gray-900',
+  },
 ];
 
 const REQUEST_TYPE_LABELS: Record<string, string> = {
@@ -20,6 +76,14 @@ const REQUEST_TYPE_LABELS: Record<string, string> = {
   medications_review: 'Medications Review', questionnaire_review: 'Questionnaire Review',
   food_review: 'Food Intake Review', medical_question: 'Medical Question', general_clearance: 'General Clearance',
 };
+
+const STATUS_LABELS: Record<string, string> = {
+  assigned: 'Awaiting review', pending: 'Awaiting review', in_review: 'Awaiting review', in_progress: 'Awaiting review',
+  awaiting_whatsapp: 'Awaiting review', caution: 'Caution flagged', needs_resubmission: 'Needs more info',
+  approved: 'Approved', rejected: 'Declined', completed: 'Completed', wont_do: 'Will not do',
+};
+
+const getStatusLabel = (status?: string) => STATUS_LABELS[String(status || '').trim().toLowerCase()] || 'Awaiting review';
 
 const getRequestTypeLabel = (requestType?: string) => (requestType ? REQUEST_TYPE_LABELS[requestType] || requestType : 'Medical Review');
 
@@ -42,9 +106,12 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
   const [error, setError] = useState('');
   const [decision, setDecision] = useState<Decision | ''>('');
   const [note, setNote] = useState('');
+  const [wontDoReason, setWontDoReason] = useState<'' | 'duplicate' | 'not_relevant' | 'mistake' | 'no_longer_needed' | 'test_request' | 'other'>('');
+  const [wontDoNote, setWontDoNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const decisionCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -66,14 +133,25 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
     return () => { active = false; };
   }, [displayId, token]);
 
-  const canSubmit = Boolean(decision) && note.trim().length >= 2 && !submitting;
+  const isWontDo = decision === 'WONT_DO';
+  const wontDoValid = isWontDo ? Boolean(wontDoReason) && (wontDoReason !== 'other' || wontDoNote.trim().length >= 2) : true;
+  const notesValid = isWontDo ? true : note.trim().length >= 2;
+  const canSubmit = Boolean(decision) && wontDoValid && notesValid && !submitting;
 
   const submit = async () => {
     if (!canSubmit || !decision) return;
     try {
       setSubmitting(true);
       setSubmitError('');
-      await medicalReviewRequestsApi.submitQuickAccessDecision(displayId, token, { reviewDecision: decision, medicalStaffNotes: note.trim() });
+      const payload: { reviewDecision: string; medicalStaffNotes: string; wontDoReason?: string; wontDoNote?: string } = {
+        reviewDecision: decision,
+        medicalStaffNotes: note.trim() || (isWontDo && wontDoReason ? `Won't do: ${wontDoReason}` : ''),
+      };
+      if (isWontDo) {
+        payload.wontDoReason = wontDoReason;
+        if (wontDoNote.trim()) payload.wontDoNote = wontDoNote.trim();
+      }
+      await medicalReviewRequestsApi.submitQuickAccessDecision(displayId, token, payload);
       setSubmitted(true);
     } catch (err: any) {
       if (err?.response?.status === 403) {
@@ -84,6 +162,14 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleFooterClick = () => {
+    if (!decision) {
+      decisionCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    submit();
   };
 
   if (loading) return <LoadingSpinner message="Loading medical review..." />;
@@ -116,64 +202,110 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
 
   const clientName = getClientName(request.clientId);
   const retreatLabel = getRetreatLabel(request.retreatId);
+  const requestTypeLabel = getRequestTypeLabel(request.requestType);
+  const statusPresentation = getMedicalReviewStatusPresentation(request.status);
+  const statusLabel = getStatusLabel(request.status);
+  const selectedOption = DECISION_OPTIONS.find((option) => option.value === decision);
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-2xl space-y-5">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-          <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Medical review #{request.display_id ?? '—'}</div>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">{clientName}</h1>
-          <p className="mt-1 text-lg text-gray-700">{getRequestTypeLabel(request.requestType)}</p>
-          {retreatLabel && <p className="mt-1 text-base text-gray-500">{retreatLabel}</p>}
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-gray-900">Documents</h2>
-          {artifacts.length === 0 ? (
-            <p className="mt-3 text-base text-gray-500">No documents are attached to this request.</p>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {artifacts.map((artifact) => (
-                <div key={artifact._id} className="rounded-xl border border-gray-200 p-4">
-                  <div className="text-base font-semibold text-gray-900">{artifact.title || 'Document'}</div>
-                  {!!artifact.files?.length && (
-                    <div className="mt-3 space-y-2">
-                      {artifact.files.map((file: any, index) => (
-                        <a
-                          key={`${file.fileName || file.url}-${index}`}
-                          href={file.url || file.filePath || file.s3Key}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex min-h-[52px] items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-center text-base font-semibold text-blue-800 active:bg-blue-100"
-                        >
-                          Open {file.fileName || `file ${index + 1}`}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-gray-900">Your review</h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {DECISION_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setDecision(option.value)}
-                className={`min-h-[56px] rounded-xl border-2 px-4 py-3 text-left text-base font-semibold ${decision === option.value ? option.selectedClass : option.idleClass}`}
-              >
-                {option.label}
-              </button>
-            ))}
+    <div className="min-h-screen bg-gray-50 px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-2xl space-y-5 lg:max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Header card */}
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:col-start-2 lg:row-start-1 lg:flex-none">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">MRR #{request.display_id ?? '—'}</div>
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${statusPresentation.badgeClass}`}>
+              <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+              {statusLabel}
+            </span>
           </div>
 
+          <div className="md:flex md:items-center md:justify-between md:gap-4 lg:flex-col lg:items-start lg:gap-2">
+            <div className="md:flex md:items-center md:gap-4 lg:flex-col lg:items-start lg:gap-1">
+              <div className="hidden text-xs font-semibold uppercase tracking-wide text-gray-500 md:block">MRR #{request.display_id ?? '—'}</div>
+              <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl md:mt-0 lg:text-2xl">{clientName}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2 md:mt-0">
+                <span className="rounded-full bg-green-50 px-3 py-1 text-sm font-semibold text-green-800">{requestTypeLabel}</span>
+                {retreatLabel && <span className="rounded-full border border-gray-200 px-3 py-1 text-sm font-semibold text-gray-700">Retreat {retreatLabel}</span>}
+              </div>
+            </div>
+            <span className={`mt-3 hidden items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-semibold md:inline-flex lg:mt-2 ${statusPresentation.badgeClass}`}>
+              <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+              {statusLabel}
+            </span>
+          </div>
+        </div>
+
+        {/* Document viewer */}
+        <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+          <MedicalReviewQuickAccessViewer artifacts={artifacts} />
+        </div>
+
+        {/* Decision card */}
+        <div ref={decisionCardRef} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:col-start-2 lg:row-start-2">
+          <h2 className="text-lg font-semibold text-gray-900">Your decision</h2>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5 lg:grid-cols-1">
+            {DECISION_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const selected = decision === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setDecision(option.value)}
+                  aria-pressed={selected}
+                  className={`flex min-h-[64px] items-center gap-3 rounded-xl border-2 p-4 text-left md:flex-col md:items-center md:gap-2 md:p-3 md:text-center lg:flex-row lg:items-center lg:gap-3 lg:text-left ${selected ? option.selectedClass : option.idleClass}`}
+                >
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${option.iconClass}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="flex-1">
+                    <span className={`block text-base font-bold ${option.labelClass}`}>{option.label}</span>
+                    <span className="block text-sm text-gray-600">{option.description}</span>
+                  </span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 md:hidden lg:flex ${selected ? 'border-gray-900 bg-gray-900' : 'border-gray-300'}`}
+                    aria-hidden="true"
+                  >
+                    {selected && <span className="h-2 w-2 rounded-full bg-white" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {isWontDo && (
+            <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <label className="block text-sm font-semibold text-gray-900" htmlFor="wont-do-reason">
+                Why are you passing this along?
+              </label>
+              <select
+                id="wont-do-reason"
+                value={wontDoReason}
+                onChange={(event) => setWontDoReason(event.target.value as typeof wontDoReason)}
+                className="mt-2 w-full rounded-lg border border-gray-300 bg-white p-3 text-base text-gray-900"
+              >
+                <option value="">Select a reason</option>
+                {WONT_DO_REASON_OPTIONS.map((reason) => (
+                  <option key={reason.value} value={reason.value}>{reason.label}</option>
+                ))}
+              </select>
+              {wontDoReason === 'other' && (
+                <textarea
+                  value={wontDoNote}
+                  onChange={(event) => setWontDoNote(event.target.value)}
+                  rows={2}
+                  placeholder="Explain who should review this instead"
+                  className="mt-3 w-full rounded-lg border border-gray-300 p-3 text-base text-gray-900"
+                  aria-label="Explain why this will not be done"
+                />
+              )}
+            </div>
+          )}
+
           <label className="mt-5 block text-base font-semibold text-gray-900" htmlFor="quick-review-note">
-            Notes
+            Notes{isWontDo && <span className="font-normal text-gray-500"> (optional)</span>}
           </label>
           <textarea
             id="quick-review-note"
@@ -185,14 +317,23 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           />
 
           {submitError && <p className="mt-3 text-base font-medium text-red-700">{submitError}</p>}
+        </div>
+      </div>
 
+      {/* Sticky bottom bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 lg:max-w-6xl">
+          <div>
+            <div className="text-base font-semibold text-gray-900">{selectedOption ? `${selectedOption.label} selected` : 'No decision yet'}</div>
+            <div className="text-sm text-gray-500">MRR #{request.display_id ?? '—'} · {clientName}</div>
+          </div>
           <button
             type="button"
-            onClick={submit}
-            disabled={!canSubmit}
-            className="mt-5 min-h-[56px] w-full rounded-xl bg-gray-900 px-4 py-3 text-lg font-bold text-white disabled:opacity-40"
+            onClick={handleFooterClick}
+            disabled={Boolean(decision) && (!canSubmit || submitting)}
+            className="min-h-[52px] shrink-0 rounded-xl bg-gray-900 px-5 text-base font-bold text-white disabled:opacity-40"
           >
-            {submitting ? 'Submitting…' : 'Submit review'}
+            {decision ? (submitting ? 'Submitting…' : 'Submit review') : 'Choose a decision'}
           </button>
         </div>
       </div>

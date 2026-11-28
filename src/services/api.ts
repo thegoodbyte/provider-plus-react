@@ -1604,7 +1604,11 @@ export const medicalReviewRequestsApi = {
     `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}`,
     { headers: { 'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone }, publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
   ),
-  submitQuickAccessDecision: (displayId: string | number, token: string, data: { reviewDecision: string; medicalStaffNotes?: string; overallNotes?: string; reviewNotes?: string }) => api.post<MedicalReviewRequest>(
+  // PPVC-1088: WONT_DO ("pass to another advisor") carries the same
+  // wontDoReason/wontDoNote shape the authenticated desktop admin path uses
+  // (QuickAccessDecisionDto already validates it identically - reason
+  // required, note required only when reason is "other").
+  submitQuickAccessDecision: (displayId: string | number, token: string, data: { reviewDecision: string; medicalStaffNotes?: string; overallNotes?: string; reviewNotes?: string; wontDoReason?: string; wontDoNote?: string }) => api.post<MedicalReviewRequest>(
     `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}/decision`,
     data,
     { headers: { 'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone }, publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
