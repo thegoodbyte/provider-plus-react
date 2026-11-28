@@ -142,6 +142,7 @@ const files = [
   "settled-scratchpad",
   "task-identity",
   "task-assignment",
+  "task-inline",
   "medical-advisor-handoff",
   "client-access-recovery",
   "work-modes-persistence",

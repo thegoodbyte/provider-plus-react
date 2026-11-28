@@ -24370,6 +24370,34 @@
         ]
       }
     },
+    "/public/client-access/confirm": {
+      "post": {
+        "operationId": "ClientAccessRecoveryController_confirm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClientAccessRecovery"
+        ]
+      }
+    },
+    "/public/client-access/request": {
+      "post": {
+        "operationId": "ClientAccessRecoveryController_request",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ClientAccessRecovery"
+        ]
+      }
+    },
     "/public/invoices/{hash}": {
       "get": {
         "operationId": "PublicInvoicesController_findPublicInvoice",

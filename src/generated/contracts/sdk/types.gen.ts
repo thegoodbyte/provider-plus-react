@@ -12570,6 +12570,28 @@ export type PublicApplicationControllerSubmitApplicationResponses = {
 
 export type PublicApplicationControllerSubmitApplicationResponse = PublicApplicationControllerSubmitApplicationResponses[keyof PublicApplicationControllerSubmitApplicationResponses];
 
+export type ClientAccessRecoveryControllerConfirmData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/public/client-access/confirm';
+};
+
+export type ClientAccessRecoveryControllerConfirmResponses = {
+    200: unknown;
+};
+
+export type ClientAccessRecoveryControllerRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/public/client-access/request';
+};
+
+export type ClientAccessRecoveryControllerRequestResponses = {
+    200: unknown;
+};
+
 export type PublicInvoicesControllerFindPublicInvoiceData = {
     body?: never;
     headers: {
