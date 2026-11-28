@@ -15,7 +15,9 @@ for(const width of [1440,390])test(`clear request and correct payment client wit
   if(u.pathname==='/clients')return route.fulfill({json:data.clients});
   if(u.pathname==='/retreats')return route.fulfill({json:data.retreats});
   if(u.pathname==='/bookings')return route.fulfill({json:data.bookings});
-  if(u.pathname==='/payment-requests')return route.fulfill({json:data.requests});
+  if(u.pathname==='/payment-requests')return route.fulfill({
+   json:data.requests.map((item:any)=>item.display_id===9441 ? {...item,invoiceNumber:'INV-EDIT-581'} : item),
+  });
   if(u.pathname==='/environment/status')return route.fulfill({json:{environment:'local',production:false,enabledJobs:[]}});
   return route.fulfill({json:[]});
  });
@@ -32,15 +34,17 @@ for(const width of [1440,390])test(`clear request and correct payment client wit
  // Client-first narrows the request menu; clearing the client then demonstrates request-first selection.
  await page.getByLabel('Payment client').fill('Ben');
  await page.getByText('Ben Synthetic',{exact:true}).click();
- const requestMenu=page.getByRole('button',{name:'Search invoice number, client, or retreat',exact:true});
+ const requestMenu=page.getByRole('button',{name:'Search request #, invoice, client, or retreat',exact:true});
  await requestMenu.click();
- await expect(page.getByRole('button',{name:/9441.*Ben Synthetic/})).toBeVisible();
+ await page.getByPlaceholder('Search request #, invoice, client, or retreat').fill('#9441');
+ await expect(page.getByRole('button',{name:/INV-EDIT-581.*9441.*Ben Synthetic/})).toBeVisible();
+ await page.getByPlaceholder('Search request #, invoice, client, or retreat').clear();
  await expect(page.getByRole('button',{name:/9440.*Anna Synthetic/})).toHaveCount(0);
  await requestMenu.click();
  await page.getByLabel('Payment client').locator('..').getByRole('button').first().click();
  await requestMenu.click();
  await expect(page.getByRole('button',{name:/9440.*Anna Synthetic/})).toBeVisible();
- await page.getByRole('button',{name:/9441.*Ben Synthetic/}).click();
+ await page.getByRole('button',{name:/INV-EDIT-581.*9441.*Ben Synthetic/}).click();
  await expect(page.getByLabel('Payment client')).toHaveValue(/Ben/);
  await expect(page.getByLabel('Payment date')).toHaveValue('2026-10-16');
  await page.getByRole('checkbox',{name:/I confirm correcting this payment/}).check();

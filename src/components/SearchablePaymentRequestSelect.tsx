@@ -53,20 +53,26 @@ const SearchablePaymentRequestSelect: React.FC<Props> = ({
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestOption[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [open, setOpen] = useState(false);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const loadPaymentRequests = async () => {
-      try {
-        const response = await paymentRequestsApi.getAllFresh();
-        setPaymentRequests(Array.isArray(response.data) ? response.data : []);
-      } catch (error) {
-        console.error('Error loading payment requests:', error);
-        setPaymentRequests([]);
-      }
-    };
-
-    loadPaymentRequests();
-  }, []);
+    let active = true;
+    paymentRequestsApi.getAllFresh({ suppressGlobalError: true })
+      .then(({ data }) => {
+        if (!active) return;
+        if (!Array.isArray(data)) {
+          setLoadState('error');
+          return;
+        }
+        setPaymentRequests(data);
+        setLoadState('ready');
+      })
+      .catch(() => {
+        if (active) setLoadState('error');
+      });
+    return () => { active = false; };
+  }, [attempt]);
 
   const selectedRequest = useMemo(
     () => paymentRequests.find((request) => request._id === selectedPaymentRequestId),
@@ -74,18 +80,20 @@ const SearchablePaymentRequestSelect: React.FC<Props> = ({
   );
 
   const filteredRequests = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
+    const term = searchTerm.trim().toLowerCase().replace(/^#\s*/, '');
     return paymentRequests.filter((request) => {
       if (request.status === 'cancelled') return false;
       if (clientId && resolveId(request.clientId) !== clientId) return false;
       if (retreatId && resolveId(request.retreatId) !== retreatId) return false;
       if (!term) return true;
 
-      const invoice = String(request.invoiceNumber || request.display_id || '').toLowerCase();
+      const invoice = String(request.invoiceNumber || '').toLowerCase().replace(/^#\s*/, '');
+      const requestNumber = String(request.display_id ?? '');
       const client = resolveClient(request.clientId || (request.serviceDocument?.client ? {firstName:request.serviceDocument.client.name} : undefined)).toLowerCase();
       const retreat = resolveRetreat(request.retreatId).toLowerCase();
       return (
         invoice.includes(term) ||
+        requestNumber.includes(term) ||
         client.includes(term) ||
         retreat.includes(term) ||
         String(request.paymentDate || '').toLowerCase().includes(term) ||
@@ -132,8 +140,19 @@ const SearchablePaymentRequestSelect: React.FC<Props> = ({
             </div>
           </div>
 
+          {clientId && <p className="px-3 pt-2 text-xs text-gray-600">Showing payment requests for the selected client.</p>}
           <div className="max-h-72 overflow-y-auto">
-            {filteredRequests.length === 0 ? (
+            {loadState === 'loading' ? (
+              <div role="status" className="px-3 py-4 text-sm text-gray-500">Loading payment requests…</div>
+            ) : loadState === 'error' ? (
+              <div className="px-3 py-4 text-sm">
+                <p role="alert">Unable to load payment requests.</p>
+                <button type="button" className="mt-2 font-medium text-blue-700 underline" onClick={() => {
+                  setLoadState('loading');
+                  setAttempt(value => value + 1);
+                }}>Retry loading payment requests</button>
+              </div>
+            ) : filteredRequests.length === 0 ? (
               <div className="px-3 py-4 text-sm text-gray-500">No payment requests found</div>
             ) : (
               filteredRequests.map((request) => (
@@ -147,6 +166,9 @@ const SearchablePaymentRequestSelect: React.FC<Props> = ({
                     <div className="min-w-0">
                       <div className="font-medium text-gray-900">
                         {request.invoiceNumber || `#${request.display_id || 'n/a'}`}
+                        {request.invoiceNumber && request.display_id && String(request.invoiceNumber) !== String(request.display_id) && (
+                          <span className="ml-2 text-xs font-normal text-gray-600">Request #{request.display_id}</span>
+                        )}
                       </div>
                       <div className="text-sm text-gray-600">
                         {resolveClient(request.clientId || (request.serviceDocument?.client ? {firstName:request.serviceDocument.client.name} : undefined))} - {resolveRetreat(request.retreatId)}

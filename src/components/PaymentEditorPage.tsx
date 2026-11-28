@@ -650,7 +650,7 @@ const PaymentEditorPage: React.FC = () => {
                   selectedPaymentRequestId={formData.paymentRequestId}
                   clientId={formData.clientId || undefined}
                   onPaymentRequestSelect={(paymentRequestId, paymentRequest) => handlePaymentRequestSelect(paymentRequestId, paymentRequest as any)}
-                  placeholder="Search invoice number, client, or retreat"
+                  placeholder="Search request #, invoice, client, or retreat"
                   className="w-full"
                 />
               )}
