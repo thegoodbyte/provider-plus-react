@@ -622,6 +622,8 @@ export interface ScratchpadSnapshot {
   totals: Array<{ currency: string; status: string; count: number; amount: string }>;
 }
 export const scratchpadApi = {
+  refundCandidates:(id:string,params:{mode:string;search:string})=>api.get<{payments:any[]}>(`/payment-scratchpad/${id}/refund-candidates`,{params}),
+  refund:(id:string,data:any)=>{cacheService.clearPattern('payments:');return api.post<ScratchpadReceipt>(`/payment-scratchpad/${id}/refund`,data);},
   list: (params: Record<string, string | number>) => api.get<ScratchpadSnapshot>('/payment-scratchpad', { params, suppressGlobalError: true } as ReadOptions),
   detail: (id: string) => api.get<ScratchpadReceipt>(`/payment-scratchpad/${id}`),
   create: (data: any) => api.post<ScratchpadReceipt & { possibleDuplicates?: any[]; alreadyRecorded?: boolean }>('/payment-scratchpad', data),

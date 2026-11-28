@@ -11576,6 +11576,36 @@ export type ScratchpadControllerReconcileResponses = {
 
 export type ScratchpadControllerReconcileResponse = ScratchpadControllerReconcileResponses[keyof ScratchpadControllerReconcileResponses];
 
+export type ScratchpadControllerRefundData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payment-scratchpad/{id}/refund';
+};
+
+export type ScratchpadControllerRefundResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type ScratchpadControllerRefundResponse = ScratchpadControllerRefundResponses[keyof ScratchpadControllerRefundResponses];
+
+export type ScratchpadControllerRefundCandidatesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payment-scratchpad/{id}/refund-candidates';
+};
+
+export type ScratchpadControllerRefundCandidatesResponses = {
+    200: unknown;
+};
+
 export type ScratchpadControllerReopenData = {
     body?: never;
     path: {

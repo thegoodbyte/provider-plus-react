@@ -22553,6 +22553,59 @@
         ]
       }
     },
+    "/payment-scratchpad/{id}/refund": {
+      "post": {
+        "operationId": "ScratchpadController_refund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Scratchpad"
+        ]
+      }
+    },
+    "/payment-scratchpad/{id}/refund-candidates": {
+      "get": {
+        "operationId": "ScratchpadController_refundCandidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Scratchpad"
+        ]
+      }
+    },
     "/payment-scratchpad/{id}/reopen": {
       "post": {
         "operationId": "ScratchpadController_reopen",
