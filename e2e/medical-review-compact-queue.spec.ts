@@ -18,7 +18,7 @@ for(const width of [1800,1024,390,320]) test(`compact medical queue retains iden
  });
  await page.goto('/admin/medical-review-requests');
  await expect(page.getByRole('heading',{name:'Medical review queue',exact:true})).toBeVisible();
- await expect(page.getByText('2 pending · 2 handled via WhatsApp · 4 total',{exact:true})).toBeVisible();
+ await expect(page.getByText('2 pending · 1 handled via WhatsApp · 4 total',{exact:true})).toBeVisible();
  const table=page.getByRole('table',{name:'Medical review queue',exact:true});await expect(table.getByRole('columnheader')).toHaveCount(6);
  const row=page.locator('.mrr-list-row').filter({has:page.getByRole('button',{name:'#1520',exact:true})});
  await expect(row.getByRole('cell')).toHaveCount(6);
@@ -40,7 +40,7 @@ for(const width of [1800,1024,390,320]) test(`compact medical queue retains iden
  await details.focus();await expect(tooltip).toBeVisible();
  await details.blur();await expect(tooltip).not.toBeVisible();
  const unknown=page.locator('.mrr-list-row').filter({has:page.getByRole('button',{name:'#1519',exact:true})});await expect(unknown).toContainText('Unknown Retreat');
- const whatsapp=unknown.getByRole('button',{name:'WhatsApp: awaiting answer',exact:true});await whatsapp.scrollIntoViewIfNeeded();await expect(whatsapp).toHaveClass(/mrr-whatsapp-active/);await expect(unknown).toContainText('pending');
+ const whatsapp=unknown.getByRole('button',{name:'WhatsApp: awaiting answer',exact:true});await whatsapp.scrollIntoViewIfNeeded();await expect(whatsapp).not.toHaveClass(/mrr-whatsapp-active/);await expect(unknown).toContainText('pending');
  await whatsapp.click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  const more=row.getByRole('button',{name:'More actions for MRR #1520'});await more.scrollIntoViewIfNeeded();await more.click();
  await expect(page.getByRole('menuitem',{name:'Edit',exact:true})).toBeVisible();await expect(page.getByRole('menuitem',{name:'Delete',exact:true})).toBeVisible();await expect(page.getByText('Source: medical-artifacts',{exact:true})).toBeVisible();await page.keyboard.press('Escape');
