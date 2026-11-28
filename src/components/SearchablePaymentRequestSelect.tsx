@@ -2,6 +2,7 @@ import { Search as SearchIcon, X } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { paymentRequestsApi } from '../services/api';
 import { PaymentRequest, Client, Retreat } from '../types';
+import AppleButton from './AppleButton';
 
 type PaymentRequestOption = PaymentRequest & {
   clientId?: string | Client;
@@ -147,10 +148,10 @@ const SearchablePaymentRequestSelect: React.FC<Props> = ({
             ) : loadState === 'error' ? (
               <div className="px-3 py-4 text-sm">
                 <p role="alert">Unable to load payment requests.</p>
-                <button type="button" className="mt-2 font-medium text-blue-700 underline" onClick={() => {
+                <AppleButton type="button" variant="ghost" size="sm" className="mt-2 underline" onClick={() => {
                   setLoadState('loading');
                   setAttempt(value => value + 1);
-                }}>Retry loading payment requests</button>
+                }}>Retry loading payment requests</AppleButton>
               </div>
             ) : filteredRequests.length === 0 ? (
               <div className="px-3 py-4 text-sm text-gray-500">No payment requests found</div>
