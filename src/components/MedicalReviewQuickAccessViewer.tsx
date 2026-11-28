@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, FileText, X } from 'lucide-react';
 import { MedicalArtifact } from '../types';
+import AppleButton from './AppleButton';
 
 interface FlatFile {
   key: string;
@@ -81,14 +82,14 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
 
       <div className="relative mt-4 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
         {current.isImage ? (
-          <button
+          <AppleButton variant="ghost"
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="block w-full"
+            className="!block w-full !p-0"
             aria-label={`Enlarge ${current.fileName}`}
           >
             <img src={fileSrc(current.file)} alt={current.fileName} className="max-h-[60vh] w-full object-contain" />
-          </button>
+          </AppleButton>
         ) : (
           <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 p-8 text-center">
             <FileText className="h-12 w-12 text-gray-400" aria-hidden="true" />
@@ -105,52 +106,52 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
         )}
 
         {current.isImage && (
-          <button
+          <AppleButton variant="ghost"
             type="button"
             onClick={() => setLightboxOpen(true)}
             className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-gray-900/80 px-3 py-2 text-sm font-semibold text-white"
           >
             <Expand className="h-4 w-4" aria-hidden="true" /> Tap to enlarge
-          </button>
+          </AppleButton>
         )}
       </div>
 
       {files.length > 1 && (
         <div className="mt-3 flex items-center gap-2">
-          <button
+          <AppleButton variant="ghost"
             type="button"
             onClick={() => goTo(safeIndex - 1)}
             aria-label="Previous file"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 active:bg-gray-100"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </AppleButton>
           <div className="flex flex-1 gap-2 overflow-x-auto">
             {files.map((flatFile, fileIndex) => (
-              <button
+              <AppleButton variant="ghost"
                 key={flatFile.key}
                 type="button"
                 onClick={() => setIndex(fileIndex)}
                 aria-label={`Show ${flatFile.fileName}`}
                 aria-current={fileIndex === safeIndex}
-                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-gray-50 ${fileIndex === safeIndex ? 'border-green-600' : 'border-gray-200'}`}
+                className={`!p-0 h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-gray-50 ${fileIndex === safeIndex ? 'border-green-600' : 'border-gray-200'}`}
               >
                 {flatFile.isImage ? (
                   <img src={thumbSrc(flatFile.file)} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <FileText className="h-full w-full p-3 text-gray-400" aria-hidden="true" />
                 )}
-              </button>
+              </AppleButton>
             ))}
           </div>
-          <button
+          <AppleButton variant="ghost"
             type="button"
             onClick={() => goTo(safeIndex + 1)}
             aria-label="Next file"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 active:bg-gray-100"
           >
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </AppleButton>
         </div>
       )}
 
@@ -164,14 +165,14 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
           aria-modal="true"
           aria-label={`${current.fileName} enlarged`}
         >
-          <button
+          <AppleButton variant="ghost"
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close enlarged image"
             className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
           >
             <X className="h-6 w-6" aria-hidden="true" />
-          </button>
+          </AppleButton>
           <img
             src={fileSrc(current.file)}
             alt={current.fileName}
