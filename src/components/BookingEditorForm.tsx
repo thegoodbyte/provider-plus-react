@@ -356,20 +356,26 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
         if (!active) return;
         const request = response.data;
         setSelectedRequest(request);
-        if (mode !== 'create') return;
-        const requestRoomType = request?.roomType || request?.accommodationKey;
-        if (!['shared', 'private', 'private_ensuite'].includes(requestRoomType)) return;
-        const requestClientId = typeof request?.clientId === 'object' ? request.clientId?._id : request?.clientId;
-        // A URL-linked request resolves asynchronously. Fill only a still-empty
-        // agreement for its own client; never replace a staff choice or edit.
-        setFormData(prev => prev.paymentRequestId === requestedId && prev.clientId &&
-          requestClientId === prev.clientId && !prev.accommodationKey && prev.roomType === 'unspecified'
-          ? { ...prev, accommodationKey: request.accommodationKey || requestRoomType, roomType: requestRoomType as BookingFormData['roomType'] }
-          : prev);
+
       })
       .catch(() => { if (active) setSelectedRequest(undefined); });
     return () => { active = false; };
   }, [loading, formData.paymentRequestId, mode]);
+
+  // Initialization can refresh dates after the request has already loaded.
+  // Reconcile its agreement with the current empty form, rather than relying
+  // on the request's fetch callback running again. Staff choices and sibling
+  // clients remain authoritative.
+  useEffect(() => {
+    const request = selectedRequest;
+    if (mode !== 'create' || !request || formData.accommodationKey || formData.roomType !== 'unspecified') return;
+    const requestId = request._id;
+    const clientId = typeof request.clientId === 'object' ? request.clientId?._id : request.clientId;
+    const roomType = request.roomType || request.accommodationKey;
+    if (requestId !== formData.paymentRequestId || !clientId || clientId !== formData.clientId || !['shared', 'private', 'private_ensuite'].includes(roomType || '')) return;
+    setFormData(prev => prev.paymentRequestId === requestId && prev.clientId === clientId && !prev.accommodationKey && prev.roomType === 'unspecified'
+      ? { ...prev, accommodationKey: request.accommodationKey || roomType!, roomType: roomType as BookingFormData['roomType'] } : prev);
+  }, [mode, selectedRequest, formData.paymentRequestId, formData.clientId, formData.accommodationKey, formData.roomType]);
 
   const resolveId = (value: any) => {
     if (!value) return '';

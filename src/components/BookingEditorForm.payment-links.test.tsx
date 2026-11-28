@@ -112,3 +112,12 @@ it('resets the agreement for an actual client/request context change instead of 
  const view=render(<BookingEditorForm {...props}/>);const field=await screen.findByRole('combobox',{name:/^Accommodation/});await waitFor(()=>expect(field).toHaveValue('shared'));fireEvent.change(field,{target:{value:'private'}});
  view.rerender(<BookingEditorForm {...props} initialBookingData={{...initial,clientId:'second-client',paymentRequestId:'new-request'}}/>);await waitFor(()=>expect(screen.getByRole('combobox',{name:/^Accommodation/})).toHaveValue('shared'));
 });
+it('retains the request agreement when late date prefill refreshes the create seed',async()=>{
+ (roomInventoryApi.options as jest.Mock).mockResolvedValue({data:roomOptions});
+ (paymentRequestsApi.getOne as jest.Mock).mockResolvedValue({data:{_id:'old-request',clientId:'client',roomType:'shared',accommodationKey:'shared'}});
+ const initial={clientId:'client',retreatId:'retreat',paymentRequestId:'old-request',totalAmount:2500};const retreats=[{_id:'retreat',name:'Current Retreat'} as any];const props={mode:'create' as const,initialBookingData:initial,initialRetreats:retreats,onSaved:jest.fn(),onCancel:jest.fn()};
+ const view=render(<BookingEditorForm {...props}/>);await waitFor(()=>expect(screen.getByRole('combobox',{name:/^Accommodation/})).toHaveValue('shared'));
+ view.rerender(<BookingEditorForm {...props} initialBookingData={{...initial,checkInDate:'2099-01-01T12:00'}}/>);
+ await waitFor(()=>expect(screen.getByLabelText('Arrival')).toHaveValue('2099-01-01T12:00'));
+ await waitFor(()=>expect(screen.getByRole('combobox',{name:/^Accommodation/})).toHaveValue('shared'));
+});
