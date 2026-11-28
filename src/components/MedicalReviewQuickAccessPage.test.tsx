@@ -202,4 +202,84 @@ describe('MedicalReviewQuickAccessPage', () => {
     fireEvent.click(screen.getByLabelText('Close enlarged image'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  // PPVC-1091 regression coverage
+  it('closes the lightbox via the Escape key', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Tap to enlarge'));
+    await screen.findByRole('dialog');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the lightbox by tapping the enlarged image itself, not just the small close button', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Tap to enlarge'));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByAltText('ekg-1.jpg'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('deselects a decision when clicking it again, and shows a Reset selection control', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    await screen.findByText('Your decision');
+    expect(screen.queryByText('Reset selection')).not.toBeInTheDocument();
+
+    const okButton = screen.getByText('OK').closest('button') as HTMLElement;
+    fireEvent.click(okButton);
+    expect(okButton).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText('OK selected')).toBeInTheDocument();
+    expect(screen.getByText('Reset selection')).toBeInTheDocument();
+
+    fireEvent.click(okButton);
+    expect(okButton).toHaveAttribute('aria-pressed', 'false');
+    expect(await screen.findByText('No decision yet')).toBeInTheDocument();
+    expect(screen.queryByText('Reset selection')).not.toBeInTheDocument();
+  });
+
+  it('Reset selection clears the decision, notes, and any WONT_DO sub-fields', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Will not do').then((el) => el.closest('button') as HTMLElement));
+    fireEvent.change(screen.getByLabelText('Why are you passing this along?'), { target: { value: 'other' } });
+    fireEvent.change(screen.getByLabelText('Explain why this will not be done'), { target: { value: 'Pass to Dr. Nowak' } });
+
+    fireEvent.click(screen.getByText('Reset selection'));
+    expect(await screen.findByText('No decision yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Why are you passing this along?')).not.toBeInTheDocument();
+
+    // Picking WONT_DO again afterward must not carry over the old reason/note.
+    fireEvent.click(screen.getByText('Will not do').closest('button') as HTMLElement);
+    expect((screen.getByLabelText('Why are you passing this along?') as HTMLSelectElement).value).toBe('');
+  });
+
+  it('switching from WONT_DO to a different decision clears the WONT_DO sub-fields without a separate reset', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+    fireEvent.click(await screen.findByText('Will not do').then((el) => el.closest('button') as HTMLElement));
+    fireEvent.change(screen.getByLabelText('Why are you passing this along?'), { target: { value: 'other' } });
+    fireEvent.change(screen.getByLabelText('Explain why this will not be done'), { target: { value: 'Pass to Dr. Nowak' } });
+
+    fireEvent.click(screen.getByText('OK').closest('button') as HTMLElement);
+    expect(screen.queryByLabelText('Why are you passing this along?')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Will not do').closest('button') as HTMLElement);
+    expect((screen.getByLabelText('Why are you passing this along?') as HTMLSelectElement).value).toBe('');
+  });
+
+  it('offers a "Back to images" link on the decision card to scroll back to the viewer', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
+    Element.prototype.scrollIntoView = jest.fn();
+    render(<MedicalReviewQuickAccessPage />);
+    await screen.findByText('Your decision');
+
+    const backLink = screen.getByText('↑ Back to images');
+    fireEvent.click(backLink);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
 });

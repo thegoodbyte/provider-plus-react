@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, FileText, X } from 'lucide-react';
 import { MedicalArtifact } from '../types';
 import AppleButton from './AppleButton';
@@ -55,6 +55,22 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
 
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  // PPVC-1091: the lightbox previously had no Escape-key handler, and the
+  // enlarged <img> stopped click propagation so it could be closed only by
+  // precisely tapping the small X button -- on a real phone, a tap anywhere
+  // near (but still technically inside) the image's bounding box silently
+  // did nothing. Closing now works via the X button, tapping anywhere in the
+  // lightbox (including the image itself, since there's no pan/zoom to
+  // protect here), and Escape.
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightboxOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen]);
 
   if (files.length === 0) {
     return (
@@ -169,15 +185,15 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close enlarged image"
-            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
+            style={{ top: 'max(1rem, env(safe-area-inset-top))', right: 'max(1rem, env(safe-area-inset-right))' }}
+            className="absolute flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-white"
           >
-            <X className="h-6 w-6" aria-hidden="true" />
+            <X className="h-7 w-7" aria-hidden="true" />
           </AppleButton>
           <img
             src={fileSrc(current.file)}
             alt={current.fileName}
             className="max-h-full max-w-full object-contain"
-            onClick={(event) => event.stopPropagation()}
           />
         </div>
       )}

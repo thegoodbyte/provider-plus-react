@@ -6,6 +6,7 @@ import { MedicalArtifact, MedicalReviewRequest } from '../types';
 import { getMedicalReviewStatusPresentation } from './medicalReviewStatus';
 import LoadingSpinner from './LoadingSpinner';
 import MedicalReviewQuickAccessViewer from './MedicalReviewQuickAccessViewer';
+import AppleButton from './AppleButton';
 
 type Decision = 'OK' | 'caution' | 'more_info_needed' | 'NOT OK' | 'WONT_DO';
 
@@ -112,6 +113,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const decisionCardRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -170,6 +172,28 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
       return;
     }
     submit();
+  };
+
+  // PPVC-1091: clicking an already-selected decision again deselects it
+  // (toggle, not a one-way set), and switching away from WONT_DO -- including
+  // deselecting it -- clears its reason/note so no stale sub-state survives
+  // into a different decision.
+  const selectDecision = (value: Decision) => {
+    setDecision((current) => {
+      const next = current === value ? '' : value;
+      if (current === 'WONT_DO' && next !== 'WONT_DO') {
+        setWontDoReason('');
+        setWontDoNote('');
+      }
+      return next;
+    });
+  };
+
+  const resetSelection = () => {
+    setDecision('');
+    setWontDoReason('');
+    setWontDoNote('');
+    setNote('');
   };
 
   if (loading) return <LoadingSpinner message="Loading medical review..." />;
@@ -237,13 +261,32 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
         </div>
 
         {/* Document viewer */}
-        <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+        <div ref={viewerRef} className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
           <MedicalReviewQuickAccessViewer artifacts={artifacts} />
         </div>
 
         {/* Decision card */}
         <div ref={decisionCardRef} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:col-start-2 lg:row-start-2">
-          <h2 className="text-lg font-semibold text-gray-900">Your decision</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-gray-900">Your decision</h2>
+            {/* PPVC-1091: on phone/tablet-portrait, the viewer and decision
+                card stack in one column, so once you've scrolled down here
+                getting back to the images meant a manual scroll up -- make
+                it a one-tap action instead. Not needed on the lg: 2-column
+                layout, where the viewer is already visible alongside this. */}
+            <AppleButton variant="ghost" size="sm"
+              type="button"
+              onClick={() => viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="shrink-0 text-sm font-semibold text-blue-700 underline lg:hidden"
+            >
+              ↑ Back to images
+            </AppleButton>
+          </div>
+          {decision && (
+            <AppleButton variant="ghost" size="sm" type="button" onClick={resetSelection} className="mt-1 text-sm font-semibold text-gray-500 underline">
+              Reset selection
+            </AppleButton>
+          )}
 
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5 lg:grid-cols-1">
             {DECISION_OPTIONS.map((option) => {
@@ -253,7 +296,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => setDecision(option.value)}
+                  onClick={() => selectDecision(option.value)}
                   aria-pressed={selected}
                   className={`flex min-h-[64px] items-center gap-3 rounded-xl border-2 p-4 text-left md:flex-col md:items-center md:gap-2 md:p-3 md:text-center lg:flex-row lg:items-center lg:gap-3 lg:text-left ${selected ? option.selectedClass : option.idleClass}`}
                 >
