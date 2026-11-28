@@ -15,8 +15,8 @@ for (const viewport of [{width:1365,height:1000},{width:390,height:844}]) test(`
   });
   const marker=`Phone-${viewport.width}-${Date.now()}`;
   await page.goto('/admin/payments/scratchpad/new');
-  await expect(page.getByLabel('Receiving account / wallet')).toHaveCount(0);
-  await expect(page.getByLabel('Transfer reference (optional)')).toHaveCount(0);
+  await expect(page.getByLabel('Receiving account (optional)')).toBeVisible();
+  await expect(page.getByLabel('Reference (optional)')).toBeVisible();
   await expect(page.getByLabel('Transaction ID (optional)')).not.toHaveAttribute('required','');
   await page.getByLabel('Amount received').fill('51.00');
   await page.getByLabel('Payer name (optional)').fill(marker);
@@ -43,7 +43,7 @@ for (const viewport of [{width:1365,height:1000},{width:390,height:844}]) test(`
   await expect(page.getByRole('button',{name:'Create payment',exact:true})).toBeEnabled();
   await page.getByRole('dialog').screenshot({path:`test-results/ppvc858-${viewport.width}-matching.png`});
   await page.getByRole('button',{name:'Create payment',exact:true}).click();
-  await expect(page.getByText('Reconciled receipt. Financial fields are locked.')).toBeVisible();
+  await expect(page.getByText('Reconciled receipt. Use correction tools to edit receipt details, amount, currency or date.')).toBeVisible();
   const after=await (await request.get(`${fixture.url}/payment-scratchpad/${id}`,{headers})).json();
   expect(after.status).toBe('converted');expect(after.phone).toBe('+1 212 555 0100');expect(after.account).toBe('');expect(after.externalId).toBe('');
   expect(after.payment.clientId).toBe(fixture.clientId);expect(after.payment.paymentRequestId).toBe(fixture.requestId);

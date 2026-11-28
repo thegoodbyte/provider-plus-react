@@ -1,9 +1,10 @@
 import React from 'react';
+import {FinanceAccessContext} from '../finance/FinanceAccessContext';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PaymentScratchpadPage from './PaymentScratchpadPage';
 import { scratchpadApi, paymentsApi, clientsApi, bookingsApi, paymentRequestsApi } from '../services/api';
-jest.mock('../services/api', () => ({ scratchpadApi: { matches: jest.fn(), list: jest.fn(), create: jest.fn(), detail: jest.fn(), candidates: jest.fn(), edit: jest.fn(), correctDate: jest.fn(), correctAmountCurrency: jest.fn(), state: jest.fn(), reconcile: jest.fn() }, paymentsApi: { linkRequest: jest.fn() }, clientsApi: { getAll: jest.fn() }, bookingsApi: { getAll: jest.fn() }, paymentRequestsApi: { getAllFresh: jest.fn(), getSettlement: jest.fn() } }));
+jest.mock('../services/api', () => ({ scratchpadApi: { delete: jest.fn(), matches: jest.fn(), list: jest.fn(), create: jest.fn(), detail: jest.fn(), candidates: jest.fn(), edit: jest.fn(), correctDate: jest.fn(), correctAmountCurrency: jest.fn(), state: jest.fn(), reconcile: jest.fn() }, paymentsApi: { linkRequest: jest.fn() }, clientsApi: { getAll: jest.fn() }, bookingsApi: { getAll: jest.fn() }, paymentRequestsApi: { getAllFresh: jest.fn(), getSettlement: jest.fn() } }));
 jest.mock('./SearchableClientSelect', () => ({ __esModule: true, default: (p: any) => <select aria-label={p.ariaLabel} value={p.value} onChange={e=>p.onChange(e.target.value)}><option value="">Choose</option><option value="client">Synthetic client</option></select> }));
 jest.mock('./Tasks/SearchableSelect', () => ({ SearchableSelect: (p: any) => <select id={p.id} value={p.value} onChange={e=>p.onChange(e.target.value)}>{p.options.map((o:any)=><option key={o.id} value={o.id}>{o.label}</option>)}</select> }));
 const api = scratchpadApi as jest.Mocked<typeof scratchpadApi>;
@@ -122,7 +123,7 @@ it('shows per-currency totals in the totals overlay',async()=>{
 });
 it('opens edit as a separate screen and preserves fields after a failed edit',async()=>{
  mount(); fireEvent.click(await screen.findByRole('button',{name:'Edit receipt Synthetic Payer'}));
- await screen.findByRole('heading',{name:'Edit unassigned receipt'}); expect(screen.queryByRole('table')).not.toBeInTheDocument();
+ await screen.findByRole('heading',{name:'Edit receipt'}); expect(screen.queryByRole('table')).not.toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('Notes (optional)'),{target:{value:'Keep my note'}}); api.edit.mockRejectedValueOnce(new Error('failed'));
  fireEvent.click(screen.getByRole('button',{name:'Save receipt'})); await screen.findByRole('alert'); expect(screen.getByLabelText('Notes (optional)')).toHaveValue('Keep my note');
 });
@@ -147,10 +148,10 @@ it('navigates across page boundaries in the active ordering',async()=>{
  await screen.findByText('Receipt 26 of 26'); expect(screen.getByRole('button',{name:'Next receipt'})).toBeDisabled(); expect(screen.getByRole('button',{name:'Previous receipt'})).toBeEnabled();
 });
 
-it('hides account/reference inputs and keeps phone plus optional transaction ID on failed capture',async()=>{
+it('exposes account/reference inputs and keeps phone plus optional transaction ID on failed capture',async()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'New receipt'}));
- expect(screen.queryByLabelText('Receiving account / wallet')).not.toBeInTheDocument();
- expect(screen.queryByLabelText('Transfer reference (optional)')).not.toBeInTheDocument();
+ expect(screen.getByLabelText('Receiving account (optional)')).toBeVisible();
+ expect(screen.getByLabelText('Reference (optional)')).toBeVisible();
  expect(screen.getByLabelText('Transaction ID (optional)')).not.toBeRequired();
  fireEvent.change(screen.getByLabelText('Phone number (optional)'),{target:{value:'+420 777 123 456'}});
  fireEvent.change(screen.getByLabelText('Amount received'),{target:{value:'42.00'}});
@@ -419,4 +420,15 @@ it('saves money before the date using the returned revision and the same reason'
  await waitFor(()=>expect(api.correctDate).toHaveBeenCalledWith('receipt',{revision:5,receivedDate:'2026-10-18',reason:'Bank statement correction'}));
  expect(api.correctAmountCurrency).toHaveBeenCalledWith('receipt',{revision:2,amount:5200,currency:'PLN',reason:'Bank statement correction'});
  expect(await screen.findByText('Receipt corrections saved on the scratchpad and linked payment.')).toBeInTheDocument();
+});
+
+it('grid deletion identifies the receipt, cancels safely, retains reason on failure and retries before removing the row',async()=>{
+ api.delete.mockRejectedValueOnce({response:{data:{message:'Delete failed; retry'}}}).mockResolvedValueOnce({data:{deleted:true,paymentPreserved:false}} as any);mount();const remove=await screen.findByRole('button',{name:'Delete receipt receipt'});fireEvent.click(remove);let dialog=await screen.findByRole('dialog',{name:'Delete scratchpad receipt?'});expect(dialog).toHaveTextContent('Synthetic Payer');expect(dialog).toHaveTextContent('stay unchanged');fireEvent.click(screen.getByRole('button',{name:'Cancel',exact:true}));await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());expect(api.delete).not.toHaveBeenCalled();
+ fireEvent.click(remove);await screen.findByRole('dialog');fireEvent.change(screen.getByLabelText('Reason for deletion'),{target:{value:'Duplicate bank entry'}});fireEvent.click(screen.getByRole('button',{name:'Delete from scratchpad'}));expect(await screen.findByRole('alert')).toHaveTextContent('Delete failed');expect(screen.getByLabelText('Reason for deletion')).toHaveValue('Duplicate bank entry');api.list.mockResolvedValue({data:{...snapshot,items:[],total:0,totals:[]}} as any);fireEvent.click(screen.getByRole('button',{name:'Delete from scratchpad'}));await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());expect(api.delete).toHaveBeenLastCalledWith('receipt',{revision:0,reason:'Duplicate bank entry'});expect(screen.queryByRole('link',{name:'View receipt Synthetic Payer'})).not.toBeInTheDocument();
+});
+it('denies grid edit/delete without capabilities and disables removal during a pending correction',async()=>{
+ const view=render(<FinanceAccessContext.Provider value={()=>false}><MemoryRouter initialEntries={['/admin/payments/scratchpad']}><PaymentScratchpadPage/></MemoryRouter></FinanceAccessContext.Provider>);expect(await screen.findByRole('button',{name:'Delete receipt receipt'})).toBeDisabled();expect(screen.getByRole('button',{name:'Edit receipt Synthetic Payer'})).toBeDisabled();view.unmount();api.list.mockResolvedValue({data:{...snapshot,items:[{...row,status:'converted',detailsCorrection:{reason:'Resume'}}]}} as any);mount();expect(await screen.findByRole('button',{name:'Delete receipt receipt'})).toBeDisabled();
+});
+it('saving linked receipt metadata preserves unsaved money/date corrections in the other form',async()=>{
+ const converted={...row,status:'converted',paymentId:'payment',payment:{amount:5100,currency:'PLN'},reconciliationPending:false};api.list.mockResolvedValue({data:{...snapshot,items:[converted]}} as any);api.detail.mockResolvedValue({data:converted} as any);api.edit.mockResolvedValue({data:{...converted,revision:2,payer:'Corrected'}} as any);mount();fireEvent.click(await screen.findByRole('button',{name:'Edit receipt Synthetic Payer'}));await screen.findByRole('region',{name:'Edit receipt details'});fireEvent.change(screen.getByLabelText('Correct amount'),{target:{value:'5200.00'}});fireEvent.change(screen.getByLabelText('Correct received date'),{target:{value:'2026-10-17'}});fireEvent.change(screen.getByLabelText('Reason for details correction'),{target:{value:'Correct metadata'}});fireEvent.click(screen.getByRole('button',{name:'Save receipt details'}));await screen.findByText(/Receipt details saved on the scratchpad/);expect(screen.getByLabelText('Correct amount')).toHaveValue('5200.00');expect(screen.getByLabelText('Correct received date')).toHaveValue('2026-10-17');
 });

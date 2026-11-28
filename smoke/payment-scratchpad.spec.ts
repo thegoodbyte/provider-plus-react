@@ -70,10 +70,10 @@ for (const device of ['desktop','mobile']) test.describe(`Scratchpad ${device}`,
     await expect(page.getByLabel('Reconciliation client')).toHaveValue('#1501 Synthetic Payer');
     await expect(page.getByLabel('I reviewed the receipt and selected relationships.')).toHaveCount(0);
     await page.getByRole('button',{name:'Create payment',exact:true}).click();
-    await expect(page.getByText('Reconciled receipt. Financial fields are locked.')).toBeVisible();await page.getByRole('button',{name:'Close details',exact:true}).click();await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByText('Reconciled receipt. Use correction tools to edit receipt details, amount, currency or date.')).toBeVisible();await page.getByRole('button',{name:'Close details',exact:true}).click();await expect(page.getByRole('table')).toBeVisible();
     await page.getByRole('group',{name:'Receipt status',exact:true}).getByRole('button',{name:'Converted / linked',exact:true}).click();
     await page.getByRole('link',{name:`View receipt ${marker}`,exact:true}).click();
-    await expect(page.getByText('Reconciled receipt. Financial fields are locked.')).toBeVisible();
+    await expect(page.getByText('Reconciled receipt. Use correction tools to edit receipt details, amount, currency or date.')).toBeVisible();
     await expect(page.getByRole('link',{name:'View booking #1400',exact:true})).toHaveAttribute('href',`/admin/bookings/${fixture.bookingId}`);
     await page.getByText(/Receipt history/).click();
     await expect(page.getByText('Saved Notes: Synthetic edited note')).toBeVisible();
@@ -86,7 +86,7 @@ for (const device of ['desktop','mobile']) test.describe(`Scratchpad ${device}`,
     await page.getByLabel('Search payer, phone, transaction or request number').fill(marker);
     await page.getByRole('group',{name:'Receipt status',exact:true}).getByRole('button',{name:'Converted / linked',exact:true}).click();
     await page.getByRole('link',{name:`View receipt ${marker}`,exact:true}).click();
-    await expect(page.getByText('Reconciled receipt. Financial fields are locked.')).toBeVisible();
+    await expect(page.getByText('Reconciled receipt. Use correction tools to edit receipt details, amount, currency or date.')).toBeVisible();
   });
   test('a lost capture response retries the same real receipt; a failed refresh keeps the last snapshot',async({page})=>{
     const marker=`Retry-${device}-${Date.now()}`;

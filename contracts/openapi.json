@@ -22265,6 +22265,27 @@
       }
     },
     "/payment-scratchpad/{id}": {
+      "delete": {
+        "operationId": "ScratchpadController_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Scratchpad"
+        ]
+      },
       "get": {
         "operationId": "ScratchpadController_detail",
         "parameters": [

@@ -11410,6 +11410,19 @@ export type ScratchpadControllerCreateResponses = {
 
 export type ScratchpadControllerCreateResponse = ScratchpadControllerCreateResponses[keyof ScratchpadControllerCreateResponses];
 
+export type ScratchpadControllerDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payment-scratchpad/{id}';
+};
+
+export type ScratchpadControllerDeleteResponses = {
+    200: unknown;
+};
+
 export type ScratchpadControllerDetailData = {
     body?: never;
     path: {

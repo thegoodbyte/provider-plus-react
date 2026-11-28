@@ -612,6 +612,7 @@ export interface ScratchpadReceipt {
   matchedClientId?: string; matchedPaymentRequestId?: string; matchedBookingId?: string;
   paymentId?: string; payment?: any; paymentMissing?: boolean; duplicatePayments?: Array<{ _id: string; display_id?: number }>; reconciliationPending?: boolean;
   bookingReview?: { kind: string; label: string; message: string; client?: any; request?: any; bookings: any[] };
+  detailsCorrection?: any; detailsCorrectionError?: string; deletedAt?: string;
   dateCorrection?: any; dateCorrectionError?: string;
   amountCurrencyCorrection?: any; amountCurrencyCorrectionError?: string;
   reconciliationError?: string; reconciliation?: any; history?: Array<{ action: string; actor: string; at: string; before?: any; after?: any }>;
@@ -624,7 +625,8 @@ export const scratchpadApi = {
   list: (params: Record<string, string | number>) => api.get<ScratchpadSnapshot>('/payment-scratchpad', { params, suppressGlobalError: true } as ReadOptions),
   detail: (id: string) => api.get<ScratchpadReceipt>(`/payment-scratchpad/${id}`),
   create: (data: any) => api.post<ScratchpadReceipt & { possibleDuplicates?: any[]; alreadyRecorded?: boolean }>('/payment-scratchpad', data),
-  edit: (id: string, data: any) => api.patch<ScratchpadReceipt>(`/payment-scratchpad/${id}`, data),
+  edit: (id: string, data: any) => { cacheService.clearPattern('payments:'); return api.patch<ScratchpadReceipt>(`/payment-scratchpad/${id}`, data); },
+  delete: (id: string, data: { revision: number; reason: string }) => api.delete(`/payment-scratchpad/${id}`, { data }),
   correctDate: (id: string, data: { revision: number; receivedDate: string; reason: string }) => {
     cacheService.clearPattern('payments:');
     cacheService.clearPattern('payment-requests:'); cacheService.clearPattern('bookings:'); cacheService.clearPattern('payment-requests:');

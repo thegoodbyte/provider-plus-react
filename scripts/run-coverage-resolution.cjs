@@ -67,6 +67,7 @@ async function ready(p, file, port) {
   throw Error("Fixture readiness timeout: " + file);
 }
 const factory = {
+  "scratchpad-edit-delete": ["scratchpad-edit-delete", "SCRATCHPAD_EDIT_DELETE_FIXTURE"],
   "payment-request-sharing": ["payment-request-sharing", "PAYMENT_SHARE_FIXTURE"],
   "paid-request-booking": ["paired-balance-booking", "PAID_BOOKING_FIXTURE"],
   "booking-reschedule-stay": [
@@ -143,6 +144,7 @@ const files = [
   "task-identity",
   "task-assignment",
   "task-inline",
+  "scratchpad-edit-delete",
   "medical-advisor-handoff",
   "client-access-recovery",
   "work-modes-persistence",
