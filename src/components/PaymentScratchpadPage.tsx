@@ -183,6 +183,7 @@ export default function PaymentScratchpadPage() {
     e.preventDefault(); if (!form) return;
     void mutate(async () => {
       const payload = Object.fromEntries(Object.keys(blankForm()).map(key=>[key,form[key as keyof typeof form]]));
+      if (selected?.status === 'excluded') delete payload.matchingDetails;
       const response = editing && selected ? await scratchpadApi.edit(selected._id, { ...payload, revision: selected.revision }) : await scratchpadApi.create(payload);
       const duplicate = (response.data as any).possibleDuplicates?.length;
       setNotice(`${(response.data as any).alreadyRecorded ? 'This receipt was already recorded. No duplicate was created.' : 'Receipt saved. No payment or balance was changed.'}${duplicate ? ' Possible duplicate receipts found—review the matching date, amount and reference before reconciliation.' : ''}`);
@@ -369,7 +370,7 @@ export default function PaymentScratchpadPage() {
       <label>Receiving account (optional)<input className={fieldClass} maxLength={150} value={form.account} onChange={e=>setForm({...form,account:e.target.value})}/></label><label>Reference (optional)<input className={fieldClass} maxLength={500} value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
       {(['payer', 'externalId', 'phone', 'requestNumber'] as const).map((key, index) => <label key={key}>{['Payer name (optional)', 'Transaction ID (optional)', 'Phone number (optional)', 'Payment request number (optional)'][index]}<input className={fieldClass} type={key === 'phone' ? 'tel' : 'text'} maxLength={key === 'requestNumber' ? 100 : key === 'phone' ? 50 : 200} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}
       <label className="sm:col-span-2">Notes (optional)<textarea className={fieldClass} maxLength={4000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
-      {editing && <ScratchpadEditMatching clients={clients} requests={requests} currency={form.currency} value={form.matchingDetails} onChange={matchingDetails=>{setForm({...form,matchingDetails});setDirty(true);}} />}
+      {editing && selected?.status !== 'excluded' && <ScratchpadEditMatching clients={clients} requests={requests} currency={form.currency} value={form.matchingDetails} onChange={matchingDetails=>{setForm({...form,matchingDetails});setDirty(true);}} />}
       <p className="text-sm text-slate-600 sm:col-span-2 lg:col-span-3">An exact request number prefills its relationships for review. Nothing is linked or converted until you approve.</p>
       <div className="flex gap-3 sm:col-span-2 lg:col-span-3"><button className={primaryClass} type="submit" disabled={!canFinance('finance.capture')}>{busy ? 'Saving…' : 'Save receipt'}</button><button className={buttonClass} type="button" onClick={() => navigateTo(selected ? `${base}/${selected._id}` : base)}>Cancel</button></div>
     </fieldset></form></section>}
