@@ -27,13 +27,16 @@ for(const width of [1440,1024,390]) test(`booking overview hierarchy and navigat
  await page.setViewportSize({width,height:1000});const f=await fixture(page);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`/admin/bookings/${id}`);
  const tabs=page.getByRole('tablist',{name:'Booking sections'});const next=page.getByRole('region',{name:'Booking readiness'});const overview=page.getByRole('region',{name:'Booking overview'});
- await expect(next.getByRole('status')).toHaveText('Blocked');await expect(overview.getByText('40% paid')).toBeVisible();
+ await expect(next.getByRole('status')).toHaveText('Blocked');await expect(overview.getByRole('button',{name:/^Paid/})).toBeVisible();
  const bounds=await tabs.boundingBox(); const nextBounds=await next.boundingBox();expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(nextBounds!.y+1);const workspaceBounds=await page.locator('.booking-workspace').boundingBox();expect(bounds!.y-workspaceBounds!.y).toBeLessThan(width<700?260:200);
  expect(await page.locator('.detail-header').evaluate(e=>getComputedStyle(e).position)).toBe('static');
  const waiting=next.locator('details').filter({has:page.locator('summary').filter({hasText:'Waiting for others'})});await expect(waiting).not.toHaveAttribute('open','');await waiting.locator('summary').click();await expect(waiting.getByText('Waiting on client')).toBeVisible();await waiting.locator('summary').click();
- await expect(overview.getByText('Check-in').locator('..')).toContainText('Nov 18, 2099');await expect(overview.getByText('Check-out').locator('..')).toContainText('Nov 20, 2099');await expect(overview.getByText('Shared room')).toBeVisible();
+ await expect(overview.getByText(/JNO-11-17-26.*Nov 18, 2099.*Nov 20, 2099/)).toBeVisible();
+ await expect(overview.getByRole('button',{name:/Medically cleared/})).toHaveClass(/is-pending/);
+ await expect(overview.getByRole('button',{name:/Contract signed/})).toHaveClass(/is-pending/);
+ await expect(overview.getByRole('button',{name:/Confirmation sent/})).toHaveClass(/is-ready/);
  await expect(overview.getByRole('link',{name:'guest@example.invalid'})).toHaveAttribute('href','mailto:guest@example.invalid');await expect(overview.getByRole('link',{name:'+48123456789'})).toHaveAttribute('href','tel:+48123456789');
- await expect(overview.getByText('Synthetic venue')).not.toBeVisible();await overview.getByText('Location & booking details').click();await expect(overview.getByText('Synthetic venue')).toBeVisible();await overview.getByText('Location & booking details').click();
+ await expect(overview.getByText('Synthetic venue')).toHaveCount(0);
  await page.getByLabel('More booking actions').click();const language=page.getByRole('combobox',{name:'Confirmation language'});await language.selectOption('en');await expect(page.getByLabel('Review email with PDF attachment')).toContainText('EN');await expect(page.getByRole('button',{name:'Preview PDF',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Download PDF',exact:true})).toBeVisible();await page.getByRole('button',{name:'Send email with PDF attachment'}).click();const sendDialog=page.getByRole('dialog',{name:'Send booking confirmation?'});await expect(sendDialog).toContainText('guest@example.invalid');await expect(sendDialog).toContainText('English');await sendDialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.getByLabel('More booking actions').click();
  await page.getByRole('tab',{name:'Activity',exact:true}).click();await expect(next).toHaveCount(0);await page.getByRole('tab',{name:'Overview',exact:true}).click();await expect(next).toBeVisible();
  await page.locator('.workspace-content').evaluate(e=>e.scrollTo(0,0));await page.screenshot({path:`${process.env.BOOKING_DESIGN_ARTIFACT_DIR||'test-results'}/overview-${width}.png`});
@@ -43,6 +46,6 @@ for(const width of [1440,1024,390]) test(`booking overview hierarchy and navigat
 });
 test('unavailable financial and readiness sources stay explicit and recover',async({page})=>{
  await page.setViewportSize({width:390,height:1000});const f=await fixture(page,true);await page.goto(`/admin/bookings/${id}`);
- const next=page.getByRole('region',{name:'Booking readiness'});await expect(next.getByRole('status')).toHaveText('Readiness unknown');await expect(page.getByRole('region',{name:'Payment summary'})).toContainText('Financial summary unavailable');expect(await page.getByRole('progressbar').count()).toBe(0);
- f.recover();await page.getByRole('button',{name:'Retry payment summary'}).click();await next.getByRole('button',{name:'Retry readiness'}).click();await expect(next.getByRole('status')).toHaveText('Blocked');await expect(page.getByText('40% paid')).toBeVisible();expect(f.writes).toEqual([]);
+ const next=page.getByRole('region',{name:'Booking readiness'});await expect(next.getByRole('status')).toHaveText('Readiness unknown');await expect(page.getByRole('region',{name:'Booking overview'})).toContainText('Financial summary unavailable');expect(await page.getByRole('progressbar').count()).toBe(0);
+ f.recover();await page.getByRole('button',{name:'Retry payment summary'}).click();await next.getByRole('button',{name:'Retry readiness'}).click();await expect(next.getByRole('status')).toHaveText('Blocked');await expect(page.getByRole('button',{name:/^Paid/})).toBeVisible();expect(f.writes).toEqual([]);
 });
