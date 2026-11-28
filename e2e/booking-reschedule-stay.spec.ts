@@ -88,14 +88,12 @@ for (const [width, timezoneId] of [
       await expect(dialog).toHaveCount(0);
       await page.reload();
       await expect(
-        page.getByRole("region", { name: "Retreat stay", exact: true }),
+        page.getByRole("region", { name: "Booking overview", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByText("Mar 28, 2099 · 17:30", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByText("Apr 4, 2099 · 10:15", { exact: true }),
-      ).toBeVisible();
+        page.getByRole("region", { name: "Booking overview", exact: true }),
+      ).toContainText("Apr 4, 2099 · 10:15");
+      await expect(page.getByRole("region", {name: "Booking overview", exact: true})).toContainText("Mar 28, 2099 · 17:30");
       const after = await (
           await request.get(f.url + "/fixture/snapshot")
         ).json(),
@@ -129,10 +127,10 @@ for (const [width, timezoneId] of [
           path: `${process.env.RESCHEDULE_STAY_ARTIFACT_DIR || "test-results"}/repair-${width}.png`,
         });
       await expect(
-        page.getByRole("region", { name: "Retreat stay", exact: true }),
-      ).toBeVisible();
+        page.getByRole("region", { name: "Booking overview", exact: true }),
+      ).toContainText("Mar 28, 2099 · 17:30");
       await expect(
-        page.getByText("Mar 28, 2099 · 17:30", { exact: true }),
+        page.getByRole("region", { name: "Booking overview", exact: true }),
       ).toBeVisible();
       await page.screenshot({
         path: `${process.env.RESCHEDULE_STAY_ARTIFACT_DIR || "test-results"}/dates-${width}.png`,

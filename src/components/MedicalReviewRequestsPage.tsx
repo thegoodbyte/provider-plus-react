@@ -2039,7 +2039,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
           </div>
         )}
 
-      {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalAdvisorHandoff key={selected._id} request={selected} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
+      {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalAdvisorHandoff key={`advisor-handoff-${selected._id}`} request={selected} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
 
       {!isDetailView && (
         <div className="mb-4 rounded-lg border border-gray-200 bg-white p-3">
