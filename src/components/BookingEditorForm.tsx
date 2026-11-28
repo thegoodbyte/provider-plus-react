@@ -370,7 +370,8 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
     const request = selectedRequest;
     if (mode !== 'create' || !request || formData.accommodationKey || formData.roomType !== 'unspecified') return;
     const requestId = request._id;
-    const clientId = typeof request.clientId === 'object' ? request.clientId?._id : request.clientId;
+    const requestClient = request.clientId as string | { _id?: string } | undefined;
+    const clientId = typeof requestClient === 'object' ? requestClient?._id : requestClient;
     const roomType = request.roomType || request.accommodationKey;
     if (requestId !== formData.paymentRequestId || !clientId || clientId !== formData.clientId || !['shared', 'private', 'private_ensuite'].includes(roomType || '')) return;
     setFormData(prev => prev.paymentRequestId === requestId && prev.clientId === clientId && !prev.accommodationKey && prev.roomType === 'unspecified'
