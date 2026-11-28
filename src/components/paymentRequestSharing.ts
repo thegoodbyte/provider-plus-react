@@ -35,8 +35,8 @@ export function localizedShareUrl(request: any, language: ShareLanguage) {
         return `https://www.ibogaready.com/payment/${hash}`;
     return `https://ibogaspirit.${language === 'pl' ? 'pl' : 'cz'}/clients/payment/request/${hash}?lang=${language}`;
 }
-export function selectShareTemplate(templates: any[], language: ShareLanguage) {
-    const matches = templates.filter(t => t.templateKey === PAYMENT_SHARE_KEY && (String(t.language || 'en').toLowerCase().split(/[-_]/)[0] === language || language === 'cz' && String(t.language).toLowerCase().split(/[-_]/)[0] === 'cs'));
+export function selectShareTemplate(templates: any[], language: ShareLanguage, key = PAYMENT_SHARE_KEY) {
+    const matches = templates.filter(t => t.templateKey === key && (String(t.language || 'en').toLowerCase().split(/[-_]/)[0] === language || language === 'cz' && String(t.language).toLowerCase().split(/[-_]/)[0] === 'cs'));
     const active = matches.filter(t => t.active !== false).sort((a, b) => Number(b.display_id || 0) - Number(a.display_id || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b._id).localeCompare(String(a._id)));
     return { template: active[0], inactive: matches.length > 0 && active.length === 0 };
 }
@@ -51,3 +51,10 @@ export function renderShareMessage(body: string, request: any, language: ShareLa
     };
     return body.replace(/{{\s*([^{}]+)\s*}}/g, (_, key) => values[key.trim()] ?? '');
 }
+
+export const DEPOSIT_SHARE_KEY = 'payment_request_deposit';
+export const defaultDepositShareMessages: Record<ShareLanguage, string> = {
+  "pl": "Dziękujemy za zainteresowanie naszym retreatem Iboga.\n\nAby zarezerwować miejsce, prosimy o wpłatę zaliczki poprzez poniższy link:\n\n{{paymentUrl}}\n\nProszę pamiętać, że rezerwacje przyjmujemy według kolejności wpłat (kto pierwszy, ten lepszy).\n\nJeśli płatność będzie opóźniona, wybrany termin może być już niedostępny.\n\nDlatego prosimy o możliwie szybką wpłatę. Dziękujemy za zrozumienie 🙏\n\nW razie jakichkolwiek pytań proszę śmiało dać znać 🙂",
+  "en": "Thank you for your interest in our Iboga retreat.\n\nTo reserve your place, please pay the deposit using the link below:\n\n{{paymentUrl}}\n\nReservations are accepted in order of payment. If payment is delayed, your preferred dates may no longer be available. Please pay as soon as possible. Thank you for your understanding.\n\nIf you have any questions, please let us know.",
+  "cz": "Děkujeme za váš zájem o náš pobyt Iboga.\n\nPro rezervaci místa prosím uhraďte zálohu prostřednictvím tohoto odkazu:\n\n{{paymentUrl}}\n\nRezervace přijímáme v pořadí přijatých plateb. Při pozdější úhradě již vybraný termín nemusí být dostupný. Prosíme proto o co nejrychlejší platbu. Děkujeme za pochopení.\n\nMáte-li jakékoli dotazy, dejte nám prosím vědět."
+};

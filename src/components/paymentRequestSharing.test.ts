@@ -28,3 +28,11 @@ it('chooses the latest active version without treating unrelated languages as En
     expect(selectShareTemplate(templates, 'cz').inactive).toBe(true);
     expect(selectShareTemplate(templates, 'pl').inactive).toBe(false);
 });
+
+import { defaultDepositShareMessages, DEPOSIT_SHARE_KEY, PAYMENT_SHARE_KEY } from './paymentRequestSharing';
+it('keeps deposit reservation copy separate from balance messages and preserves dedicated custom templates',()=>{
+ expect(defaultDepositShareMessages.pl).toContain('wpłatę zaliczki');expect(defaultDepositShareMessages.pl.split('Proszę pamiętać')).toHaveLength(2);
+ const templates=[{templateKey:PAYMENT_SHARE_KEY,language:'pl',bodyText:'balance'},{templateKey:DEPOSIT_SHARE_KEY,language:'pl',bodyText:'custom deposit'}];
+ expect(selectShareTemplate(templates,'pl',DEPOSIT_SHARE_KEY).template.bodyText).toBe('custom deposit');
+ expect(renderShareMessage(defaultDepositShareMessages.pl,{publicHash:'new-secret',requestType:'deposit'},'pl')).toContain('new-secret');
+});

@@ -2,7 +2,7 @@ import AppleButton from './AppleButton';
 import React, { useEffect, useRef, useState } from 'react';
 import { communicationsApi } from '../services/api';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
-import { canSharePaymentRequest, defaultShareMessages, localizedShareUrl, PAYMENT_SHARE_KEY, renderShareMessage, selectShareTemplate, shareLanguage, SHARE_LANGUAGES, ShareLanguage, sharePlaceholders, shareTemplateError } from './paymentRequestSharing';
+import { canSharePaymentRequest, defaultDepositShareMessages, DEPOSIT_SHARE_KEY, defaultShareMessages, localizedShareUrl, PAYMENT_SHARE_KEY, renderShareMessage, selectShareTemplate, shareLanguage, SHARE_LANGUAGES, ShareLanguage, sharePlaceholders, shareTemplateError } from './paymentRequestSharing';
 export default function PaymentRequestShare({ request, initiallyOpen = false }: {
     request: any;
     initiallyOpen?: boolean;
@@ -18,7 +18,8 @@ export default function PaymentRequestShare({ request, initiallyOpen = false }: 
     } }).catch(e => { if (active)
         setError(apiErrorMessage(e, 'Could not load payment messages. Retry before copying a message.')); }); return () => { active = false; }; }, [open, retry]);
     useEffect(() => { setEditing(false); setNotice(''); }, [language, request._id]);
-    const selected = selectShareTemplate(templates, language), body = selected.template?.bodyText ?? defaultShareMessages[language], validation = shareTemplateError(body), url = localizedShareUrl(request, language), available = canSharePaymentRequest(request), message = renderShareMessage(body, request, language);
+    const deposit = request.requestType === 'deposit', templateKey = deposit ? DEPOSIT_SHARE_KEY : PAYMENT_SHARE_KEY;
+    const selected = selectShareTemplate(templates, language, templateKey), body = selected.template?.bodyText ?? (deposit ? defaultDepositShareMessages : defaultShareMessages)[language], validation = shareTemplateError(body), url = localizedShareUrl(request, language), available = canSharePaymentRequest(request), message = renderShareMessage(body, request, language);
     const copy = async (value: string) => { setNotice(''); try {
         await navigator.clipboard.writeText(value);
         setNotice('Copied.');
@@ -30,7 +31,7 @@ export default function PaymentRequestShare({ request, initiallyOpen = false }: 
         setError(issue);
         return;
     } savingFlight.current = true; setSaving(true); setError(''); try {
-        const payload = { name: `Payment request sharing — ${language.toUpperCase()}`, subject: 'Payment request', bodyText: draft, bodyHtml: '', category: PAYMENT_SHARE_KEY, templateKey: PAYMENT_SHARE_KEY, language, active: true };
+        const payload = { name: `Payment request sharing — ${language.toUpperCase()}`, subject: deposit ? {pl:'Zaliczka na retreat Iboga',en:'Your Iboga retreat deposit',cz:'Záloha na pobyt Iboga'}[language] : 'Payment request', bodyText: draft, bodyHtml: '', category: templateKey, templateKey, language, active: true };
         const { data } = selected.template ? await communicationsApi.updateTemplate(selected.template._id, payload) : await communicationsApi.createTemplate(payload);
         if (!data?._id)
             throw Error('The saved message could not be confirmed. Reload templates before saving again.');
