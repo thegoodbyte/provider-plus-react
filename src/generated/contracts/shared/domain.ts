@@ -1402,6 +1402,8 @@ export interface MedicalReviewRequest {
   followUpUpdatedBy?: string;
   _id?: string;
   display_id?: number;
+  advisorResponseMethod?: 'review_link' | 'whatsapp_reply';
+  advisorHandoffHistory?: Array<{ action: string; method: string; at: string; actor: string; advisorId: string }>;
   advisorDeliveryStatus?: 'unsent' | 'sent';
   advisorSentAt?: string;
   advisorSentBy?: string;

@@ -1,3 +1,4 @@
+import AppleButton from './AppleButton';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
 import MedicalReviewQueueTable, { QueueDate, WhatsAppMark } from './MedicalReviewQueueTable';
@@ -264,7 +265,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
   const whatsappAction = (request: EnrichedReviewRequest) => {
     const label = request.reviewChannel === 'whatsapp' ? (request.whatsappStatus === 'responded' ? 'Handled via WhatsApp' : 'WhatsApp: awaiting answer') : 'Handle via WhatsApp';
     return canManageRequests && <button type="button" onClick={() => setWhatsappRequest(request)} title={label} aria-label={label}
-      className={`mrr-icon-button ${request.reviewChannel === 'whatsapp' ? 'mrr-whatsapp-active' : ''}`}><WhatsAppMark /></button>;
+      className={`mrr-icon-button ${request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded' ? 'mrr-whatsapp-active' : ''}`}><WhatsAppMark /></button>;
   };
 
   // PPVC-700: resend the localized "submitted for review" email on demand,
@@ -960,6 +961,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
       received={<><QueueDate value={request.artifactReceivedAt} compact /><div className="mrr-row-secondary">{request.artifactReceivedVia || 'Unknown'}</div></>}
       advisor={<><div className="mrr-advisor-line"><span>{advisor.name}</span><span className={`mrr-delivery ${request.advisorDeliveryStatus === 'sent' ? 'is-sent' : ''}`}><i aria-hidden="true" />{request.advisorDeliveryStatus === 'sent' ? 'Sent' : 'Not sent'}</span></div>{advisor.email && <div className="mrr-row-secondary">{advisor.email}</div>}</>}
       actions={<>
+        <AppleButton size="sm" variant="secondary" aria-label="Send to medical advisor" title="Send to medical advisor" onClick={() => navigate(`${basePath}/${request._id}#advisor-handoff`)}><SendIcon size={18}/></AppleButton>
         <button type="button" aria-label="Open review" onClick={() => navigate(`${basePath}/${request._id}`)} className="mrr-review-button">Review</button>
         {followUpAction(request)}{downloadAction(request)}{whatsappAction(request)}{notifyAction(request)}
         {canManageRequests && isPendingReview(request) && request.advisorDeliveryStatus !== 'sent' && <button type="button" onClick={() => void markAdvisorSent(request._id || '')} className="mrr-icon-button text-emerald-700" aria-label="Mark sent" title="Mark sent to advisor"><SendIcon size={18} aria-hidden="true" /></button>}
@@ -974,7 +976,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
       <div className="mrr-queue-header mb-6 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold text-gray-900">Medical review queue</h1>
-          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} pending · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
+          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} pending · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
           <div className="mrr-channel-legend"><span><span className="mrr-legend-icon"><WhatsAppMark /></span>Not via WhatsApp</span><span title="Handling channel only; the review decision is shown separately"><span className="mrr-legend-icon mrr-whatsapp-active"><WhatsAppMark /></span>Handled via WhatsApp</span></div>
           <div className="mrr-view-tabs mt-3 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
             <button

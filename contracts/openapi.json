@@ -20220,6 +20220,36 @@
         ]
       }
     },
+    "/medical-review-requests/{id}/advisor-handoff": {
+      "patch": {
+        "operationId": "MedicalReviewRequestsController_advisorHandoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalReviewRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewRequests"
+        ]
+      }
+    },
     "/medical-review-requests/{id}/artifacts/{artifactId}/download": {
       "get": {
         "operationId": "MedicalReviewRequestsController_downloadArtifact",
@@ -20510,6 +20540,36 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewRequests"
+        ]
+      }
+    },
+    "/medical-review-requests/{id}/manual-whatsapp-reply": {
+      "post": {
+        "operationId": "MedicalReviewRequestsController_manualWhatsAppReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalReviewRequest"
                 }
               }
             },

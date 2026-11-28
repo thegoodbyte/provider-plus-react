@@ -1608,6 +1608,14 @@ export const medicalReviewRequestsApi = {
     { headers: { 'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone }, publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
   ),
   getAccessLinks: (id: string) => api.get<any[]>(`/medical-review-requests/${id}/access-links`),
+  updateAdvisorHandoff: (id: string, input: { action: 'set_method' | 'mark_sent'; responseMethod: 'review_link' | 'whatsapp_reply'; expectedUpdatedAt?: string }) => {
+    cacheService.clearPattern('medical-review-requests:');
+    return api.patch<MedicalReviewRequest>(`/medical-review-requests/${id}/advisor-handoff`, input);
+  },
+  recordManualWhatsAppReply: (id: string, input: any) => {
+    cacheService.clearPattern('medical-review-requests:'); invalidateBookingRequirements();
+    return api.post<MedicalReviewRequest>(`/medical-review-requests/${id}/manual-whatsapp-reply`, input);
+  },
   createAccessLink: (id: string) => api.post<any>(`/medical-review-requests/${id}/access-links`, {}),
   revokeAccessLink: (accessLinkId: string) => api.patch<any>(`/medical-review-requests/access-links/${accessLinkId}/revoke`, {}),
   getGroups: () => api.get<MedicalReviewGroup[]>('/medical-review-requests/groups'),

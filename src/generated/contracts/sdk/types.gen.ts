@@ -10320,6 +10320,21 @@ export type MedicalReviewRequestsControllerCreateAccessLinkResponses = {
 
 export type MedicalReviewRequestsControllerCreateAccessLinkResponse = MedicalReviewRequestsControllerCreateAccessLinkResponses[keyof MedicalReviewRequestsControllerCreateAccessLinkResponses];
 
+export type MedicalReviewRequestsControllerAdvisorHandoffData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/medical-review-requests/{id}/advisor-handoff';
+};
+
+export type MedicalReviewRequestsControllerAdvisorHandoffResponses = {
+    200: MedicalReviewRequest;
+};
+
+export type MedicalReviewRequestsControllerAdvisorHandoffResponse = MedicalReviewRequestsControllerAdvisorHandoffResponses[keyof MedicalReviewRequestsControllerAdvisorHandoffResponses];
+
 export type MedicalReviewRequestsControllerDownloadArtifactData = {
     body?: never;
     path: {
@@ -10461,6 +10476,21 @@ export type MedicalReviewRequestsControllerSetFollowUpResponses = {
 };
 
 export type MedicalReviewRequestsControllerSetFollowUpResponse = MedicalReviewRequestsControllerSetFollowUpResponses[keyof MedicalReviewRequestsControllerSetFollowUpResponses];
+
+export type MedicalReviewRequestsControllerManualWhatsAppReplyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/medical-review-requests/{id}/manual-whatsapp-reply';
+};
+
+export type MedicalReviewRequestsControllerManualWhatsAppReplyResponses = {
+    201: MedicalReviewRequest;
+};
+
+export type MedicalReviewRequestsControllerManualWhatsAppReplyResponse = MedicalReviewRequestsControllerManualWhatsAppReplyResponses[keyof MedicalReviewRequestsControllerManualWhatsAppReplyResponses];
 
 export type MedicalReviewRequestsControllerGenerateMedicalSummaryData = {
     body?: never;

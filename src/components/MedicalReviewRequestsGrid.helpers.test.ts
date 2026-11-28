@@ -82,19 +82,19 @@ describe('groupWhatsappHandledByRetreat (PPVC-695)', () => {
     const groups = groupWhatsappHandledByRetreat(requests, retreatOptions);
     expect(groups.map((group) => group.retreatId)).toEqual(['retreat-soon', 'retreat-later']);
     expect(groups[0].retreatName).toBe('JNO-01-15-27');
-    expect(groups[0].requests.map((request) => request._id)).toEqual(['r2', 'r3']);
+    expect(groups[0].requests.map((request) => request._id)).toEqual(['r3']);
     expect(groups[1].requests.map((request) => request._id)).toEqual(['r1']);
   });
 
   it('sorts each retreat group by most-recently-sent first', () => {
     const groups = groupWhatsappHandledByRetreat(requests, retreatOptions);
     const soon = groups.find((group) => group.retreatId === 'retreat-soon')!;
-    expect(soon.requests[0]._id).toBe('r2');
-    expect(soon.requests[1]._id).toBe('r3');
+    expect(soon.requests[0]._id).toBe('r3');
+    expect(soon.requests).toHaveLength(1);
   });
 
   it('puts a retreat with no known start date last', () => {
-    const undated: any = { _id: 'r5', display_id: 5, retreatId: 'retreat-undated', reviewChannel: 'whatsapp', whatsappSentAt: '2026-12-01T10:00:00.000Z' };
+    const undated: any = { _id: 'r5', display_id: 5, retreatId: 'retreat-undated', reviewChannel: 'whatsapp', whatsappStatus:'responded', whatsappSentAt: '2026-12-01T10:00:00.000Z' };
     const groups = groupWhatsappHandledByRetreat([...requests, undated], retreatOptions);
     expect(groups.map((group) => group.retreatId)).toEqual(['retreat-soon', 'retreat-later', 'retreat-undated']);
     expect(groups[2].retreatName).toBe('Unknown Retreat');
