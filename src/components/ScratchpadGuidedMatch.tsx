@@ -63,7 +63,8 @@ export default function ScratchpadGuidedMatch({receipt,initialMode,onSaved,onCom
     if(request.bookingType)params.set('bookingType',request.bookingType);
     navigate('/admin/bookings/new?'+params);
   });
-  const blocked=selected?.row?.unavailableReason || (selected?.type==='request'&&Number(receipt.amount)>Number(selected.row.amountOutstanding)?'This receipt is larger than the unpaid request. Use shared receipt allocation.':'');
+  const exceedsRequest = selected?.type === 'request' && Number(receipt.amount) > Number(selected.row.amountOutstanding);
+  const blocked = selected?.row?.unavailableReason || (exceedsRequest ? 'This receipt is larger than the unpaid request. If it covers multiple bookings, check for an existing payment first. For a transfer you have yet to record, choose Client and create a client payment without a PR, then select Allocate receipt from the Scratchpad details.' : '');
   return <section aria-label="Guided scratchpad matching" className="space-y-4">
     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm"><strong>{receipt.amount} {receipt.currency}</strong> received {receipt.receivedDate}<span className="block text-emerald-900">{receipt.payer||'Payer not recorded'}{receipt.phone?` · ${receipt.phone}`:''}{receipt.requestNumber?` · PR ${receipt.requestNumber}`:''}</span></div>
     {pending?<p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3">A confirmed match is unfinished. Resume it; changing the target would risk recording the money twice.</p>:<>

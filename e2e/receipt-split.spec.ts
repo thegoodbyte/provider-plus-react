@@ -9,12 +9,12 @@ const fixturePath = process.env.PPVC918_FIXTURE;
 const f = fixturePath ? JSON.parse(fs.readFileSync(fixturePath, "utf8")) : {};
 test.skip(!fixturePath, "Requires disposable standalone PPVC-918 fixture");
 test.describe.configure({ mode: "serial" });
-for (const width of [1440, 390])
-  test(`existing receipt reviewed and split without duplicate cash at ${width}px`, async ({
+for (const [width, unlinked] of [[1440, false], [390, false], [1440, true], [390, true]] as const)
+  test(`existing ${unlinked ? "unlinked" : "request-linked"} receipt reviewed and split without duplicate cash at ${width}px`, async ({
     page,
     request,
   }) => {
-    await request.post(f.url + "/fixture/reset");
+    expect((await request.post(f.url + "/fixture/reset", { data: { unlinked } })).ok()).toBeTruthy();
     await page.setViewportSize({ width, height: 980 });
     const snapshot = async () =>
       await (await request.get(f.url + "/fixture/snapshot")).json();
@@ -60,6 +60,7 @@ for (const width of [1440, 390])
     ).toBeVisible();
     await expect(page.getByLabel("Total received *")).toBeDisabled();
     await expect(page.getByLabel("Total received *")).toHaveValue("7600");
+    if (unlinked) await expect(page.getByText("No payment request linked", { exact: false })).toBeVisible();
     const submit = page.getByRole("button", { name: "Confirm receipt split" });
     await expect(submit).toBeDisabled();
     for (const [index, number] of [
@@ -80,7 +81,7 @@ for (const width of [1440, 390])
     await expect(page.getByText("Unused after allocation: 0.00 PLN")).toBeVisible();
     await page.getByRole("checkbox").check();
     await page.screenshot({
-      path: `../ppvc-918-validation/review-${width}.png`,
+      path: `../${unlinked ? "ppvc-1046-validation" : "ppvc-918-validation"}/review-${width}.png`,
       fullPage: true,
     });
     await submit.click();
@@ -95,8 +96,13 @@ for (const width of [1440, 390])
         (b: any) => b.amountPaid === 3800 && b.totalAmount === 9500,
       ),
     ).toBeTruthy();
-    expect(after.requests[0].amountReceived).toBe(7600);
-    expect(after.requests[0].participantBookings).toHaveLength(2);
+    if (unlinked) {
+      expect(after.requests).toEqual(before.requests);
+      expect(after.payments.every((payment: any) => !payment.paymentRequestId)).toBeTruthy();
+    } else {
+      expect(after.requests[0].amountReceived).toBe(7600);
+      expect(after.requests[0].participantBookings).toHaveLength(2);
+    }
   });
 
 test("booking shortcut preloads the participant and price and returns to the saved split draft", async ({

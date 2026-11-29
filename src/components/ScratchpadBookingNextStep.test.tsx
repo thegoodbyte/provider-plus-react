@@ -60,3 +60,15 @@ it("shows a retriable failure without inviting another payment", async () => {
   fireEvent.click(screen.getByText("Retry booking step"));
   await screen.findByText("Create booking for request");
 });
+
+it("opens the existing receipt for allocation from an unlinked Scratchpad payment", () => {
+  open({
+    matchedPaymentRequestId: undefined,
+    payment: { receiptId: "original-receipt", status: "completed" },
+  });
+  expect(screen.getByRole("link", { name: "Allocate receipt" })).toHaveAttribute(
+    "href",
+    "/admin/payments/joint/new?receiptId=original-receipt",
+  );
+  expect(paymentRequestsApi.getOneFresh).not.toHaveBeenCalled();
+});

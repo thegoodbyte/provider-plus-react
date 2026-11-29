@@ -14,6 +14,7 @@ export default function ScratchpadBookingNextStep({
     receipt.matchedPaymentRequestId ||
     "";
   const bookingId = id(receipt.payment?.bookingId);
+  const receiptId = id(receipt.payment?.receiptId);
   const [request, setRequest] = useState<any>(null),
     [error, setError] = useState(""),
     [attempt, setAttempt] = useState(0);
@@ -82,7 +83,15 @@ export default function ScratchpadBookingNextStep({
           Open booking
         </Link>
       ) : !requestId ? (
-        <p className="text-sm">
+        <div className="text-sm">
+          {receiptId && receipt.payment?.status === "completed" && (
+            <Link
+              className="mb-2 block font-semibold text-blue-700 underline"
+              to={`/admin/payments/joint/new?receiptId=${encodeURIComponent(receiptId)}`}
+            >
+              Allocate receipt
+            </Link>
+          )}
           No payment request is linked.{" "}
           <Link
             className="text-blue-700 underline"
@@ -91,7 +100,7 @@ export default function ScratchpadBookingNextStep({
             Open the payment
           </Link>{" "}
           to link its request or booking.
-        </p>
+        </div>
       ) : error ? (
         <p role="alert">
           {error}{" "}

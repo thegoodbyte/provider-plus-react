@@ -74,8 +74,9 @@ const JointPaymentEditorPage: React.FC = () => {
           const existing: any = receiptResponse.data;
           setReceipt(existing);
           const source = existing.unallocatedPayment || existing.allocations?.[0];
-          const parent = (requestResponse.data || []).find((request: PaymentRequest) => request._id === id(existing.paymentRequestId || source?.paymentRequestId));
-          if (!parent) throw new Error('This receipt needs an existing retreat payment request before it can be split.');
+          const requestId = id(existing.paymentRequestId || source?.paymentRequestId);
+          const parent = (requestResponse.data || []).find((request: PaymentRequest) => request._id === requestId);
+          if (requestId && !parent) throw new Error('The receipt’s linked payment request could not be loaded.');
           if (existing.splitProgress?.state !== 'pending' && ((!existing.unallocatedPayment && (existing.splitProgress?.state === 'completed' || existing.allocations?.length !== 1)) || source?.bookingId || source?.status !== 'completed' || Number(source?.refundedAmount) > 0 || existing.status !== 'received')) {
             throw new Error('This receipt is already allocated or needs refund/conflict review.');
           }
@@ -92,7 +93,7 @@ const JointPaymentEditorPage: React.FC = () => {
           const query = new URLSearchParams(location.search);
           const created = allBookings.find((booking: RetreatClient) => booking._id === query.get('createdBookingId'));
           const rowIndex = Number(query.get('allocationRow'));
-          if (!progress && created && query.has('allocationRow') && Number.isInteger(rowIndex) && next[rowIndex] && id(created.clientId) === next[rowIndex].clientId && id(created.retreatId) === id(parent?.retreatId)) next = next.map((row,index) => index === rowIndex ? { ...row, bookingId: created._id } : row);
+          if (!progress && created && query.has('allocationRow') && Number.isInteger(rowIndex) && next[rowIndex] && id(created.clientId) === next[rowIndex].clientId && id(created.retreatId) === id(parent?.retreatId || source?.retreatId || allBookings.find((booking: RetreatClient) => next.some(row => row.bookingId === booking._id))?.retreatId)) next = next.map((row,index) => index === rowIndex ? { ...row, bookingId: created._id } : row);
           setAllocations(next);
           setOperationKey(progress?.operationKey || draft?.operationKey || newOperationKey());
           setConfirmed(false);
@@ -109,13 +110,17 @@ const JointPaymentEditorPage: React.FC = () => {
   }, [receiptId, receipt, loading, allocations, operationKey, draftKey]);
 
   const parentRequest = requests.find(request => request._id === form.paymentRequestId);
+  const sourceRetreat = receipt?.unallocatedPayment?.retreatId || receipt?.allocations?.[0]?.retreatId;
+  const allocationRetreatId = id(parentRequest?.retreatId || sourceRetreat || bookings.find(booking =>
+    allocations.some(row => row.bookingId === booking._id),
+  )?.retreatId);
   const createBooking = (index: number) => {
     const row = allocations[index];
-    if (!row.clientId || !parentRequest?.retreatId || !(Number(row.bookingPrice) > 0)) { setError('Select the participant and enter the agreed booking price first.'); return; }
+    if (!row.clientId || !allocationRetreatId || !(Number(row.bookingPrice) > 0)) { setError('Select a retreat booking, the participant, and the agreed price first.'); return; }
     sessionStorage.setItem(draftKey, JSON.stringify({ allocations, operationKey, revision: receipt?.allocationRevision || 0 }));
     const returnTo = `/admin/payments/joint/new?${new URLSearchParams({ receiptId, allocationRow: String(index) })}`;
-    const query = new URLSearchParams({ clientId: row.clientId, retreatId: id(parentRequest.retreatId), totalAmount: row.bookingPrice!, currency: form.currency, paymentPlanEnabled: 'false', returnTo });
-    if (parentRequest.bookingType) query.set('bookingType',parentRequest.bookingType);
+    const query = new URLSearchParams({ clientId: row.clientId, retreatId: allocationRetreatId, totalAmount: row.bookingPrice!, currency: form.currency, paymentPlanEnabled: 'false', returnTo });
+    if (parentRequest?.bookingType) query.set('bookingType',parentRequest.bookingType);
     navigate(`/admin/bookings/new?${query}`);
   };
 
@@ -172,7 +177,7 @@ const JointPaymentEditorPage: React.FC = () => {
     </div>
     <form onSubmit={submit} className="space-y-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
       {error && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
-      {receiptId && <div className="rounded border border-blue-200 bg-blue-50 p-4 text-sm">Receipt #{receipt?.display_id || receiptId} · Payment request #{parentRequest?.invoiceNumber || parentRequest?.display_id || '—'}. The existing amount, payer and received date are preserved. Create or select each booking, review the shares, then confirm. {receipt?.splitProgress?.state === 'pending' && <strong> An unfinished split was found. Resume the saved allocations below.</strong>}</div>}
+      {receiptId && <div className="rounded border border-blue-200 bg-blue-50 p-4 text-sm">Receipt #{receipt?.display_id || receiptId} · {parentRequest ? `Payment request #${parentRequest.invoiceNumber || parentRequest.display_id}` : 'No payment request linked'}. The existing amount, payer and received date are preserved. Create or select each booking, review the shares, then confirm. {receipt?.splitProgress?.state === 'pending' && <strong> An unfinished split was found. Resume the saved allocations below.</strong>}</div>}
       <section>
         <h2 className="mb-4 text-lg font-semibold text-gray-900">{receiptId && receipt?.unallocatedPayment ? 'Unused funds available' : 'Received transaction'}</h2>{receiptId && <p className="mb-3 text-sm">Original received: {Number(receipt?.totalAmount || 0).toFixed(2)} {form.currency} · Available for this allocation: {Number(form.totalAmount || 0).toFixed(2)} {form.currency}. Unused funds stay on this receipt.</p>}
         <fieldset disabled={!!receiptId} className="grid gap-4 md:grid-cols-2">
@@ -218,11 +223,11 @@ const JointPaymentEditorPage: React.FC = () => {
         <div className="space-y-4">
           {allocations.map((allocation, index) => {
             const selectedBooking = bookings.find(booking => booking._id === allocation.bookingId);
-            const eligible = bookings.filter(booking => !receiptId || (receipt?.splitProgress?.state === 'pending' || !receipt?.allocations?.some((old: any) => id(old.bookingId) === booking._id)) && booking.currency === form.currency && id(booking.retreatId) === id(parentRequest?.retreatId) && (!allocation.clientId || id(booking.clientId) === allocation.clientId));
+            const eligible = bookings.filter(booking => !receiptId || (receipt?.splitProgress?.state === 'pending' || !receipt?.allocations?.some((old: any) => id(old.bookingId) === booking._id)) && booking.currency === form.currency && (!allocationRetreatId || id(booking.retreatId) === allocationRetreatId) && (!allocation.clientId || id(booking.clientId) === allocation.clientId));
             return <div key={index} className="grid gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 md:grid-cols-[1.8fr_.7fr_auto]">
               {receiptId && <div className="space-y-2 md:col-span-3">
                 <Select aria-label={`Participant ${index + 1}`} disabled={receipt?.splitProgress?.state === 'pending'} className="w-full" showSearch virtual={false} placeholder="Find participant by name or client number" value={allocation.clientId || undefined} filterOption={(input, option) => matchesSearch(String(option?.label || ''),input)} options={clients.map(client => ({ value: client._id, label: `#${client.display_id || ''} ${client.firstName} ${client.lastName}` }))} onChange={clientId => updateAllocation(index, { clientId, bookingId: '' })} />
-                <div className="flex flex-wrap items-end gap-2"><label className="text-sm">Agreed booking price ({form.currency})<input aria-label={`Booking price ${index + 1}`} type="number" min="0.01" step="0.01" disabled={receipt?.splitProgress?.state === 'pending'} value={allocation.bookingPrice || ''} onChange={event => updateAllocation(index,{ bookingPrice: event.target.value })} className="block w-full rounded border p-2" /></label><button type="button" disabled={!allocation.clientId || receipt?.splitProgress?.state === 'pending'} className="rounded border border-blue-600 p-2 text-sm text-blue-800 disabled:opacity-50" onClick={() => createBooking(index)}>Create booking for participant {index + 1}</button></div>
+                <div className="flex flex-wrap items-end gap-2"><label className="text-sm">Agreed booking price ({form.currency})<input aria-label={`Booking price ${index + 1}`} type="number" min="0.01" step="0.01" disabled={receipt?.splitProgress?.state === 'pending'} value={allocation.bookingPrice || ''} onChange={event => updateAllocation(index,{ bookingPrice: event.target.value })} className="block w-full rounded border p-2" /></label><button type="button" disabled={!allocation.clientId || !allocationRetreatId || receipt?.splitProgress?.state === 'pending'} className="rounded border border-blue-600 p-2 text-sm text-blue-800 disabled:opacity-50" onClick={() => createBooking(index)}>Create booking for participant {index + 1}</button></div>
                 {selectedBooking && <p className="text-sm">{bookingLabel(selectedBooking)} · Price: {selectedBooking.totalAmount} {selectedBooking.currency} · This receipt share: {allocation.amount} {form.currency}</p>}
               </div>}
               <Select
