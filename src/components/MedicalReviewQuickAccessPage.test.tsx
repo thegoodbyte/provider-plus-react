@@ -102,7 +102,12 @@ describe('MedicalReviewQuickAccessPage', () => {
     expect(submit).toHaveTextContent('Submit review');
     expect(submit).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'A' } });
+    const notes = screen.getByLabelText('Notes');
+    notes.scrollIntoView = jest.fn();
+    fireEvent.click(screen.getByRole('button', { name: 'Add notes' }));
+    expect(notes).toHaveFocus();
+    expect(notes.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+    fireEvent.change(notes, { target: { value: 'A' } });
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Looks fine' } });
     expect(submit).toBeEnabled();

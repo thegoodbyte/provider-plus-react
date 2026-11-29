@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import { jsPDF } from 'jspdf';
 // Read-only UI boundary: real persistence/security is exercised separately in
 // medical-review-quick-access.spec.ts against the production API and MongoDB.
 for(const [width,height] of [[390,844],[834,1194],[1194,834]])test(`advisor document carousel and layout at ${width}px`,async({page},info)=>{
@@ -19,4 +20,50 @@ for(const [width,height] of [[390,844],[834,1194],[1194,834]])test(`advisor docu
   await page.getByRole('button',{name:'Will not do Pass to another advisor',exact:true}).click();await expect(page.getByLabel('Why are you passing this along?')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('advisor-viewer.png'),fullPage:true});expect(writes).toBe(0);
  }finally{await page.unrouteAll({behavior:'wait'})}
+});
+
+test('full-screen PDF pages preserve the advisor draft on close', async ({ page }, info) => {
+ const pdf = new jsPDF();
+ pdf.text('Synthetic translation, first page', 15, 20);
+ pdf.addPage();
+ pdf.text('Synthetic translation, second page', 15, 20);
+ const fileUrl = 'https://files.example.invalid/translation.pdf';
+ await page.setViewportSize({ width: info.project.name === 'mobile' ? 390 : 1280, height: 660 });
+ await page.route('**/*', async route => {
+  const request = route.request();
+  const url = new URL(request.url());
+  if (request.url() === fileUrl) return route.fulfill({
+   contentType: 'application/pdf',
+   headers: { 'access-control-allow-origin': '*' },
+   body: Buffer.from(pdf.output('arraybuffer')),
+  });
+  // WebKit can classify the module worker as a fetch rather than a script.
+  if (url.pathname.includes('pdf.worker')) return route.continue();
+  if (!['xhr', 'fetch'].includes(request.resourceType())) return route.continue();
+  if (url.pathname.startsWith('/medical-review-quick-access/')) {
+   expect(request.method()).toBe('GET');
+   return route.fulfill({ json: {
+    request: { _id: 'synthetic', display_id: 1096, status: 'pending', requestType: 'ekg_review', clientId: { firstName: 'Synthetic', lastName: 'Client' } },
+    artifacts: [{ _id: 'artifact-pdf', title: 'Translation', files: [{ fileName: 'translation.pdf', mimeType: 'application/pdf', url: fileUrl }] }],
+   } });
+  }
+  return route.fulfill({ json: url.pathname === '/environment/status' ? { environment: 'local', production: false } : [] });
+ });
+ await page.goto('/medical-reviews/mrr-1096/synthetic-viewer-token');
+ await page.getByRole('button', { name: 'OK Approved — clear to proceed', exact: true }).click();
+ await page.getByRole('button', { name: 'Add notes' }).click();
+ const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
+ await notes.fill('Synthetic draft');
+ await notes.blur();
+ await page.getByRole('button', { name: 'Preview PDF full screen' }).click();
+ const viewer = page.getByRole('dialog', { name: /PDF preview/ });
+ await expect(viewer.getByRole('img', { name: 'PDF page 1' })).toBeVisible();
+ await viewer.getByRole('button', { name: 'Next PDF page' }).click();
+ await expect(viewer.getByRole('img', { name: 'PDF page 2' })).toBeVisible();
+ await expect(viewer.getByText('Page 2 of 2')).toBeVisible();
+ await page.screenshot({ path: info.outputPath('pdf-preview.png') });
+ await viewer.getByRole('button', { name: 'Close PDF preview' }).click();
+ await expect(viewer).toHaveCount(0);
+ await expect(notes).toHaveValue('Synthetic draft');
+ await expect(page.getByRole('button', { name: 'Submit review' })).toBeEnabled();
 });

@@ -6,7 +6,7 @@ test.skip(!fixture,'Requires the isolated production-service quick review fixtur
 test.describe.configure({mode:'serial'});
 for(const width of [390,834,1194,1440])test(`single-record medical quick review persists with no session at ${width}px`,async({page,request},info)=>{
  const seed=await(await request.post(fixture.url+'/fixture/quick-reset')).json();
- await page.setViewportSize({width,height:1100});
+ await page.setViewportSize({width,height:width===390?660:1100});
  await page.addInitScript(()=>{localStorage.clear();sessionStorage.clear()});
  await page.route('**/*',async route=>{
   const r=route.request(),url=new URL(r.url());
@@ -33,7 +33,17 @@ for(const width of [390,834,1194,1440])test(`single-record medical quick review 
   const passing=width===834;
   await page.getByRole('button',{name:passing?'Will not do Pass to another advisor':'OK Approved — clear to proceed',exact:true}).click();await expect(page.getByRole('button',{name:'Submit review',exact:true})).toBeDisabled();
   if(passing){await page.getByLabel('Why are you passing this along?',{exact:true}).selectOption('other');await expect(page.getByRole('button',{name:'Submit review',exact:true})).toBeDisabled();await page.getByLabel('Explain why this will not be done').fill('Synthetic request needs another advisor');}
-  else await page.getByLabel('Notes',{exact:true}).fill('Synthetic medical review accepted');
+  else {
+   const notes=page.getByLabel('Notes',{exact:true});
+   const addNotes=page.getByRole('button',{name:'Add notes',exact:true});
+   if(info.project.name==='mobile') await addNotes.tap();
+   else await addNotes.click();
+   await expect(notes).toBeFocused();
+   await expect(notes).toBeInViewport();
+   await notes.fill('Synthetic medical review accepted');
+   await notes.blur();
+   if(width===390) await page.screenshot({path:info.outputPath('quick-review-notes.png')});
+  }
   await page.getByRole('button',{name:'Submit review',exact:true}).click();await expect(page.getByRole('heading',{name:/Thank you/i})).toBeVisible();
   let state=await(await request.get(fixture.url+'/fixture/quick-state')).json();const saved=state.reviews.find((x:any)=>x._id===seed.alpha._id);expect(saved.reviewDecision).toBe(passing?'WONT_DO':'OK');if(passing){expect(saved.wontDoReason).toBe('other');expect(saved.wontDoNote).toBe('Synthetic request needs another advisor');}expect(saved.decisionHistory.at(-1).timezone).toBe('Europe/Warsaw');expect(saved.decisionHistory.at(-1).accessType).toBe('medical_review_quick_link');expect(state.reviews.find((x:any)=>x._id===seed.beta._id).status).toBe('not_sent');
   expect(await page.evaluate(()=>localStorage.getItem('token'))).toBe('expired-unrelated-session');

@@ -55,7 +55,7 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['iPhone 13'] },
-      testMatch: ['**/navigation.spec.ts', '**/client-management.spec.ts', '**/medical-advisor-handoff.spec.ts', '**/medical-review-quick-access.spec.ts', '**/deposit-consent-viewer.spec.ts'] // Include the released advisor and consent flows in mobile WebKit
+      testMatch: ['**/navigation.spec.ts', '**/client-management.spec.ts', '**/medical-advisor-handoff.spec.ts', '**/medical-quick-viewer.spec.ts', '**/medical-review-quick-access.spec.ts', '**/deposit-consent-viewer.spec.ts'] // Preserve advisor, PDF and consent coverage in mobile WebKit
     },
     {
       name: 'tablet',
