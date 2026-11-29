@@ -35,6 +35,7 @@ function AppContent() {
   const isPublicMedicalReviewRoute = location.pathname.startsWith('/medical-review-access/')
     || location.pathname.startsWith('/medical/review-link/')
     || location.pathname.startsWith('/medical-reviews/mrr-')
+    || /^\/medical-reviews\/[a-z][a-z-]*\/mrr-\d+\/[^/]+\/?$/.test(location.pathname)
     || location.pathname.startsWith('/clients/contracts/jotform/link/');
   const isPublicPasswordRoute = location.pathname === '/users/forgot-password'
     || location.pathname === '/users/forgot-pasword'
@@ -72,6 +73,7 @@ function AppContent() {
         <Route path="/medical-review-access/:token/:label" element={<MedicalReviewAccessPage />} />
         <Route path="/medical-review-access/:token" element={<MedicalReviewAccessPage />} />
         <Route path="/medical/review-link/:token" element={<MedicalReviewPublicPage />} />
+        <Route path="/medical-reviews/:reviewType/:reviewLabel/:token" element={<MedicalReviewQuickAccessPage />} />
         <Route path="/medical-reviews/:reviewLabel/:token" element={<MedicalReviewQuickAccessPage />} />
         <Route path="/clients/contracts/jotform/link/:bookingId" element={<ContractRedirectPage />} />
         <Route path="/users/forgot-password" element={<ForgotPassword />} />

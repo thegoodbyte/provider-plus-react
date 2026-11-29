@@ -42,10 +42,10 @@ for (const width of [1440, 390]) {
     expect(writes).toEqual([]);
     await generate.click();
     await expect(page.getByRole('link', { name: 'Share via WhatsApp' })).toHaveAttribute(
-      'href', `https://wa.me/?text=${encodeURIComponent(`Medical review link: ${reviewUrl}`)}`,
+      'href', `https://wa.me/?text=${encodeURIComponent(`MRR-1539_EKG_NAME_UNAVAILABLE\n${reviewUrl}`)}`,
     );
-    await page.getByRole('button', { name: 'Copy for WhatsApp' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(reviewUrl);
+    await page.getByRole('button', { name: 'Copy WhatsApp message' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`MRR-1539_EKG_NAME_UNAVAILABLE\n${reviewUrl}`);
     expect(generated).toBe(true);
     expect(writes).toEqual([`POST /medical-review-requests/${id}/access-links`]);
     await page.locator('#mrr-advisor-access').screenshot({ path: info.outputPath('advisor-link.png') });

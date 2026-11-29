@@ -1,3 +1,4 @@
+import MedicalReviewShareMessage from './MedicalReviewShareMessage';
 import MedicalAdvisorHandoff from './MedicalAdvisorHandoff';
 import AppleButton from './AppleButton';
 import MrrWhatsappDownloadButton from './MrrWhatsappDownloadButton';
@@ -593,8 +594,12 @@ const MedicalReviewRequestsPage: React.FC = () => {
   const [artifactTranslationStatus, setArtifactTranslationStatus] = useState<Record<string, 'generating' | 'error'>>({});
   const [generatedMedicalSummary, setGeneratedMedicalSummary] = useState<{ summary: string; generatedBy: 'rules' | 'openai'; model?: string; language?: string; unavailableReason?: string; generatedAt: string } | null>(null);
   const [generatingMedicalSummary, setGeneratingMedicalSummary] = useState(false);
-  const [accessLinks, setAccessLinks] = useState<MedicalReviewAccessLink[]>([]);
-  const [generatedAccessUrl, setGeneratedAccessUrl] = useState('');
+  const [accessLinkState, setAccessLinkState] = useState<{requestId:string;items:MedicalReviewAccessLink[]}>({requestId:'',items:[]});
+  const accessLinks = accessLinkState.requestId===selected?._id?accessLinkState.items:[];
+  const setAccessLinks = (items:MedicalReviewAccessLink[], requestId=selected?._id||'') => setAccessLinkState({requestId,items});
+  const [generatedAccessLink, setGeneratedAccessLink] = useState<{requestId:string;url:string}|null>(null);
+  const generatedAccessUrl = generatedAccessLink && generatedAccessLink.requestId===selected?._id?generatedAccessLink.url:'';
+  const setGeneratedAccessUrl = (url:string) => setGeneratedAccessLink(url?{requestId:selected?._id||'',url}:null);
   const [accessLinkBusy, setAccessLinkBusy] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | MedicalReviewRequest['status']>('all');
   const [typeFilter, setTypeFilter] = useState<MedicalReviewTypeFilter>('all');
@@ -665,7 +670,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
           setRelatedArtifacts(context?.artifacts?.all || getPopulatedArtifacts(selectedItem));
           if (canManageAccessLinks) {
             const linksResponse = await medicalReviewRequestsApi.getAccessLinks(selectedItem._id).catch(() => ({ data: [] }));
-            setAccessLinks(linksResponse.data || []);
+            setAccessLinks(linksResponse.data || [], selectedItem._id);
           } else {
             setAccessLinks([]);
           }
@@ -1147,11 +1152,6 @@ const MedicalReviewRequestsPage: React.FC = () => {
     } finally {
       setTranslatingClientVisibleAdminNote(false);
     }
-  };
-
-  const handleCopyAccessLink = async (url: string) => {
-    await navigator.clipboard.writeText(url);
-    showSuccess('Medical review access link copied.');
   };
 
   const handleRevokeAccessLink = async (accessLinkId: string) => {
@@ -1795,23 +1795,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
           <div className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-2">
             <div className="mb-1 text-xs font-semibold text-blue-900">New access link</div>
             <div className="break-all text-xs text-blue-900">{generatedAccessUrl}</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => handleCopyAccessLink(generatedAccessUrl)}
-                className="rounded-md border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-              >
-                Copy for WhatsApp
-              </button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Medical review link: ${generatedAccessUrl}`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-md border border-green-300 bg-white px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50"
-              >
-                Share via WhatsApp
-              </a>
-            </div>
+            <MedicalReviewShareMessage request={selected} contextClient={reviewContext?.client} url={generatedAccessUrl}/>
           </div>
         )}
         <div className="mt-3 space-y-2">
@@ -1838,23 +1822,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
               {link.url ? (
                 <div className="mt-2 rounded-md border border-blue-100 bg-white p-2">
                   <div className="break-all text-[11px] font-medium text-blue-900">{link.url}</div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyAccessLink(link.url!)}
-                      className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                    >
-                      Copy link
-                    </button>
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(`Medical review link: ${link.url}`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-md border border-green-200 bg-green-50 px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-100"
-                    >
-                      Share via WhatsApp
-                    </a>
-                  </div>
+                  <MedicalReviewShareMessage request={selected} contextClient={reviewContext?.client} url={link.url}/>
                 </div>
               ) : (
                 <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800">
@@ -2039,7 +2007,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
           </div>
         )}
 
-      {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalAdvisorHandoff key={`advisor-handoff-${selected._id}`} request={selected} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
+      {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalAdvisorHandoff key={`advisor-handoff-${selected._id}`} request={selected} contextClient={reviewContext?.client} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
 
       {!isDetailView && (
         <div className="mb-4 rounded-lg border border-gray-200 bg-white p-3">
