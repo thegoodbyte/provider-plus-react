@@ -400,7 +400,7 @@ export type CreateMedicalArtifactDto = {
     description?: string;
     display_id?: number;
     documentStage?: 'entry' | 'pre_ceremony' | 'in_ceremony' | 'post_ceremony' | 'other' | 'additional';
-    documentType?: 'other' | 'additional' | 'EKG' | 'BP' | 'meds' | 'questionnaire' | 'Liver' | 'Medications';
+    documentType?: 'meds' | 'questionnaire' | 'other' | 'additional' | 'EKG' | 'BP' | 'Liver' | 'Medications';
     files?: Array<MedicalArtifactFileDto>;
     legacyMedicalTrackingId?: string;
     notes?: string;
@@ -435,7 +435,7 @@ export type CreateMedicalReviewRequestDto = {
     clientId: string;
     display_id?: number;
     documentStage?: 'entry' | 'pre_ceremony' | 'in_ceremony' | 'post_ceremony' | 'other' | 'additional';
-    documentType?: 'other' | 'additional' | 'EKG' | 'BP' | 'meds' | 'questionnaire' | 'Liver' | 'Medications';
+    documentType?: 'meds' | 'questionnaire' | 'other' | 'additional' | 'EKG' | 'BP' | 'Liver' | 'Medications';
     ekgReviewDecision?: 'caution' | 'OK' | 'NOT OK';
     ekgReviewNotes?: string;
     fileReviews?: Array<MedicalReviewFileReviewDto>;
@@ -449,7 +449,7 @@ export type CreateMedicalReviewRequestDto = {
     originalLanguage?: string;
     overallNotes?: string;
     previousReviewRequestId?: string;
-    requestType: 'ekg' | 'liver' | 'both' | 'ekg_review' | 'ceremony_ekg_review' | 'blood_pressure_review' | 'liver_panel_review' | 'medications_review' | 'questionnaire_review' | 'food_review' | 'medical_question' | 'general_clearance';
+    requestType: 'ekg' | 'ekg_review' | 'ceremony_ekg_review' | 'liver' | 'liver_panel_review' | 'both' | 'medications_review' | 'blood_pressure_review' | 'questionnaire_review' | 'food_review' | 'medical_question' | 'general_clearance';
     requestedAt?: {
         [key: string]: unknown;
     };
@@ -1027,7 +1027,7 @@ export type UpdateMedicalReviewRequestDto = {
     delegationReason?: string;
     display_id?: number;
     documentStage?: 'entry' | 'pre_ceremony' | 'in_ceremony' | 'post_ceremony' | 'other' | 'additional';
-    documentType?: 'other' | 'additional' | 'EKG' | 'BP' | 'meds' | 'questionnaire' | 'Liver' | 'Medications';
+    documentType?: 'meds' | 'questionnaire' | 'other' | 'additional' | 'EKG' | 'BP' | 'Liver' | 'Medications';
     ekgReviewDecision?: 'caution' | 'OK' | 'NOT OK';
     ekgReviewNotes?: string;
     fileReviews?: Array<MedicalReviewFileReviewDto>;
@@ -1042,7 +1042,7 @@ export type UpdateMedicalReviewRequestDto = {
     originalLanguage?: string;
     overallNotes?: string;
     previousReviewRequestId?: string;
-    requestType: 'ekg' | 'liver' | 'both' | 'ekg_review' | 'ceremony_ekg_review' | 'blood_pressure_review' | 'liver_panel_review' | 'medications_review' | 'questionnaire_review' | 'food_review' | 'medical_question' | 'general_clearance';
+    requestType: 'ekg' | 'ekg_review' | 'ceremony_ekg_review' | 'liver' | 'liver_panel_review' | 'both' | 'medications_review' | 'blood_pressure_review' | 'questionnaire_review' | 'food_review' | 'medical_question' | 'general_clearance';
     requestedAt?: {
         [key: string]: unknown;
     };

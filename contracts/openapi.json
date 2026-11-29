@@ -1200,12 +1200,12 @@
           },
           "documentType": {
             "enum": [
+              "meds",
+              "questionnaire",
               "other",
               "additional",
               "EKG",
               "BP",
-              "meds",
-              "questionnaire",
               "Liver",
               "Medications"
             ],
@@ -1359,12 +1359,12 @@
           },
           "documentType": {
             "enum": [
+              "meds",
+              "questionnaire",
               "other",
               "additional",
               "EKG",
               "BP",
-              "meds",
-              "questionnaire",
               "Liver",
               "Medications"
             ],
@@ -1428,13 +1428,13 @@
           "requestType": {
             "enum": [
               "ekg",
-              "liver",
-              "both",
               "ekg_review",
               "ceremony_ekg_review",
-              "blood_pressure_review",
+              "liver",
               "liver_panel_review",
+              "both",
               "medications_review",
+              "blood_pressure_review",
               "questionnaire_review",
               "food_review",
               "medical_question",
@@ -3135,12 +3135,12 @@
           },
           "documentType": {
             "enum": [
+              "meds",
+              "questionnaire",
               "other",
               "additional",
               "EKG",
               "BP",
-              "meds",
-              "questionnaire",
               "Liver",
               "Medications"
             ],
@@ -3207,13 +3207,13 @@
           "requestType": {
             "enum": [
               "ekg",
-              "liver",
-              "both",
               "ekg_review",
               "ceremony_ekg_review",
-              "blood_pressure_review",
+              "liver",
               "liver_panel_review",
+              "both",
               "medications_review",
+              "blood_pressure_review",
               "questionnaire_review",
               "food_review",
               "medical_question",
