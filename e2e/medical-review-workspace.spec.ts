@@ -118,6 +118,21 @@ for (const width of [1440, 1366, 390])
         .filter({ visible: true })
         .click();
       await page
+        .getByRole("menuitem", { name: "Flag for follow-up", exact: true })
+        .click();
+      await expect(
+        page
+          .getByText("Follow-up updated.", { exact: true })
+          .filter({ visible: true }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", {
+          name: "Actions for MRR " + seed.alpha.display_id,
+          exact: true,
+        })
+        .filter({ visible: true })
+        .click();
+      await page
         .getByRole("menuitem", { name: "Send to medical advisor", exact: true })
         .click();
       const popup = page.getByRole("dialog", {

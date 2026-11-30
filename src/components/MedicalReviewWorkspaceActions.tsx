@@ -52,7 +52,20 @@ export default function MedicalReviewWorkspaceActions({
           !request.followUpRequired,
         );
         onSaved({ ...request, ...r.data });
-        setNotice("Follow-up updated.");
+        try {
+          onSaved(
+            (
+              await medicalReviewRequestsApi.getOne(request._id!, {
+                suppressGlobalError: true,
+              })
+            ).data,
+          );
+          setNotice("Follow-up updated.");
+        } catch {
+          setNotice(
+            "Follow-up updated. Refresh the review before editing its decision.",
+          );
+        }
       }
       if (key === "notify") {
         const r = await medicalReviewRequestsApi.notifySubmission(request._id!);

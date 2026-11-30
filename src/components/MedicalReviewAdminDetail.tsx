@@ -476,7 +476,25 @@ export default function MedicalReviewAdminDetail({
                 </Link>
                 <MedicalReviewFollowUpButton
                   request={request}
-                  onSaved={(changes) => onSaved({ ...request, ...changes })}
+                  onSaved={async (changes) => {
+                    onSaved({ ...request, ...changes });
+                    setBusy(true);
+                    try {
+                      onSaved(
+                        (
+                          await medicalReviewRequestsApi.getOne(request._id!, {
+                            suppressGlobalError: true,
+                          })
+                        ).data,
+                      );
+                    } catch {
+                      setError(
+                        "Follow-up saved. Refresh the review before changing its decision.",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
                 />
               </div>
               <MedicalReviewBookingLink
