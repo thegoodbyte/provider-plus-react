@@ -29,7 +29,7 @@ for(const viewport of [{width:1440,height:900},{width:834,height:1194},{width:44
  await page.getByRole('button',{name:'Change client',exact:true}).click();
  const clientPicker=page.getByPlaceholder('Search and select a client...');await clientPicker.fill('1899');await clientPicker.press('ArrowDown');await clientPicker.press('Enter');
  await expect(page.getByText('Client #1899',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Change retreat',exact:true}).click();await page.getByPlaceholder('Search and select a retreat...').fill('SYN902-NEW');await page.getByText('New Synthetic Retreat (SYN902-NEW)',{exact:true}).click();
+ await page.getByRole('button',{name:'Change retreat',exact:true}).click();await page.getByPlaceholder('Search and select a retreat...').fill('New Synthetic Retreat');await page.getByText('New Synthetic Retreat (SYN902-NEW)',{exact:true}).click();
  await expect(page.getByLabel('Agreed price for this booking',{exact:true})).toHaveValue('11000');
  const shared=page.getByRole('radio',{name:/^Shared room/});await expect(shared).not.toBeChecked();await shared.check();
  const main=page.locator('.booking-editor-main');await expect(main.getByRole('combobox').filter({has:page.locator('option[value="confirmed"]')})).toHaveValue('pending');
