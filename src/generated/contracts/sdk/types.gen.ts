@@ -11222,6 +11222,23 @@ export type PaymentRequestsControllerCancelPaymentRequestResponses = {
 
 export type PaymentRequestsControllerCancelPaymentRequestResponse = PaymentRequestsControllerCancelPaymentRequestResponses[keyof PaymentRequestsControllerCancelPaymentRequestResponses];
 
+export type PaymentRequestsControllerGetDepositConsentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payment-requests/{id}/deposit-consent';
+};
+
+export type PaymentRequestsControllerGetDepositConsentResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type PaymentRequestsControllerGetDepositConsentResponse = PaymentRequestsControllerGetDepositConsentResponses[keyof PaymentRequestsControllerGetDepositConsentResponses];
+
 export type PaymentRequestsControllerGetIdentityChangeData = {
     body?: never;
     path: {

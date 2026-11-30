@@ -21945,6 +21945,36 @@
         ]
       }
     },
+    "/payment-requests/{id}/deposit-consent": {
+      "get": {
+        "operationId": "PaymentRequestsController_getDepositConsent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "PaymentRequests"
+        ]
+      }
+    },
     "/payment-requests/{id}/identity-change": {
       "get": {
         "operationId": "PaymentRequestsController_getIdentityChange",

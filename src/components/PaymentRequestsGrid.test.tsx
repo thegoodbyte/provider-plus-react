@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import PaymentRequestsGrid from './PaymentRequestsGrid';
 import { paymentRequestsApi, serviceRequestsApi } from '../services/api';
 
-jest.mock('../services/api', () => ({ paymentRequestsApi: { getAllFresh: jest.fn(), cancel: jest.fn() }, serviceRequestsApi: { get: jest.fn() } }));
+jest.mock('../services/api', () => ({ paymentRequestsApi: { getAllFresh: jest.fn(), cancel: jest.fn(), getDepositConsent: jest.fn() }, serviceRequestsApi: { get: jest.fn() } }));
 jest.mock('./ClientAvatar', () => () => null);
 jest.mock('./EmailComposeModal', () => () => null);
 
@@ -62,6 +62,29 @@ it('filters paid, unpaid and paid without any booking, including joint-request l
   expect(screen.getByRole('status')).toHaveTextContent('3 of 7');
   expect(screen.queryByText('CANCELLED')).not.toBeInTheDocument();
   expect(screen.queryByText('PAID-NO-BOOKING')).not.toBeInTheDocument();
+});
+
+it('offers "View signed consent" only for deposit requests and shows the signed document (PPVC-1068)', async () => {
+  (paymentRequestsApi.getAllFresh as jest.Mock).mockResolvedValue({ data: [
+    { _id: 'req-deposit', invoiceNumber: 'INV-DEPOSIT-CONSENT', requestType: 'deposit', requestedAmount: 1000, currency: 'EUR' },
+    { _id: 'req-balance', invoiceNumber: 'INV-BALANCE-ONLY', requestType: 'balance', requestedAmount: 1000, currency: 'EUR' },
+  ] });
+  (paymentRequestsApi.getDepositConsent as jest.Mock).mockResolvedValue({ data: {
+    accepted: true, fullName: 'Ada Lovelace', initials: 'AL', acceptedAt: '2026-11-01T00:00:00.000Z', documentUrl: 'https://signed.example.com/doc.pdf',
+  } });
+  mount();
+  await screen.findByText('INV-DEPOSIT-CONSENT');
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for request INV-BALANCE-ONLY' }));
+  expect(screen.queryByRole('menuitem', { name: 'View signed consent' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for request INV-BALANCE-ONLY' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for request INV-DEPOSIT-CONSENT' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'View signed consent' }));
+
+  expect(paymentRequestsApi.getDepositConsent).toHaveBeenCalledWith('req-deposit');
+  await screen.findByText(/Ada Lovelace/);
+  expect(screen.getByRole('button', { name: 'Open signed document' })).toBeInTheDocument();
 });
 
 it('allows cancelling an invoice (storno) from the grid actions', async () => {
