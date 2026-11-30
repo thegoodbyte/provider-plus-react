@@ -52,7 +52,7 @@ for (const width of [1440,1024,390,320]) {
   await page.getByRole('button', { name: 'All', exact: true }).click();
   const row = page.locator('.mrr-list-row').filter({ has: page.getByRole('button', { name: '#7971', exact: true }) });
   await row.getByRole('button', { name: 'Open review', exact: true }).click();
-  await expect(page).toHaveURL(/\/medical-review-requests\/pending$/);
+  await expect(page).toHaveURL(/\/medical-review-requests\/pending\?view=tools$/);
   expect(errors).toEqual([]);
  });
 }
