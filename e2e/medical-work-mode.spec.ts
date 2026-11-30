@@ -134,7 +134,7 @@ for (const width of [1440, 390])
     ).toBe("PK");
     snap = await snapshot();
     expect(snap.requests.find((r: any) => r._id === review._id).status).toBe(
-      "pending",
+      "not_sent",
     );
     expect(
       snap.requests.find((r: any) => r._id === review._id).whatsappSentAt,

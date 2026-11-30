@@ -18,7 +18,7 @@ for(const width of [1800,1024,390,320]) test(`compact medical queue retains iden
  });
  await page.goto('/admin/medical-review-requests');
  await expect(page.getByRole('heading',{name:'Medical review queue',exact:true})).toBeVisible();
- await expect(page.getByText('2 pending · 1 handled via WhatsApp · 4 total',{exact:true})).toBeVisible();
+ await expect(page.getByText('2 awaiting review · 1 handled via WhatsApp · 4 total',{exact:true})).toBeVisible();
  const table=page.getByRole('table',{name:'Medical review queue',exact:true});await expect(table.getByRole('columnheader')).toHaveCount(6);
  const row=page.locator('.mrr-list-row').filter({has:page.getByRole('button',{name:'#1520',exact:true})});
  await expect(row.getByRole('cell')).toHaveCount(6);

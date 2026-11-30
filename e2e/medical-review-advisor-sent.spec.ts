@@ -40,7 +40,7 @@ for (const width of [1440, 390]) {
       advisorDeliveryStatus: 'sent',
       advisorSentAt: expect.any(Date),
       advisorSentBy: 'admin@example.invalid',
-      status: 'pending',
+      status: 'sent',
     });
 
     await page.reload();
@@ -54,7 +54,7 @@ for (const width of [1440, 390]) {
     expect(await retry.json()).toEqual({ updated: 1 });
     expect(await reviews.findById(selected._id).lean()).toMatchObject({
       advisorDeliveryStatus: 'sent',
-      status: 'pending',
+      status: 'sent',
     });
     expect(await reviews.findById(sibling._id).lean()).toEqual(sibling);
 

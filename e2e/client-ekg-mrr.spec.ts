@@ -150,7 +150,7 @@ for (const [index, width] of [1440, 390].entries())
       "href",
       "/admin/medical-review-requests/" + created[0]._id,
     );
-    await expect(card).toContainText("pending");
+    await expect(card).toContainText("not sent");
     await expect(
       card.getByRole("link", { name: "Create MRR", exact: true }),
     ).toHaveCount(0);

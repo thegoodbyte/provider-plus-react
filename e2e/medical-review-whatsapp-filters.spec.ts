@@ -8,7 +8,7 @@ for (const width of [1440, 390]) {
     const browserErrors: string[] = [];
     page.on('pageerror', error => browserErrors.push(error.message));
     const requests = [
-      { _id: 'waiting', display_id: 7901, status: 'awaiting_whatsapp', reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', whatsappAdvisorUserId: 'advisor', assignedToUserId: 'other', retreatId: 'retreat', clientId: 'client', requestType: 'ekg_review', requestedAt: '2026-10-05T12:00:00Z' },
+      { _id: 'waiting', display_id: 7901, status: 'sent', reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', whatsappAdvisorUserId: 'advisor', assignedToUserId: 'other', retreatId: 'retreat', clientId: 'client', requestType: 'ekg_review', requestedAt: '2026-10-05T12:00:00Z' },
       { _id: 'approved', display_id: 7902, status: 'approved', reviewChannel: 'whatsapp', whatsappStatus: 'responded', whatsappDecision: 'OK', retreatId: 'retreat', clientId: 'client', requestType: 'liver_panel_review', requestedAt: '2026-10-04T12:00:00Z' },
       { _id: 'declined', display_id: 7903, status: 'rejected', reviewChannel: 'whatsapp', whatsappStatus: 'responded', whatsappDecision: 'NOT OK', retreatId: 'other-retreat', clientId: 'client', requestType: 'ekg_review' },
       { _id: 'internal', display_id: 7904, status: 'approved', reviewChannel: 'internal', clientId: 'client', requestType: 'ekg_review' },
@@ -36,7 +36,7 @@ for (const width of [1440, 390]) {
     const output = path.resolve(__dirname, '../../../ppvc-790-validation');
     fs.mkdirSync(output, { recursive: true });
     await page.screenshot({ path: path.join(output, `whatsapp-${width}.png`), fullPage: true });
-    for (const [status, id] of [['awaiting_whatsapp', '7901'], ['approved', '7902'], ['rejected', '7903']]) {
+    for (const [status, id] of [['sent', '7901'], ['approved', '7902'], ['rejected', '7903']]) {
       await page.getByLabel('Status', { exact: true }).selectOption(status);
       await expect(page.getByRole('button', { name: `#${id}`, exact: true })).toHaveCount(1);
       for (const other of ['7901', '7902', '7903'].filter(value => value !== id)) {
