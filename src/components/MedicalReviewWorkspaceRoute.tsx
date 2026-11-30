@@ -17,7 +17,8 @@ export default function MedicalReviewWorkspaceRoute({
     location = useLocation();
   if (
     user?.role === "admin" &&
-    new URLSearchParams(location.search).get("view") !== "tools"
+    new URLSearchParams(location.search).get("view") !== "tools" &&
+    new URLSearchParams(location.search).get("followUp") !== "1"
   )
     return <MedicalReviewAdminWorkspace />;
   return detail ? <MedicalReviewRequestsPage /> : <MedicalReviewRequestsGrid />;

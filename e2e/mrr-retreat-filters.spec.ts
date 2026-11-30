@@ -16,7 +16,7 @@ for (const routePath of ['/medical/review-requests', '/admin/medical-review-requ
     if (path === '/environment/status') return route.fulfill({ json: { environment: 'local', production: false, enabledJobs: [] } });
     return route.fulfill({ json: [] });
   });
-  await page.goto(routePath);
+  await page.goto(routePath + (routePath.startsWith('/admin/') ? '?view=tools' : ''));
   const legacy = routePath === '/medical/review-requests';
   const assertCount = async (count: number) => legacy ? expect(page.getByText(`Showing ${count} of 3 review requests`)).toBeVisible() : expect(page.locator('.mrr-list-row')).toHaveCount(count);
   const search = legacy ? page.getByLabel('Search', { exact: true }) : page.getByRole('textbox', { name: 'Search review requests' });
