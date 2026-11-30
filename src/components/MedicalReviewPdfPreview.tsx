@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import AppleButton from './AppleButton';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -102,9 +103,9 @@ export default function MedicalReviewPdfPreview({ name, url, onClose }: {
       <div className="flex h-full flex-col">
         <header className="flex items-center justify-between gap-3 border-b bg-white px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
           <h2 className="min-w-0 truncate text-base font-semibold" title={name}>{name}</h2>
-          <button type="button" onClick={closePreview} aria-label="Close PDF preview" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border">
+          <AppleButton variant="ghost" size="sm" type="button" onClick={closePreview} aria-label="Close PDF preview" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border">
             <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </AppleButton>
         </header>
         <div key={page} className="min-h-0 flex-1 overflow-auto overscroll-contain px-3 py-4">
           {error ? (
@@ -116,15 +117,15 @@ export default function MedicalReviewPdfPreview({ name, url, onClose }: {
         <footer className="flex flex-wrap items-center justify-center gap-3 border-t bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {pdf && (
             <>
-              <button type="button" disabled={page === 1} aria-label="Previous PDF page"
+              <AppleButton variant="ghost" size="sm" type="button" disabled={page === 1} aria-label="Previous PDF page"
                 onClick={() => setPage(page - 1)} className="grid h-11 w-11 place-items-center rounded-lg border disabled:opacity-40">
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </AppleButton>
               <span aria-live="polite" className="text-sm">Page {page} of {pdf.numPages}</span>
-              <button type="button" disabled={page === pdf.numPages} aria-label="Next PDF page"
+              <AppleButton variant="ghost" size="sm" type="button" disabled={page === pdf.numPages} aria-label="Next PDF page"
                 onClick={() => setPage(page + 1)} className="grid h-11 w-11 place-items-center rounded-lg border disabled:opacity-40">
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </AppleButton>
             </>
           )}
           <a href={url} target="_blank" rel="noreferrer" className="flex min-h-11 items-center px-2 text-sm font-semibold text-blue-800 underline">Open file</a>

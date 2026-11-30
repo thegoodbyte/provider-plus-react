@@ -113,10 +113,10 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
             <FileText className="h-12 w-12 text-gray-400" aria-hidden="true" />
             <p className="text-base font-medium text-gray-700">{current.fileName}</p>
             {current.isPdf && fileSrc(current.file) && (
-              <button type="button" onClick={() => setPdfOpen(true)}
+              <AppleButton type="button" onClick={() => setPdfOpen(true)}
                 className="min-h-11 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
                 Preview PDF full screen
-              </button>
+              </AppleButton>
             )}
             <a
               href={fileSrc(current.file)}

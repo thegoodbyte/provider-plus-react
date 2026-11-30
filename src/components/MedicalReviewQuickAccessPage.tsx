@@ -374,13 +374,13 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
             <div className="text-base font-semibold text-gray-900">{selectedOption ? `${selectedOption.label} selected` : 'No decision yet'}</div>
             <div className="text-sm text-gray-500">MRR #{request.display_id ?? '—'} · {clientName}</div>
             {decision && !notesValid && (
-              <button type="button" className="min-h-11 text-sm font-semibold text-blue-800 underline"
+              <AppleButton variant="ghost" size="sm" type="button" className="min-h-11 underline"
                 onClick={() => {
                   notesRef.current?.focus({ preventScroll: true });
                   notesRef.current?.scrollIntoView({ block: 'center' });
                 }}>
                 Add notes
-              </button>
+              </AppleButton>
             )}
           </div>
           <button
