@@ -1073,7 +1073,7 @@ const AppleLayout: React.FC = () => {
                 <Route path="/medical/client/:clientId" element={<ProtectedRoute requiredRole={['medical_staff', 'admin']}><MedicalClientView /></ProtectedRoute>} />
                 <Route path="/admin/medical-review-requests" element={<ProtectedRoute><MedicalReviewRequestsGrid /></ProtectedRoute>} />
                 <Route path="/admin/medical-review-requests/new" element={<ProtectedRoute><MedicalReviewRequestEditorPage /></ProtectedRoute>} />
-                <Route path="/admin/medical-review-requests/:id" element={<ProtectedRoute><MedicalReviewRequestsPage /></ProtectedRoute>} />
+                <Route path="/admin/medical-review-requests/:id" element={<ProtectedRoute><MedicalReviewWorkspaceRoute detail /></ProtectedRoute>} />
                 <Route path="/admin/medical-review-requests/:id/edit" element={<ProtectedRoute><MedicalReviewRequestEditorPage /></ProtectedRoute>} />
                 <Route path="/admin/medical-review-groups/:id" element={<ProtectedRoute requiredRole={['admin', 'medical_staff']}><MedicalReviewGroupPage /></ProtectedRoute>} />
                 <Route path="/medical/review-requests" element={<ProtectedRoute><MedicalReviewRequestsPage /></ProtectedRoute>} />
