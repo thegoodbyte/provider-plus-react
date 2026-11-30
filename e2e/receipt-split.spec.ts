@@ -174,7 +174,7 @@ test("booking shortcut preloads the participant and price and returns to the sav
   });
   await chooseBookingRoom(page);
   await dismissFeedback(page);
-  await page.getByRole("button", { name: "Add Booking", exact: true }).click();
+  await page.getByRole("button", { name: /^Add booking$/i, exact: true }).click();
   await expect(page).toHaveURL(
     /\/admin\/payments\/joint\/new\?.*createdBookingId=/,
   );

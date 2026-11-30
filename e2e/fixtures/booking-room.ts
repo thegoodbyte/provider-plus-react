@@ -32,9 +32,8 @@ export async function bookingRoomOptions(page: Page) {
   });
 }
 export async function chooseBookingRoom(page: Page) {
-  await page
-    .getByRole("combobox", { name: /^Accommodation/ })
-    .selectOption("shared");
+  if(await page.locator('.booking-editor-page').count()) await page.getByRole('radio',{name:/^Shared room/}).check();
+  else await page.getByRole("combobox", { name: /^Accommodation/ }).selectOption("shared");
 }
 export async function dismissFeedback(page: Page) {
   const dismiss = page.getByRole("button", { name: "Dismiss loading message" });

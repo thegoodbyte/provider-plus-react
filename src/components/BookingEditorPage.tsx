@@ -1,6 +1,7 @@
 import { BookingType } from '../constants/eventTypes';
 import React from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import AppleButton from './AppleButton';
 import { ArrowLeft } from 'lucide-react';
 import BookingEditorForm from './BookingEditorForm';
 
@@ -31,6 +32,7 @@ export function matchingBookingReturnPath(returnTo: string | null, routePrefix: 
 
 const BookingEditorPage: React.FC<Props> = ({ mode }) => {
   const navigate = useNavigate();
+  const [saving,setSaving]=React.useState(false);
   const location = useLocation();
   const { bookingId } = useParams();
   const createPrefill = React.useMemo(() => {
@@ -55,26 +57,13 @@ const BookingEditorPage: React.FC<Props> = ({ mode }) => {
   }, [location.pathname]);
 
   return (
-    <div className="p-6 max-sm:p-0">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="mb-5 inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 max-sm:m-4 max-sm:mb-3"
-      >
-        <Icon icon={ArrowLeft} className="h-4 w-4" />
-        Back
-      </button>
-
-      <div className="mx-auto max-w-5xl rounded-lg border border-gray-200 bg-white p-6 max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:p-4">
-        <h1 className="mb-2 text-2xl font-semibold text-gray-900">
-          {mode === 'edit' ? 'Edit Booking' : 'Add New Booking'}
-        </h1>
-        <p className="mb-6 text-sm text-gray-600 max-sm:mb-4">
-          Select the client, retreat, and optionally link a payment request.
-        </p>
-
+    <div className="booking-editor-page">
+      <header className="booking-editor-header"><AppleButton variant="ghost" type="button" disabled={saving} aria-label="Back" onClick={()=>navigate(-1)}><ArrowLeft size={24}/></AppleButton><h1>{mode==='edit'?'Edit booking':'Add booking'}</h1><AppleButton variant="ghost" type="button" disabled={saving} onClick={()=>navigate(-1)}>Cancel</AppleButton></header>
+      <div className="booking-editor-page-body">
         <BookingEditorForm
           mode={mode}
+          presentation="page"
+          onSavingChange={setSaving}
           bookingId={bookingId}
           initialBookingData={createPrefill}
           onCancel={() => navigate(-1)}

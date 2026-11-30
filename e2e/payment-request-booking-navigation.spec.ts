@@ -27,7 +27,7 @@ for (const width of [1440,390]) test(`request to client bookings to prefilled fo
  await page.getByRole('link',{name:'Client bookings',exact:true}).click();
  await expect(page).toHaveURL(/clients\/client-907\?tab=bookings$/);
  await expect(page.getByRole('heading',{name:'Client Bookings',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Add Booking',exact:true}).click();
+ await page.getByRole('button',{name:/^Add booking$/i,exact:true}).click();
  await expect(page).toHaveURL(/bookings\/new\?clientId=client-907$/);
  await expect(page.getByPlaceholder('Search and select a client...')).toHaveValue(/Ewa Franus/);
  await page.reload();await expect(page.getByPlaceholder('Search and select a client...')).toHaveValue(/Ewa Franus/);

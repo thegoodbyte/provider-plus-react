@@ -58,8 +58,8 @@ for (const n of [1, 2]) {
     const { writes } = await fixture(page, baseURL!);
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`/admin/bookings/new?clientId=${clientId}&retreatId=${retreatId}`);
-    await page.getByRole('combobox',{name:/^Accommodation/}).selectOption('shared');
-    await selectWithOption(page, 'booster').selectOption('booster');
+    await page.getByRole('radio',{name:/^Shared/}).check();
+    await page.getByRole('radio',{name:/^Booster/}).check();
     await expect(page.locator('option').filter({ hasText: new RegExp(`Ceremony ${n} —`) })).toHaveCount(1);
     await selectWithOption(page, String(n)).filter({ has: page.locator('option[value=""]').filter({ hasText: 'Select ceremony' }) }).selectOption(String(n));
     const date = n === 1 ? '03' : '06'; const previous = n === 1 ? '02' : '05';
@@ -67,7 +67,7 @@ for (const n of [1, 2]) {
     await expect(dates.nth(0)).toHaveValue(`2027-06-${previous}T00:00`);
     await expect(dates.nth(1)).toHaveValue(`2027-06-${date}T00:00`);
     await page.locator('input[type=number][required]').fill('450');
-    await page.getByRole('button', { name: 'Add Booking', exact: true }).click();
+    await page.getByRole('button', { name: 'Add booking', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/bookings$/);
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({ clientId, retreatId, bookingType: 'booster', ceremonyId: `ceremony-${n}`, ceremonyNumber: n });
@@ -75,7 +75,7 @@ for (const n of [1, 2]) {
     expect(writes[0].checkOutDate).toBe(await page.evaluate(value => new Date(value).toISOString(), `2027-06-${date}T00:00:00`));
     await page.goto(`/admin/bookings/${bookingId}/edit`);
     await page.reload();
-    await expect(selectWithOption(page, 'booster')).toHaveValue('booster');
+    await expect(page.getByRole('radio',{name:/^Booster/})).toBeChecked();
     await expect(selectWithOption(page, String(n)).filter({ has: page.locator('option[value=""]').filter({ hasText: 'Select ceremony' }) })).toHaveValue(String(n));
     await expect(dates.nth(0)).toHaveValue(`2027-06-${previous}T00:00`);
     await expect(dates.nth(1)).toHaveValue(`2027-06-${date}T00:00`);
@@ -86,12 +86,12 @@ for (const n of [1, 2]) {
 test('missing ceremony records prevent a booster booking from being submitted', async ({ page, baseURL }) => {
   const { writes } = await fixture(page, baseURL!, []);
   await page.goto(`/admin/bookings/new?clientId=${clientId}&retreatId=${retreatId}`);
-  await page.getByRole('combobox',{name:/^Accommodation/}).selectOption('shared');
-    await selectWithOption(page, 'booster').selectOption('booster');
+  await page.getByRole('radio',{name:/^Shared/}).check();
+    await page.getByRole('radio',{name:/^Booster/}).check();
   await expect(page.getByText('Add ceremonies to this retreat before making a booster booking.')).toBeVisible();
   await selectWithOption(page, '1').filter({ has: page.locator('option[value=""]').filter({ hasText: 'Select ceremony' }) }).selectOption('1');
   await page.locator('input[type=number][required]').fill('450');
-    await page.getByRole('button', { name: 'Add Booking', exact: true }).click();
+    await page.getByRole('button', { name: 'Add booking', exact: true }).click();
   await expect(page.getByText('Ceremony 1 does not have a ceremony record yet for this retreat. Add it on the Ceremonies tab before booking a booster guest for it.')).toBeVisible();
   expect(writes).toEqual([]);
   await expect(page).toHaveURL(/\/admin\/bookings\/new/);

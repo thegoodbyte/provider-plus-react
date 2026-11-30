@@ -111,23 +111,23 @@ for (const width of [1440, 390])
     };
     await page.goto("/admin/bookings/" + f.booking + "/edit");
     await page
-      .getByRole("button", { name: "Clear selection", exact: true })
+      .getByRole("button", { name: /^(Unlink|Clear selection)$/i, exact: true })
       .click();
     await dismiss();
     await chooseBookingRoom(page);
     await dismissFeedback(page);
     await page
-      .getByRole("button", { name: "Update Booking", exact: true })
+      .getByRole("button", { name: /^(Save changes|Update Booking)$/i, exact: true })
       .click();
     await expect
       .poll(async () => (await snapshot()).bookings[0].paymentRequestId)
       .toBe(null);
     await page.goto("/admin/bookings/" + f.booking + "/edit");
     await expect(
-      page.getByRole("button", { name: "Update Booking", exact: true }),
+      page.getByRole("button", { name: /^(Save changes|Update Booking)$/i, exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Clear selection", exact: true }),
+      page.getByRole("button", { name: /^(Unlink|Clear selection)$/i, exact: true }),
     ).toHaveCount(0);
     expect((await snapshot()).requests).toEqual(before.requests);
     // Restore primary through the real endpoint, then test the reschedule dialog.

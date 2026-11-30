@@ -134,21 +134,21 @@ for (const width of [1440, 390])
         f.ids.retreat +
         "&totalAmount=9500&currency=PLN&paymentPlanEnabled=false",
     );
-    const bookingRoom = page.getByRole("combobox", { name: /^Accommodation/ });
-    await expect(bookingRoom).toHaveJSProperty("required", true);
-    await expect(bookingRoom).toHaveValue("shared");
-    await bookingRoom.selectOption("");
+    const bookingRoom = page.getByRole("group", { name: /^Accommodation/ });
+    await expect(bookingRoom.getByRole("radio").first()).toHaveJSProperty("required", true);
+    await expect(bookingRoom.locator('input[value="shared"]')).toBeChecked();
+    await page.getByRole("button",{name:"Clear accommodation",exact:true}).click();
     expect(
-      await bookingRoom.evaluate((el: HTMLSelectElement) => el.checkValidity()),
+      await bookingRoom.locator("input").first().evaluate((el: HTMLInputElement) => el.checkValidity()),
     ).toBe(false);
     await dismissFeedback(page);
     await page
-      .getByRole("button", { name: "Add Booking", exact: true })
+      .getByRole("button", { name: /^Add booking$/i, exact: true })
       .press("Enter");
     expect(
       (await (await request.get(f.url + "/fixture/state")).json()).bookings,
     ).toHaveLength(before.bookings.length);
-    await bookingRoom.selectOption("private_ensuite");
+    await bookingRoom.locator('input[value="private_ensuite"]').check();
     const created = page.waitForResponse(
       (r) =>
         new URL(r.url()).pathname === "/bookings" &&
@@ -156,14 +156,14 @@ for (const width of [1440, 390])
     );
     await dismissFeedback(page);
     await page
-      .getByRole("button", { name: "Add Booking", exact: true })
+      .getByRole("button", { name: /^Add booking$/i, exact: true })
       .press("Enter");
     const response = await created;
     expect(response.status()).toBe(201);
     const booking = await response.json();
     await page.goto("/admin/bookings/" + booking._id + "/edit");
-    await expect(bookingRoom).toHaveValue("private_ensuite");
-    await bookingRoom.selectOption("shared");
+    await expect(bookingRoom.locator('input[value="private_ensuite"]')).toBeChecked();
+    await bookingRoom.locator('input[value="shared"]').check();
     const edited = page.waitForResponse(
       (r) =>
         new URL(r.url()).pathname === "/bookings/" + booking._id &&
@@ -171,11 +171,11 @@ for (const width of [1440, 390])
     );
     await dismissFeedback(page);
     await page
-      .getByRole("button", { name: "Update Booking", exact: true })
+      .getByRole("button", { name: /^(Save changes|Update Booking)$/i, exact: true })
       .press("Enter");
     expect((await edited).status()).toBe(200);
     await page.goto("/admin/bookings/" + booking._id + "/edit");
-    await expect(bookingRoom).toHaveValue("shared");
+    await expect(bookingRoom.locator('input[value="shared"]')).toBeChecked();
     await bookingRoom.scrollIntoViewIfNeeded();
     await page.screenshot({
       path: `${process.env.REQUIRED_ROOM_ARTIFACT_DIR || "test-results"}/booking-${width}.png`,

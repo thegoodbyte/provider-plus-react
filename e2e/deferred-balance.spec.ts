@@ -30,7 +30,7 @@ for(const width of [1440,390])test(`deposit is issued alone; actual settlement c
   await expect(plan).toContainText('Only this deposit request is created now');
   await expect(page.getByLabel('Also create the final payment request')).toHaveCount(0);
   await expect(page.getByLabel('Requested Amount *')).toHaveValue('1000');
-  await page.getByRole('combobox',{name:/^Accommodation/}).selectOption('shared');
+  await page.getByRole('radio',{name:/^Shared room/}).check();
   await page.getByRole('button',{name:'Create Request',exact:true}).click();
   await expect(page).toHaveURL(/\/admin\/payment-requests$/);
   let saved=await snapshot();expect(creates).toBe(1);expect(saved.requests).toHaveLength(before.requests.length+1);

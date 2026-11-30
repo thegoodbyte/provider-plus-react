@@ -31,18 +31,18 @@ async function fixture(page: any, baseURL: string, mode='raw', failFirst=false, 
  });
  return {get saved(){return saved;},get houseRequests(){return houseRequests;}};
 }
-const open = async(page:any)=>{await page.goto(`/admin/bookings/new?clientId=${clientId}&retreatId=retreat-1&totalAmount=500`);await page.getByRole('combobox',{name:/^Accommodation/}).selectOption('shared');};
+const open = async(page:any)=>{await page.goto(`/admin/bookings/new?clientId=${clientId}&retreatId=retreat-1&totalAmount=500`);await page.getByRole('radio',{name:/^Shared/}).check();};
 for(const mode of ['raw','partial','populated'])test(`${mode} house reference offers bedrooms and saves/reloads the selection`,async({page,baseURL})=>{
  const state=await fixture(page,baseURL!,mode);await open(page);
  const bedroom=page.getByRole('combobox',{name:'Bedroom',exact:true});await expect(bedroom).toBeEnabled();await bedroom.selectOption('Garden room');
  await expect(bedroom.locator('option',{hasText:'Closed room'})).toHaveCount(0);
- await page.getByRole('button',{name:'Add Booking',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);
+ await page.getByRole('button',{name:'Add booking',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);
  expect(state.saved).toMatchObject({retreatId:'retreat-1',roomNumber:'Garden room'});if(mode==='populated')expect(state.houseRequests).toBe(0);
  await page.goto(`/admin/bookings/${bookingId}/edit`);await page.reload();await expect(page.getByRole('combobox',{name:'Bedroom',exact:true})).toHaveValue('Garden room');
 });
 test('changing the retreat clears the old room and offers only the new house bedrooms',async({page,baseURL})=>{
  await fixture(page,baseURL!);await open(page);const bedroom=page.getByRole('combobox',{name:'Bedroom',exact:true});await expect(bedroom).toBeEnabled();await bedroom.selectOption('Garden room');
- await page.getByPlaceholder('Search and select a retreat...').click();await page.getByText('Lake retreat (F-ROOM2)',{exact:true}).click();
+ await page.getByRole('button',{name:'Change retreat',exact:true}).click();await page.getByPlaceholder('Search and select a retreat...').click();await page.getByText('Lake retreat (F-ROOM2)',{exact:true}).click();
  await expect(bedroom.locator('option',{hasText:'Lake room'})).toHaveCount(1);await expect(bedroom).toHaveValue('');await expect(bedroom.locator('option',{hasText:'Garden room'})).toHaveCount(0);
 });
 test('a failed house read shows Retry instead of a silently empty bedroom list',async({page,baseURL})=>{
@@ -55,8 +55,8 @@ test('a retreat without a house explains why room assignment is unavailable',asy
 
 test('an existing bedroom can be explicitly cleared and stays unassigned after reload',async({page,baseURL})=>{
  const state=await fixture(page,baseURL!);await open(page);let bedroom=page.getByRole('combobox',{name:'Bedroom',exact:true});await expect(bedroom).toBeEnabled();await bedroom.selectOption('Garden room');
- await page.getByRole('button',{name:'Add Booking',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);
+ await page.getByRole('button',{name:'Add booking',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);
  await page.goto(`/admin/bookings/${bookingId}/edit`);bedroom=page.getByRole('combobox',{name:'Bedroom',exact:true});await expect(bedroom).toHaveValue('Garden room');await bedroom.selectOption('');
- await page.getByRole('button',{name:'Update Booking',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);expect(state.saved.roomNumber).toBe('');
+ await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page).toHaveURL(/\/admin\/bookings$/);expect(state.saved.roomNumber).toBe('');
  await page.goto(`/admin/bookings/${bookingId}/edit`);await page.reload();await expect(page.getByRole('combobox',{name:'Bedroom',exact:true})).toHaveValue('');
 });
