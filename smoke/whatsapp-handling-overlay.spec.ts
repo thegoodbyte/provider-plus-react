@@ -3,7 +3,7 @@ const requestId='507f1f77bcf86cd799439866',clientId='507f1f77bcf86cd799439126',a
 for(const width of [1440,390])test(`WhatsApp overlay opens before mutation, saves and retries at ${width}px`,async({page,baseURL})=>{
  await page.setViewportSize({width,height:1000});
  await page.addInitScript(()=>{localStorage.setItem('token','synthetic-whatsapp-fixture');localStorage.setItem('user',JSON.stringify({id:'admin',role:'admin',email:'admin@example.invalid'}));});
- let request:any={_id:requestId,display_id:1400,status:'pending',reviewChannel:'internal',clientId,assignedToUserId:advisorId,requestType:'ekg_review'};
+ let request:any={_id:requestId,display_id:1400,status:'not_sent',reviewChannel:'internal',clientId,assignedToUserId:advisorId,requestType:'ekg_review'};
  const writes:any[]=[];let failNext=false;
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());if(url.origin===new URL(baseURL!).origin&&!url.pathname.startsWith('/api/'))return route.continue();
@@ -36,7 +36,7 @@ for(const width of [1440,390])test(`WhatsApp overlay opens before mutation, save
  await dialog.getByLabel('Date sent').fill('2026-10-15');
  await page.screenshot({path:`test-results/ppvc866-${width}-overlay.png`,animations:'disabled'});
  await dialog.getByRole('button',{name:'Save and return to list'}).click();await expect(dialog).not.toBeVisible();
- expect(writes).toHaveLength(1);expect(writes[0].body).toMatchObject({reviewChannel:'whatsapp',whatsappAdvisorUserId:advisorId,whatsappSentAt:'2026-10-15',whatsappStatus:'awaiting_response',status:'awaiting_whatsapp'});
+ expect(writes).toHaveLength(1);expect(writes[0].body).toMatchObject({reviewChannel:'whatsapp',whatsappAdvisorUserId:advisorId,whatsappSentAt:'2026-10-15',whatsappStatus:'awaiting_response',status:'sent'});
  expect(writes[0].body).not.toHaveProperty('advisorDeliveryStatus');
  await page.getByRole('button',{name:'WhatsApp: awaiting answer',exact:true}).click();
  await expect(dialog.getByLabel('Date sent')).toHaveValue('2026-10-15');
