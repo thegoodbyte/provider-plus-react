@@ -4,6 +4,12 @@
   overflow: hidden;
 }
 
+.App:has(.quick-review-route) {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
 /* Food Matrix: kitchen-first overview */
 .food-matrix-shell { overflow:hidden; border:1px solid var(--re-colors-line); border-radius:18px; background:var(--re-colors-canvas); box-shadow:0 12px 30px rgba(15,23,42,.06); }
 .food-matrix-hero { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 22px; background:linear-gradient(120deg,#fff7ed 0%,var(--re-colors-surface) 52%,#f5f3ff 100%); border-bottom:1px solid var(--re-colors-line); }

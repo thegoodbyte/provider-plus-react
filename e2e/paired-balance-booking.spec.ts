@@ -120,13 +120,13 @@ for (const width of [1440, 390])
     expect(new URL(page.url()).searchParams.get("totalAmount")).toBe("2500");
     expect(new URL(page.url()).searchParams.has("amountPaid")).toBe(false);
     await expect(
-      page.getByRole("button", { name: "Add Booking", exact: true }),
+      page.getByRole("button", { name: /^Add booking$/i, exact: true }),
     ).toBeVisible();
-    const room = page.getByRole("combobox", { name: /^Accommodation/ });
-    await expect(room).toHaveValue("shared");
-    if (width === 390) await room.selectOption("private");
+    const room = page.getByRole("radio", { name: /^Shared room/ });
+    await expect(room).toBeChecked();
+    if (width === 390) await page.getByRole("radio", {name:/^Private room/}).check();
     await page
-      .getByRole("button", { name: "Add Booking", exact: true })
+      .getByRole("button", { name: /^Add booking$/i, exact: true })
       .click();
     await expect.poll(async () => (await snapshot()).bookings.length).toBe(1);
     await expect(page).toHaveURL(/bookings\/[a-f\d]{24}$/);

@@ -1,3 +1,8 @@
+import './BookingEditorForm.css';
+import BookingEditorSection from './BookingEditorSection';
+import BookingEditorChoices from './BookingEditorChoices';
+import {bookingEditorPreview,bookingEditorMoney,bookingEditorDate,bookingEditorShortDate,bookingNights} from './bookingEditorPreview';
+import {CalendarDays, CreditCard, ArrowRight, AlertTriangle} from 'lucide-react';
 import useBookingHouse from './useBookingHouse';
 import AccommodationSelect from './AccommodationSelect';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -88,6 +93,8 @@ interface BookingEditorFormProps {
   onSaved: (booking?: any) => void;
   submitLabel?: string;
   showBackButton?: boolean;
+  presentation?: 'compact'|'page';
+  onSavingChange?: (saving:boolean)=>void;
 }
 
 const emptyForm = (): BookingFormData => ({
@@ -172,10 +179,16 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
   onSaved,
   submitLabel,
   showBackButton = false,
+  presentation = 'compact',
+  onSavingChange,
 }) => {
   const { toast, showError, dismiss: dismissToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const savingInFlight = useRef(false);
+  useEffect(()=>onSavingChange?.(saving),[saving,onSavingChange]);
+  const [changeClient,setChangeClient]=useState(false),[changeRetreat,setChangeRetreat]=useState(false),[changeRequest,setChangeRequest]=useState(false),[changeDates,setChangeDates]=useState(false);
+  const pageLayout=presentation==='page';
   const [referralPartners, setReferralPartners] = useState<import('../types').Referral[]>([]);
   useEffect(() => { if (authService.getUser()?.role === 'admin') referralsApi.getAll().then(response => setReferralPartners(response.data)).catch(() => showError('Unable to load referral partners.')); }, []);
   const [clients, setClients] = useState<Client[]>([]);
@@ -285,7 +298,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           roomAdjustmentAmount: Number(currentBooking.roomAdjustmentAmount || 0),
         });
       } else {
-        const initial = { ...emptyForm(), ...initialBookingData };
+        const initial = { ...emptyForm(), ...Object.fromEntries(Object.entries(initialBookingData || {}).filter(([,value]) => value !== undefined)) } as BookingFormData;
         const schedule = initial.bookingType === BookingType.BOOSTER
           ? {checkInDate:'',checkOutDate:''} : retreatBookingDateTimes((retreatsResponse.data || []).find((retreat: Retreat) => retreat._id === initial.retreatId));
         const seed = JSON.stringify(initial);
@@ -437,6 +450,21 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
     }));
   };
 
+  const handleBookingTypeChange = (value: BookingFormData['bookingType']) => {
+                  const nextBookingType = value as BookingFormData['bookingType'];
+                  const retreatStillValid = mode !== 'create' || retreatsForBookingType(retreats, nextBookingType)
+                    .some((retreat) => retreat._id === formData.retreatId);
+                  setFormData((prev) => ({
+                    ...prev,
+                    bookingType: nextBookingType,
+                    ceremonyId: nextBookingType === BookingType.BOOSTER ? prev.ceremonyId : '',
+                    ceremonyNumber: nextBookingType === BookingType.BOOSTER ? prev.ceremonyNumber : '',
+                    retreatId: retreatStillValid ? prev.retreatId : '',
+                    checkInDate: retreatStillValid ? prev.checkInDate : '',
+                    checkOutDate: retreatStillValid ? prev.checkOutDate : '',
+                  }));
+  };
+
   const validateBookingNumber = async (value: string) => {
     if (!value.trim()) {
       setBookingNumberError('');
@@ -464,7 +492,8 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (bookingNumberError) return;
+    if (bookingNumberError || savingInFlight.current) return;
+    savingInFlight.current = true;
     try {
       setSaving(true);
       const bookingNumberValue = formData.bookingNumber.trim();
@@ -553,6 +582,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
       console.error('Error saving booking:', error);
       showError(apiErrorMessage(error, `Error ${mode === 'edit' ? 'updating' : 'creating'} booking.`));
     } finally {
+      savingInFlight.current = false;
       setSaving(false);
     }
   };
@@ -585,15 +615,20 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
   const unavailableRoom = Boolean(formData.roomNumber && selectedHouse && !houseBedrooms.some(room => room.name === formData.roomNumber));
   const sharedRoomWarning = formData.roomType === 'shared' && selectedHouse?.allowsRoomSharing === false;
 
-  if (loading) {
-    return <LoadingSpinner message={mode === 'edit' ? 'Loading booking...' : 'Loading form...'} />;
-  }
+  const selectedClient=clients.find(client=>client._id===formData.clientId) || (typeof booking?.clientId==='object' ? booking.clientId as Client : undefined);
+  const clientName=selectedClient?[selectedClient.firstName,selectedClient.lastName].filter(Boolean).join(' '):'';
+  const clientInitials=selectedClient?[selectedClient.firstName,selectedClient.lastName].filter(Boolean).map(part=>part!.charAt(0)).join('').slice(0,2):'';
+  const retreatName=selectedRetreat?[selectedRetreat.retreatCode || selectedRetreat.code || selectedRetreat.name,selectedRetreat.location].filter(Boolean).join(' · '):'Select retreat';
+  const retreatDateLabel=selectedRetreat?[bookingEditorShortDate(retreatDatePart(selectedRetreat.startDate || selectedRetreat.dates?.startDate)),bookingEditorShortDate(retreatDatePart(selectedRetreat.endDate || selectedRetreat.dates?.endDate))].join(' – '):'';
+  const preview=bookingEditorPreview(mode,booking,formData.totalAmount,formData.currency);
+  const nights=bookingNights(formData.checkInDate,formData.checkOutDate);
+  const balanceLabel=preview.overpayment && preview.overpayment>0?'Overpaid':'Balance due';
+  const balanceText=preview.known?bookingEditorMoney(preview.overpayment || preview.balance || 0,formData.currency):'Recalculate on save';
+  const typeLabel=({[BookingType.FULL_RETREAT]:'Full 7-day retreat',[BookingType.BOOSTER]:'Booster',[BookingType.LEARNING_WEEKEND]:'Bwiti Learning Weekend',[BookingType.WORKSHOP]:'Workshop'})[formData.bookingType];
+  const roomLabel=formData.roomType==='unspecified'?'Choose accommodation':formData.roomType==='shared'?'Shared room':formData.roomType==='private_ensuite'?'Private ensuite':'Private room';
 
-  return (
-    <div className="w-full">
-      <Toast toast={toast} onDismiss={dismissToast} />
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {authService.getUser()?.role === 'admin' && <fieldset className="rounded-xl border border-gray-200 p-4 space-y-3">
+  const referralFields = <>
+{authService.getUser()?.role === 'admin' && <fieldset className="rounded-xl border border-gray-200 p-4 space-y-3">
           <legend className="font-semibold">Booking referral and influence</legend>
           <p className="text-sm text-gray-600">Automatic: inherit the client referral only for their first non-cancelled booking. Repeat bookings default to self-referred. Explicit credit applies only to this booking; the partner's repeat-booking rule still applies.</p>
           <label className="block">Attribution<select className="block w-full rounded border p-2" value={formData.referralAttribution} onChange={e => setFormData(prev => ({ ...prev, referralAttribution: e.target.value as BookingFormData['referralAttribution'], referralPartnerId: '' }))}>
@@ -605,12 +640,13 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           </>}
           {(booking?.referralAttributionHistory || []).length > 0 && <details><summary>Attribution history</summary>{booking!.referralAttributionHistory!.map((entry, i) => <p className="text-sm" key={i}>{new Date(entry.at).toLocaleString()} · {entry.actor} · {entry.from.type} → {entry.to.type} · {entry.evidence}</p>)}</details>}
         </fieldset>}
-
-        <div className="grid gap-4 md:grid-cols-2">
+</>;
+  const numbersFields = <>
+<div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Booking number</label>
             <input
-              type="number"
+              aria-label="Booking number" type="number"
               min={1001}
               step={1}
               value={formData.bookingNumber}
@@ -633,39 +669,32 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             </div>
           </div>
         </div>
-
-        <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
+</>;
+  const typeFields = <>
+<div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Booking type</label>
-              <select
+              {!pageLayout&&<label className="mb-1 block text-sm font-medium text-gray-700">Booking type</label>}
+{pageLayout ? <BookingEditorChoices collapseAfter={2} label="Booking type" value={formData.bookingType} options={[
+ {value:BookingType.FULL_RETREAT,label:'Full 7-day retreat',description:'Whole stay, all ceremonies'},
+ {value:BookingType.BOOSTER,label:'Booster',description:'Joins only the ceremony they pick'},
+ {value:BookingType.LEARNING_WEEKEND,label:'Bwiti Learning Weekend'},
+ {value:BookingType.WORKSHOP,label:'Workshop'}]} onChange={value=>handleBookingTypeChange(value as BookingFormData['bookingType'])}/> : (              <select
                 value={formData.bookingType}
-                onChange={(e) => {
-                  const nextBookingType = e.target.value as BookingFormData['bookingType'];
-                  const retreatStillValid = mode !== 'create' || retreatsForBookingType(retreats, nextBookingType)
-                    .some((retreat) => retreat._id === formData.retreatId);
-                  setFormData((prev) => ({
-                    ...prev,
-                    bookingType: nextBookingType,
-                    ceremonyId: nextBookingType === BookingType.BOOSTER ? prev.ceremonyId : '',
-                    ceremonyNumber: nextBookingType === BookingType.BOOSTER ? prev.ceremonyNumber : '',
-                    retreatId: retreatStillValid ? prev.retreatId : '',
-                    checkInDate: retreatStillValid ? prev.checkInDate : '',
-                    checkOutDate: retreatStillValid ? prev.checkOutDate : '',
-                  }));
-                }}
+                onChange={e=>handleBookingTypeChange(e.target.value as BookingFormData['bookingType'])}
                 className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value={BookingType.FULL_RETREAT}>Full 7-day retreat</option>
                 <option value={BookingType.BOOSTER}>Booster within this retreat</option>
                 <option value={BookingType.LEARNING_WEEKEND}>Bwiti Learning Weekend</option>
                 <option value={BookingType.WORKSHOP}>Workshop</option>
-              </select>
+              </select>)}
             </div>
             {formData.bookingType === BookingType.BOOSTER && (
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Ceremony attending *</label>
                 <select
+                  aria-label="Ceremony attending"
                   value={formData.ceremonyNumber}
                   onChange={(e) => {
                     const position = Number(e.target.value);
@@ -696,12 +725,13 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
               </div>
             )}
           </div>
-          <p className="mt-2 text-xs text-blue-700">
+          {(!pageLayout || formData.bookingType===BookingType.BOOSTER)&&<p className="mt-2 text-xs text-blue-700">
             Booster guests remain part of this retreat, but appear only in their selected ceremony.
-          </p>
+          </p>}
         </div>
-
-        <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+</>;
+  const contractFields = <>
+<div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4">
           <label className="mb-1 block text-sm font-semibold text-gray-800">IbogaReady contract access</label>
           <select
             value={formData.contractGateOverride}
@@ -719,24 +749,30 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             This booking-level choice overrides the global setting in Communications → Settings.
           </p>
         </div>
-
-        <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+</>;
+  const roomsFields = <>
+<section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
           <h3 className="font-semibold text-slate-900">Room and accommodation</h3>
           <p className="mt-1 text-xs text-slate-600">Choose the accommodation agreed for this booking. Shared or Private is required. A known payment request or screening choice is copied when available; no room is reserved by this choice.</p>
-          {roomAvailability && <p className="mt-1 text-xs font-medium text-slate-700">{roomAvailability.availableToSell} place{roomAvailability.availableToSell === 1 ? '' : 's'} available to sell · {roomAvailability.freeBeds} free bed{roomAvailability.freeBeds === 1 ? '' : 's'} in this retreat's house — see the Rooms tab for details.</p>}
+          {roomAvailability && <p className={pageLayout && roomAvailability.availableToSell<=0 && selectedRetreat?.houseId ? "booking-capacity" : "mt-1 text-xs font-medium text-slate-700"}>{pageLayout && roomAvailability.availableToSell<=0 && selectedRetreat?.houseId && <><AlertTriangle aria-hidden="true"/>This retreat is full: </>}{roomAvailability.availableToSell} place{roomAvailability.availableToSell === 1 ? '' : 's'} available to sell · {roomAvailability.freeBeds} free bed{roomAvailability.freeBeds === 1 ? '' : 's'} in this retreat's house. {pageLayout && selectedRetreat && <a href={`${['admin','medical','staff','user'].includes(window.location.pathname.split('/')[1]) ? '/'+window.location.pathname.split('/')[1] : ''}/retreats/${selectedRetreat._id}/rooms`}>See rooms</a>}</p>}
           <div className="mt-3 grid gap-4 md:grid-cols-2">
-            <AccommodationSelect required clientId={formData.clientId} value={formData.accommodationKey} onChange={(key, legacy) => setFormData(prev => ({ ...prev, accommodationKey: key, roomType: legacy as BookingFormData['roomType'] }))} />
+            <AccommodationSelect cards={pageLayout} required clientId={formData.clientId} value={pageLayout ? formData.accommodationKey || '' : formData.accommodationKey} onChange={(key, legacy) => setFormData(prev => ({ ...prev, accommodationKey: key, roomType: legacy as BookingFormData['roomType'] }))} />
             <label className="text-sm font-medium text-gray-700">Bedroom
               <select disabled={!formData.retreatId || bedroomsLoading || Boolean(bedroomsError) || (!houseBedrooms.length && !formData.roomNumber)} value={formData.roomNumber} onChange={(event) => setFormData(prev => ({ ...prev, roomNumber: event.target.value }))} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2">
-                <option value="">Not assigned</option>{formData.roomNumber && !houseBedrooms.some(room => room.name === formData.roomNumber) && <option value={formData.roomNumber}>{formData.roomNumber} · saved room unavailable</option>}{houseBedrooms.map((bedroom) => <option value={bedroom.name} key={bedroom.name}>{bedroom.name}{bedroom.hasBathroom ? ' · private bathroom' : ''}</option>)}
+                <option value="">{pageLayout ? 'Assign later' : 'Not assigned'}</option>{formData.roomNumber && !houseBedrooms.some(room => room.name === formData.roomNumber) && <option value={formData.roomNumber}>{formData.roomNumber} · saved room unavailable</option>}{houseBedrooms.map((bedroom) => <option value={bedroom.name} key={bedroom.name}>{bedroom.name}{bedroom.hasBathroom ? ' · private bathroom' : ''}</option>)}
               </select>
             </label>
-            <label className="text-sm font-medium text-gray-700">Price adjustment
+{pageLayout ? <details className="booking-room-adjustment" open={formData.roomAdjustmentType!=='none'||formData.roomAdjustmentAmount>0||undefined}><summary>Price adjustment · optional</summary><div className="grid gap-4 md:grid-cols-2">            <label className="text-sm font-medium text-gray-700">Price adjustment
               <select value={formData.roomAdjustmentType} onChange={(event) => setFormData(prev => ({ ...prev, roomAdjustmentType: event.target.value as BookingFormData['roomAdjustmentType'] }))} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"><option value="none">No adjustment</option><option value="discount">Discount</option><option value="surcharge">Surcharge</option></select>
             </label>
             <label className="text-sm font-medium text-gray-700">Adjustment amount
               <input type="number" min="0" step="0.01" value={formData.roomAdjustmentAmount} onChange={(event) => setFormData(prev => ({ ...prev, roomAdjustmentAmount: Number(event.target.value) }))} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2" />
+            </label></div></details> : <>            <label className="text-sm font-medium text-gray-700">Price adjustment
+              <select value={formData.roomAdjustmentType} onChange={(event) => setFormData(prev => ({ ...prev, roomAdjustmentType: event.target.value as BookingFormData['roomAdjustmentType'] }))} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"><option value="none">No adjustment</option><option value="discount">Discount</option><option value="surcharge">Surcharge</option></select>
             </label>
+            <label className="text-sm font-medium text-gray-700">Adjustment amount
+              <input type="number" min="0" step="0.01" value={formData.roomAdjustmentAmount} onChange={(event) => setFormData(prev => ({ ...prev, roomAdjustmentAmount: Number(event.target.value) }))} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2" />
+            </label></>}
           </div>
           {bedroomsLoading && <p role="status" className="mt-3 text-sm">Loading bedrooms…</p>}
           {bedroomsError && <p role="alert" className="mt-3 text-sm text-red-800">{bedroomsError} <button type="button" className="underline" onClick={retryBedrooms}>Retry bedrooms</button></p>}
@@ -745,34 +781,36 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           {unavailableRoom && <p role="alert" className="mt-3 text-sm text-amber-800">The saved bedroom is no longer available in this house. Choose another room or leave it unassigned.</p>}
           {sharedRoomWarning && <p role="alert" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">This house does not allow shared rooms. Choose a private room or update the house configuration first.</p>}
         </section>
-
-        <div className="grid gap-4 md:grid-cols-2">
+</>;
+  const identityFields = <>
+<div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Client</label>
-            {lockedClientId ? <p className="rounded border bg-gray-50 px-3 py-2" aria-label="Booking client">{(() => { const client = clients.find(item => item._id === lockedClientId); return client ? `${client.firstName} ${client.lastName || ''}`.trim() : lockedClientId; })()}</p> : <SearchableClientSelect
+            {pageLayout && selectedClient && !changeClient ? <div className="booking-selection"><span className="booking-avatar" aria-hidden="true">{clientInitials}</span><div><strong>{clientName}</strong><small>Client #{selectedClient.display_id || '—'}</small></div>{!lockedClientId&&<AppleButton variant="ghost" aria-label="Change client" onClick={()=>setChangeClient(true)}>Change</AppleButton>}</div> : (<>{lockedClientId ? <p className="rounded border bg-gray-50 px-3 py-2" aria-label="Booking client">{(() => { const client = clients.find(item => item._id === lockedClientId); return client ? `${client.firstName} ${client.lastName || ''}`.trim() : lockedClientId; })()}</p> : <SearchableClientSelect
               clients={clients}
               selectedClientId={formData.clientId}
-              onClientSelect={handleClientSelect}
+              onClientSelect={id=>{handleClientSelect(id);setChangeClient(false);}}
               placeholder="Search and select a client..."
-            />}
+            />}</>)}
           </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">{retreatFieldLabel}</label>
-            {mode === 'edit' ? <>
+            {pageLayout && selectedRetreat && !changeRetreat ? <><div className="booking-selection"><span className="booking-avatar" aria-hidden="true"><CalendarDays/></span><div><strong>{retreatName}</strong><small>{retreatDateLabel}</small></div>{mode==='create'&&<AppleButton variant="ghost" aria-label="Change retreat" onClick={()=>setChangeRetreat(true)}>Change</AppleButton>}</div>{mode==='edit'&&<p className="text-sm text-amber-800">To move this booking, close Edit and use <strong>Reschedule booking</strong>. That also moves deadlines, documents, medical reviews, and payment planning.</p>}</> : (<>{mode === 'edit' ? <>
               <div className="rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{(() => { const selected = retreats.find((item) => item._id === formData.retreatId); return selected ? `${selected.name}${selected.location ? ` — ${selected.location}` : ''}` : 'Current retreat'; })()}</div>
               <p className="mt-1.5 text-xs font-medium text-amber-800">To move this booking, close Edit and use <strong>Reschedule booking</strong>. That also moves deadlines, documents, medical reviews, and payment planning.</p>
             </> : <SearchableRetreatSelect
                 retreats={retreatOptionsForBookingType}
                 selectedRetreatId={formData.retreatId}
-                onRetreatSelect={handleRetreatSelect}
+                onRetreatSelect={id=>{handleRetreatSelect(id);setChangeRetreat(false);}}
                 placeholder={`Search and select a ${retreatFieldLabel.toLowerCase()}...`}
                 required
-              />}
+              />}</>)}
           </div>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
+</>;
+  const datesFields = <>
+<div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Arrival</label>
             <input aria-label="Arrival" type="datetime-local" value={formData.checkInDate}
@@ -786,14 +824,15 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
-
-        {!deferPaymentLinking && <div>
+</>;
+  const requestFields = <>
+{!deferPaymentLinking && <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">Payment request</label>
-          <SearchablePaymentRequestSelect
+{pageLayout && selectedRequest && !changeRequest ? <div className="booking-selection"><span className="booking-avatar booking-payment-icon" aria-hidden="true"><CreditCard/></span><div><strong>#{selectedRequest.display_id || selectedRequest.invoiceNumber || '—'} · {clientName || 'Payment request'}</strong><small>{selectedRequest.lineItems?.[0]?.description || 'Payment request'} · {bookingEditorMoney(Number(selectedRequest.requestedAmount || 0),selectedRequest.currency || formData.currency)}</small></div><AppleButton variant="secondary" aria-label="Change request" onClick={()=>setChangeRequest(true)}>Change</AppleButton></div> : (<>          <SearchablePaymentRequestSelect
             selectedPaymentRequestId={formData.paymentRequestId}
-            onPaymentRequestSelect={handlePaymentRequestSelect}
+            onPaymentRequestSelect={(id,item)=>{handlePaymentRequestSelect(id,item);setChangeRequest(false);}}
             placeholder="Search invoice, client, or retreat"
-          />
+          /></>)}
           <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
             <span>Optional primary collection request. Clearing this link preserves issued requests, payments and receipts. Existing booking prices and retreat dates are kept.</span>
             {selectedPaymentRequest && (
@@ -802,7 +841,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
                 onClick={() => { setSelectedRequest(undefined); setFormData((prev) => ({ ...prev, paymentRequestId: '' })); }}
                 className="text-blue-600 hover:text-blue-700"
               >
-                Clear selection
+                {pageLayout ? 'Unlink' : 'Clear selection'}
               </button>
             )}
           </div>
@@ -821,12 +860,13 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             </div>
           ) : null}
         </div>}
-
-        <div className="grid gap-4 md:grid-cols-2">
+</>;
+  const priceFields = <>
+<div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Agreed price for this booking</label>
             <input
-              type="number"
+              aria-label="Agreed price for this booking" type="number"
               min={mode === 'create' && formData.paymentRequestId ? '0.01' : '0'}
               step="0.01"
               value={formData.totalAmount}
@@ -838,20 +878,21 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Paid from payment allocations</label>
             <input
-              type="number"
-              value={formData.amountPaid}
+              aria-label="Paid from payment allocations" type="number"
+              value={pageLayout ? preview.paid : formData.amountPaid}
               readOnly
               className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-700"
             />
             <p className="mt-1 text-xs text-gray-500">Read-only ledger total. For a 6,840 PLN joint receipt split evenly, each saved booking must receive a 3,420 PLN allocation in Joint / Split Payment.</p>
           </div>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
+</>;
+  const statusFields = <>
+<div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Currency</label>
             <select
-              value={formData.currency}
+              aria-label="Currency" value={formData.currency}
               onChange={(e) => setFormData({ ...formData, currency: e.target.value as BookingFormData['currency'] })}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -864,7 +905,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Status</label>
             <select
-              value={formData.status}
+              aria-label="Status" value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value as BookingFormData['status'] })}
               className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -880,8 +921,9 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             )}
           </div>
         </div>
-
-        {mode === 'edit' && formData.status === 'cancelled' && booking?.status !== 'cancelled' && (
+</>;
+  const cancellationFields = <>
+{mode === 'edit' && formData.status === 'cancelled' && booking?.status !== 'cancelled' && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-4">
             <div><h3 className="font-semibold text-red-900">Cancel this booking</h3><p className="text-sm text-red-700">This records the cancellation on the booking. The client profile remains active.</p></div>
             <div><label className="mb-1 block text-sm font-medium text-gray-700">Cancellation reason *</label><textarea rows={3} value={cancellationReason} onChange={e => setCancellationReason(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2" placeholder="Why is this booking being cancelled?" required /></div>
@@ -889,8 +931,9 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             <div><label className="mb-1 block text-sm font-medium text-gray-700">Cancellation notes</label><textarea rows={2} value={cancellationNotes} onChange={e => setCancellationNotes(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2" placeholder="Optional internal details" /></div>
           </div>
         )}
-
-        <div className="flex flex-wrap items-center gap-3 pt-2">
+</>;
+  const actionsFields = <>
+<div className="flex flex-wrap items-center gap-3 pt-2">
           <div className="min-w-[220px] flex-1 text-xs text-gray-500">
             A booking can be created without a payment request. That is valid for cash or offline payment flows.
           </div>
@@ -903,6 +946,24 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
             </AppleButton>
           </div>
         </div>
+</>;
+  if (loading) {
+    return <LoadingSpinner message={mode === 'edit' ? 'Loading booking...' : 'Loading form...'} />;
+  }
+
+  return (
+    <div className="w-full">
+      <Toast toast={toast} onDismiss={dismissToast} />
+      <form onSubmit={handleSubmit} className={pageLayout ? "booking-editor-form" : "space-y-5"}>
+{pageLayout ? <div className="booking-editor-layout"><div className="booking-editor-main">
+ <BookingEditorSection number={1} title="Client & retreat">{identityFields}{typeFields}</BookingEditorSection>
+ <BookingEditorSection number={2} title="Stay"><div className="booking-stay-summary"><div><small>Arrival</small><strong>{bookingEditorDate(formData.checkInDate)}</strong></div><ArrowRight aria-hidden="true"/><div><small>Departure</small><strong>{bookingEditorDate(formData.checkOutDate)}</strong></div>{nights!==null&&<span className="booking-nights">{nights} {nights===1?'night':'nights'}</span>}<AppleButton variant="secondary" aria-expanded={changeDates || !formData.checkInDate || !formData.checkOutDate} onClick={()=>setChangeDates(!changeDates)}>Change dates</AppleButton></div>
+ <div hidden={!changeDates && Boolean(formData.checkInDate && formData.checkOutDate)}>{datesFields}</div>{roomsFields}</BookingEditorSection>
+ <BookingEditorSection number={3} title="Price & payment">{requestFields}{priceFields}{statusFields}{!preview.known&&<p role="status">Paid amounts are in {preview.paidCurrency}. The balance will be recalculated from the payment ledger on save.</p>}{cancellationFields}<p>A booking can be created without a payment request for cash or offline payment flows.</p></BookingEditorSection>
+ <BookingEditorSection number={4} title="Booking settings">{numbersFields}{contractFields}{referralFields}</BookingEditorSection>
+ </div><aside className="booking-editor-summary" aria-label="Booking summary"><div className="booking-summary-details"><h2>Summary</h2><dl><div><dt>Client</dt><dd>{clientName || 'Select client'}</dd></div><div><dt>Retreat</dt><dd>{selectedRetreat?.retreatCode || selectedRetreat?.code || selectedRetreat?.name || 'Select retreat'}</dd></div><div><dt>Dates</dt><dd>{bookingEditorShortDate(formData.checkInDate)} → {bookingEditorShortDate(formData.checkOutDate)}{nights!==null&&` · ${nights} nights`}</dd></div><div><dt>Type</dt><dd>{typeLabel}</dd></div><div><dt>Room</dt><dd>{roomLabel} · {formData.roomNumber || 'assign later'}</dd></div><div><dt>Payment request</dt><dd>{selectedRequest?`#${selectedRequest.display_id || selectedRequest.invoiceNumber || '—'}`:'Not linked'}</dd></div></dl><div className="booking-summary-finance"><dl><div><dt>Agreed price</dt><dd>{bookingEditorMoney(formData.totalAmount,formData.currency)}</dd></div><div><dt>Paid so far</dt><dd>{bookingEditorMoney(preview.paid,preview.paidCurrency)}</dd></div><div className="booking-summary-balance"><dt>{balanceLabel}</dt><dd>{balanceText}</dd></div></dl></div><BookingEditorChoices label="Status" value={formData.status} options={[{value:'pending',label:'Pending'},{value:'confirmed',label:'Confirmed'}]} onChange={status=>setFormData(prev=>({...prev,status:status as BookingFormData['status']}))}/>{!['pending','confirmed'].includes(formData.status)&&<p>Current status: <strong>{String(formData.status || 'pending').replace(/-/g,' ')}</strong></p>}</div><AppleButton type="submit" disabled={saving} className="booking-editor-submit">{saving?'Saving…':submitLabel || (mode==='edit'?'Save changes':'Add booking')}</AppleButton></aside>
+ <div className="booking-editor-bottom"><div><small>{balanceLabel}</small><strong>{balanceText}</strong></div><AppleButton type="submit" disabled={saving} className="booking-editor-submit">{saving?'Saving…':submitLabel || (mode==='edit'?'Save changes':'Add booking')}</AppleButton></div>
+ </div> : <>{referralFields}{numbersFields}{typeFields}{contractFields}{roomsFields}{identityFields}{datesFields}{requestFields}{priceFields}{statusFields}{cancellationFields}{actionsFields}</> }
       </form>
     </div>
   );

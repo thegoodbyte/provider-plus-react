@@ -149,7 +149,7 @@ for (const width of [1440, 390])
       expect(new URL(page.url()).searchParams.get("totalAmount")).toBe("2500");
       expect(new URL(page.url()).searchParams.has("amountPaid")).toBe(false);
       await expect(
-        page.getByRole("button", { name: "Add Booking", exact: true }),
+        page.getByRole("button", { name: /^Add booking$/i, exact: true }),
       ).toBeVisible();
       await expect(page.getByLabel("Arrival", { exact: true })).toHaveValue(
         "2099-01-01T00:00",
@@ -161,6 +161,7 @@ for (const width of [1440, 390])
         start: new Date("2099-01-01T00:00").toISOString(),
         end: new Date("2099-01-07T00:00").toISOString(),
       }));
+      await page.getByRole("button",{name:"Change dates",exact:true}).click();
       await page
         .getByLabel("Arrival", { exact: true })
         .evaluate((element) =>
@@ -170,11 +171,11 @@ for (const width of [1440, 390])
         path: `${process.env.PAID_BOOKING_ARTIFACT_DIR || "test-results"}/dates-${entry}-${width}.png`,
       });
       await page.waitForLoadState("networkidle");
-      const room = page.getByRole("combobox", { name: /^Accommodation/ });
-      await expect(room).toHaveValue("shared");
-      if (width === 390) await room.selectOption("private");
+      const room = page.getByRole("radio", { name: /^Shared room/ });
+      await expect(room).toBeChecked();
+      if (width === 390) await page.getByRole("radio", {name:/^Private room/}).check();
       await page
-        .getByRole("button", { name: "Add Booking", exact: true })
+        .getByRole("button", { name: /^Add booking$/i, exact: true })
         .click();
       await expect.poll(async () => (await snapshot()).bookings.length).toBe(1);
       await expect(page).toHaveURL(/bookings\/[a-f\d]{24}$/);
@@ -244,14 +245,15 @@ for (const width of [1440, 390])
         "2099-01-01T00:00",
       );
       await page.locator('input[type="number"][value="9500"]').fill("9501");
+      await page.getByRole("button",{name:"Change dates",exact:true}).click();
       await page
         .getByLabel("Departure", { exact: true })
         .fill("2099-01-08T10:00");
       await expect(
-        page.getByRole("combobox", { name: /^Accommodation/ }),
-      ).toHaveValue("shared");
+        page.getByRole("radio", { name: /^Shared room/ }),
+      ).toBeChecked();
       await page
-        .getByRole("button", { name: "Add Booking", exact: true })
+        .getByRole("button", { name: /^Add booking$/i, exact: true })
         .click();
       await expect.poll(async () => (await snapshot()).bookings.length).toBe(2);
       const siblings = await snapshot();

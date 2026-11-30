@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, FileText, X } from 'lucide-react';
 import { MedicalArtifact } from '../types';
 import AppleButton from './AppleButton';
@@ -9,6 +9,7 @@ interface FlatFile {
   file: any;
   fileName: string;
   isImage: boolean;
+  isPdf: boolean;
 }
 
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif', '.bmp'];
@@ -21,6 +22,7 @@ const isImageFile = (file: any): boolean => {
 
 const fileSrc = (file: any): string => file?.url || file?.filePath || file?.s3Key || '';
 const thumbSrc = (file: any): string => file?.thumbnailUrl || file?.thumbnailPath || fileSrc(file);
+const PdfPreview = lazy(() => import('./MedicalReviewPdfPreview'));
 
 /**
  * PPVC-1088: inline document viewer for the unauthenticated MRR quick-access
@@ -32,9 +34,7 @@ const thumbSrc = (file: any): string => file?.thumbnailUrl || file?.thumbnailPat
  * request regardless of how the files are grouped into artifacts upstream.
  *
  * Files already arrive with presigned URLs (PPVC-1069) - images render via
- * a plain <img>, no authenticated blob-fetch. Non-image files (e.g. a PDF)
- * fall back to a file-icon tile with an "Open file" link instead of trying
- * to inline-render them.
+ * a plain <img>. PDFs can be read in the full-screen preview.
  */
 const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }> = ({ artifacts }) => {
   const files = useMemo<FlatFile[]>(() => {
@@ -47,6 +47,7 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
           file,
           fileName: file.fileName || `File ${index + 1}`,
           isImage: isImageFile(file),
+          isPdf: file.mimeType === 'application/pdf' || /\.pdf$/i.test(file.fileName || ''),
         });
       });
     });
@@ -55,6 +56,7 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
 
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   // PPVC-1091: the lightbox previously had no Escape-key handler, and the
   // enlarged <img> stopped click propagation so it could be closed only by
@@ -91,7 +93,7 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
         <h2 className="text-lg font-semibold text-gray-900">{current.artifactTitle}</h2>
         {files.length > 1 && (
           <span className="shrink-0 text-sm text-gray-500">
-            {safeIndex + 1} of {files.length} {files.length === 1 ? 'image' : 'images'}
+            {safeIndex + 1} of {files.length} {files.every((file) => file.isImage) ? 'images' : 'files'}
           </span>
         )}
       </div>
@@ -110,6 +112,12 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
           <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 p-8 text-center">
             <FileText className="h-12 w-12 text-gray-400" aria-hidden="true" />
             <p className="text-base font-medium text-gray-700">{current.fileName}</p>
+            {current.isPdf && fileSrc(current.file) && (
+              <AppleButton type="button" onClick={() => setPdfOpen(true)}
+                className="min-h-11 rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
+                Preview PDF full screen
+              </AppleButton>
+            )}
             <a
               href={fileSrc(current.file)}
               target="_blank"
@@ -172,6 +180,12 @@ const MedicalReviewQuickAccessViewer: React.FC<{ artifacts: MedicalArtifact[] }>
       )}
 
       <p className="mt-2 truncate text-sm text-gray-500">{current.fileName}</p>
+
+      {pdfOpen && current.isPdf && (
+        <Suspense fallback={<p role="status">Opening PDF preview…</p>}>
+          <PdfPreview name={current.fileName} url={fileSrc(current.file)} onClose={() => setPdfOpen(false)} />
+        </Suspense>
+      )}
 
       {lightboxOpen && current.isImage && (
         <div

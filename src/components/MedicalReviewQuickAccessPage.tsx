@@ -115,6 +115,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const decisionCardRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -233,8 +234,8 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
   const selectedOption = DECISION_OPTIONS.find((option) => option.value === decision);
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 pb-28 pt-6 sm:px-6 sm:pt-10">
-      <div className="mx-auto max-w-2xl space-y-5 lg:max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:space-y-0">
+    <div className="min-h-screen bg-gray-50 pt-6 sm:pt-10">
+      <div className="mx-auto max-w-2xl space-y-5 px-4 pb-5 sm:px-6 lg:max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:space-y-0">
         {/* Header card */}
         <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:col-start-2 lg:row-start-1 lg:flex-none">
           <div className="flex items-center justify-between gap-3 md:hidden">
@@ -353,11 +354,13 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           </label>
           <textarea
             id="quick-review-note"
+            ref={notesRef}
+            required={!isWontDo}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             rows={4}
             placeholder="Write your findings or instructions here"
-            className="mt-2 w-full rounded-xl border border-gray-300 p-3 text-base text-gray-900"
+            className="mt-2 w-full scroll-mb-32 rounded-xl border border-gray-300 p-3 text-base text-gray-900"
           />
 
           {submitError && <p className="mt-3 text-base font-medium text-red-700">{submitError}</p>}
@@ -365,11 +368,20 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="sticky bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 lg:max-w-6xl">
-          <div>
+          <div className="min-w-0">
             <div className="text-base font-semibold text-gray-900">{selectedOption ? `${selectedOption.label} selected` : 'No decision yet'}</div>
             <div className="text-sm text-gray-500">MRR #{request.display_id ?? '—'} · {clientName}</div>
+            {decision && !notesValid && (
+              <AppleButton variant="ghost" size="sm" type="button" className="min-h-11 underline"
+                onClick={() => {
+                  notesRef.current?.focus({ preventScroll: true });
+                  notesRef.current?.scrollIntoView({ block: 'center' });
+                }}>
+                Add notes
+              </AppleButton>
+            )}
           </div>
           <button
             type="button"

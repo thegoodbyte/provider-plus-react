@@ -81,6 +81,8 @@ for (const width of [1440, 390])
   test(`real administrative sections share the shell palette at ${width}px`, async ({
     page,
   }, info) => {
+    // This journey checks and captures eight separate administrative pages.
+    test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 1000 });
     await mockNavigationApi(page);
     for (const [path, title] of Object.entries({

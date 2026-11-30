@@ -74,7 +74,7 @@ for (const width of [1440, 390]) {
   await page.getByRole('button', { name: 'Dismiss loading message' }).click();
   await expect(page.getByLabel('Unsaved draft')).toHaveValue('Retained notes');
   await page.goto(fixture('booking'));
-  await page.getByRole('button', { name: 'Update Booking' }).click();
+  await page.getByRole('button', { name: /^(Save changes|Update Booking)$/i }).click();
   await expect(page.getByRole('alert')).toHaveText('The retreat is full.');
   await page.goto(fixture('documents'));
   const file = page.locator('#booking-medical-document-ekg'); await file.setInputFiles({ name: 'ekg.pdf', mimeType: 'application/pdf', buffer: Buffer.from('synthetic pdf') });

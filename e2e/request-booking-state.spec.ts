@@ -91,8 +91,8 @@ for(const width of [1440,390]) test(`request marks waiting, paid needing booking
   await row.screenshot({path:`${process.env.REQUEST_BOOKING_STATE_ARTIFACT_DIR||"test-results"}/booking-needed-${width}.png`});
   await row.getByRole("link",{name:"Create booking",exact:true}).click();
   await expect(page).toHaveURL(/bookings\/new\?/);expect(new URL(page.url()).searchParams.has("paymentPlanEnabled")).toBe(false);
-  await expect(page.getByRole("button",{name:"Add Booking",exact:true})).toBeVisible();
-  await page.getByRole("button",{name:"Add Booking",exact:true}).click();
+  await expect(page.getByRole("button",{name:/^Add booking$/i,exact:true})).toBeVisible();
+  await page.getByRole("button",{name:/^Add booking$/i,exact:true}).click();
   await expect.poll(async()=>(await snapshot()).bookings.length).toBe(before.bookings.length+1);
   await expect(page).toHaveURL(/bookings\/[a-f\d]{24}$/);
   await expect.poll(async()=>(await snapshot()).requests.filter((r:any)=>r.requestType==="balance").length).toBe(1);

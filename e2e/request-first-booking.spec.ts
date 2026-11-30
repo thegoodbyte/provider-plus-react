@@ -145,14 +145,14 @@ for (const width of [1440, 390])
           .click();
         await expect(page).toHaveURL(/\/admin\/bookings\/new\?/);
         await expect(
-          page.getByRole("button", { name: "Add Booking", exact: true }),
+          page.getByRole("button", { name: /^Add booking$/i, exact: true }),
         ).toBeVisible();
         expect((await snapshot()).bookings).toHaveLength(0);
         await dismiss();
         await chooseBookingRoom(page);
         await dismissFeedback(page);
         await page
-          .getByRole("button", { name: "Add Booking", exact: true })
+          .getByRole("button", { name: /^Add booking$/i, exact: true })
           .click();
         await expect
           .poll(async () => (await snapshot()).bookings.length)

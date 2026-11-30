@@ -1,3 +1,5 @@
+import AppleButton from './AppleButton';
+import BookingEditorChoices from './BookingEditorChoices';
 import React, { useEffect, useId, useState } from "react";
 import {
   AccommodationOption,
@@ -13,6 +15,7 @@ export default function AccommodationSelect({
   offeredOptions,
   optionDescriptions,
   validationError,
+  cards = false,
 }: {
   value?: string;
   clientId?: string;
@@ -23,6 +26,7 @@ export default function AccommodationSelect({
   offeredOptions?: AccommodationOption[];
   optionDescriptions?: Record<string, string>;
   validationError?: string;
+  cards?: boolean;
 }) {
   const validationId = useId();
   const [options, setOptions] = useState<AccommodationOption[]>([]);
@@ -30,6 +34,7 @@ export default function AccommodationSelect({
     key: string;
     label: string;
   } | null>(null);
+  const [loaded,setLoaded] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -39,7 +44,7 @@ export default function AccommodationSelect({
     roomInventoryApi
       .options()
       .then((r) => {
-        if (active) setOptions(r.data);
+        if (active) {setOptions(r.data);setLoaded(true);}
       })
       .catch(() => {
         if (active) setError("Unable to load accommodation options.");
@@ -71,6 +76,15 @@ export default function AccommodationSelect({
     !displayedOptions.some(
       (option) => option.key === selected && option.active,
     );
+  if (cards) return <div className="booking-accommodation-cards">
+    <BookingEditorChoices label={preference ? 'Desired accommodation' : 'Accommodation'} value={selected} required={required} disabled={disabled}
+      options={[...displayedOptions.filter(option=>option.active).map(option=>({value:option.key,label:option.labels.en,description:optionDescriptions?.[option.key] || (option.occupancy==='shared'?'Bed in a shared room':'Room for this guest only')})),...(missing?[{value:selected,label:`${selected} (unavailable)`,description:'Choose an active option',disabled:true}]:[])]}
+      onChange={key=>onChange(key,displayedOptions.find(option=>option.key===key)?.legacyRoomType || 'unspecified')}/>
+    {selected&&!disabled&&<AppleButton variant="ghost" size="sm" onClick={()=>onChange('','unspecified')}>Clear accommodation</AppleButton>}
+    {!displayedOptions.length&&!error&&<p role="status">{loaded || offeredOptions ? 'No active accommodation options configured.' : 'Loading accommodation options…'}</p>}
+    {error&&<p role="alert">{error}</p>}{validationError&&<p role="alert">{validationError}</p>}
+    {missing&&<p className="text-amber-800">Choose an active option before creating a new agreement.</p>}
+  </div>;
   return (
     <label className="block text-sm font-medium text-gray-700">
       {preference ? "Desired accommodation" : "Accommodation"}{required ? " *" : ""}
