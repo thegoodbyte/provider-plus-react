@@ -26,10 +26,18 @@ export const test = base.extend<{ reviewWorkspace: any }>({
           u.pathname === "/medical-review-groups"
         )
           return route.fulfill({ json: [] });
-        if (u.pathname.startsWith("/medical-review-requests"))
-          return route.fulfill({
-            response: await route.fetch({ url: url + u.pathname + u.search }),
-          });
+        if (u.pathname.startsWith("/medical-review-requests")) {
+          try {
+            const response = await route.fetch({ url: url + u.pathname + u.search });
+            // Reload can cancel the browser request while its real API fetch is
+            // still completing. Do not fulfil that cancelled route a second time.
+            if (q.failure()?.errorText === "net::ERR_ABORTED" || page.isClosed()) return;
+            return await route.fulfill({ response });
+          } catch (error) {
+            if (q.failure()?.errorText === "net::ERR_ABORTED" || page.isClosed()) return;
+            throw error;
+          }
+        }
         if (u.pathname === "/users")
           return route.fulfill({ json: await f.models.User.find().lean() });
         if (u.pathname === "/retreats")

@@ -24,7 +24,7 @@ it('keeps failed saves truthful and awaiting WhatsApp separate from canonical re
 });
 it('shows canonical caution/more-info/declined results and locks handoff controls after a result',()=>{
  render(<MedicalAdvisorHandoff request={{...request,status:'caution',reviewDecision:'caution'}} role="admin" advisors={[]} onSaved={jest.fn()}/>);
- expect(screen.getByText('Result received — caution')).toBeVisible();expect(screen.getByRole('combobox')).toBeDisabled();expect(screen.queryByRole('button',{name:'Mark sent to advisor'})).not.toBeInTheDocument();
+ expect(medicalReviewRequestsApi.getAccessLinks).not.toHaveBeenCalled();expect(screen.getByText('Result received — caution')).toBeVisible();expect(screen.getByRole('combobox')).toBeDisabled();expect(screen.queryByRole('button',{name:'Mark sent to advisor'})).not.toBeInTheDocument();
 });
 it('offers the existing canonical reply form only after an explicit WhatsApp handoff',()=>{
  render(<MedicalAdvisorHandoff request={{...request,advisorResponseMethod:'whatsapp_reply',advisorDeliveryStatus:'sent'}} role="admin" advisors={[]} onSaved={jest.fn()}/>);

@@ -26,7 +26,7 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
  useEffect(() => { setMethod(initialMethod); }, [owner, initialMethod]);
  useEffect(() => {
    let active = true; ownerRef.current = owner; setLinks({owner,items:[]}); setNotice(''); setError(''); setLinkError(''); setBusy(false);
-   if(role === 'admin' && request._id) {
+   if(role === 'admin' && request._id && !result) {
      setLoadingLinks(true);
      medicalReviewRequestsApi.getAccessLinks(request._id).then(response=>{
        if(active) setLinks({owner,items:response.data || []});
@@ -34,7 +34,7 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
        .finally(()=>{if(active)setLoadingLinks(false);});
    } else setLoadingLinks(false);
    return ()=>{active=false; if(ownerRef.current===owner)ownerRef.current='';};
- }, [owner,role,loadAttempt]);
+ }, [owner,role,loadAttempt,result]);
  useEffect(()=>{
    if(!link?.expiresAt)return;
    const timer=setTimeout(()=>tick(v=>v+1),Math.min(2147483647,Math.max(0,+new Date(link.expiresAt)-Date.now()+1)));
