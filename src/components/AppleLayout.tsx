@@ -35,7 +35,8 @@ const MedicalTrackingCreatePage = lazy(() => import('./MedicalTrackingCreatePage
 const MedicalTrackingDetail = lazy(() => import('./MedicalTrackingDetail'));
 const MedicalTrackingEditPage = lazy(() => import('./MedicalTrackingEditPage'));
 const MedicalTrackingFileViewPage = lazy(() => import('./MedicalTrackingFileViewPage'));
-const MedicalReviewRequestsGrid = lazy(() => import('./MedicalReviewRequestsGrid'));
+const MedicalReviewRequestsGrid = lazy(() => import('./MedicalReviewWorkspaceRoute'));
+const MedicalReviewWorkspaceRoute = lazy(() => import('./MedicalReviewWorkspaceRoute'));
 const MedicalReviewRequestEditorPage = lazy(() => import('./MedicalReviewRequestEditorPage'));
 const MedicalReviewRequestsPage = lazy(() => import('./MedicalReviewRequestsPage'));
 const MedicalReviewAccessPage = lazy(() => import('./MedicalReviewAccessPage'));
@@ -803,7 +804,7 @@ const AppleLayout: React.FC = () => {
                       <Route path="medical-tracking/:id/view/:type" element={<MedicalTrackingFileViewPage />} />
                       <Route path="medical-review-requests" element={<MedicalReviewRequestsGrid />} />
                       <Route path="medical-review-requests/new" element={<MedicalReviewRequestEditorPage />} />
-                      <Route path="medical-review-requests/:id" element={<MedicalReviewRequestsPage />} />
+                      <Route path="medical-review-requests/:id" element={<MedicalReviewWorkspaceRoute detail />} />
                       <Route path="medical-review-requests/:id/edit" element={<MedicalReviewRequestEditorPage />} />
                       <Route path="medical-review-requests/*" element={<MedicalReviewRequestsPage />} />
                       <Route path="workflow" element={<WorkflowDashboard />} />
@@ -893,12 +894,12 @@ const AppleLayout: React.FC = () => {
                         <Route path="medical-dashboard" element={<MedicalAdvisorDashboard />} />
                         <Route path="review-requests" element={<MedicalReviewRequestsGrid />} />
                         <Route path="review-requests/new" element={<Unauthorized />} />
-                        <Route path="review-requests/:id" element={<MedicalReviewRequestsPage />} />
+                        <Route path="review-requests/:id" element={<MedicalReviewWorkspaceRoute detail />} />
                         <Route path="review-requests/:id/edit" element={<MedicalReviewRequestsPage />} />
                         <Route path="review-groups/:id" element={<MedicalReviewGroupPage />} />
                         <Route path="medical-review-requests" element={<MedicalReviewRequestsGrid />} />
                         <Route path="medical-review-requests/new" element={<Unauthorized />} />
-                        <Route path="medical-review-requests/:id" element={<MedicalReviewRequestsPage />} />
+                        <Route path="medical-review-requests/:id" element={<MedicalReviewWorkspaceRoute detail />} />
                         <Route path="medical-review-requests/:id/edit" element={<MedicalReviewRequestsPage />} />
                         <Route path="*" element={<Unauthorized />} />
                       </Routes>
@@ -924,12 +925,12 @@ const AppleLayout: React.FC = () => {
                         <Route path="medical-tracking/:id/view/:type" element={<MedicalTrackingFileViewPage />} />
                         <Route path="review-requests" element={<MedicalReviewRequestsGrid />} />
                         <Route path="review-requests/new" element={<MedicalReviewRequestEditorPage />} />
-                        <Route path="review-requests/:id" element={<MedicalReviewRequestsPage />} />
+                        <Route path="review-requests/:id" element={<MedicalReviewWorkspaceRoute detail />} />
                         <Route path="review-requests/:id/edit" element={<MedicalReviewRequestsPage />} />
                         <Route path="review-groups/:id" element={<MedicalReviewGroupPage />} />
                         <Route path="medical-review-requests" element={<MedicalReviewRequestsGrid />} />
                         <Route path="medical-review-requests/new" element={<MedicalReviewRequestEditorPage />} />
-                        <Route path="medical-review-requests/:id" element={<MedicalReviewRequestsPage />} />
+                        <Route path="medical-review-requests/:id" element={<MedicalReviewWorkspaceRoute detail />} />
                         <Route path="medical-review-requests/:id/edit" element={<MedicalReviewRequestsPage />} />
                         <Route path="workflow" element={<WorkflowDashboard />} />
                         <Route path="workflow/bookings/:bookingId" element={<WorkflowDashboard />} />
@@ -1066,7 +1067,7 @@ const AppleLayout: React.FC = () => {
                 <Route path="/file-uploads" element={<ProtectedRoute requiredRole={['medical_staff', 'admin']}><FileUploadsPage /></ProtectedRoute>} />
                 <Route path="/medical-review-requests" element={<ProtectedRoute requiredRole={['medical_staff', 'medical_advisor', 'admin']}><MedicalReviewRequestsGrid /></ProtectedRoute>} />
                 <Route path="/medical-review-requests/new" element={<ProtectedRoute requiredRole={['medical_staff', 'admin']}><MedicalReviewRequestEditorPage /></ProtectedRoute>} />
-                <Route path="/medical-review-requests/:id" element={<ProtectedRoute requiredRole={['medical_staff', 'medical_advisor', 'admin']}><MedicalReviewRequestsPage /></ProtectedRoute>} />
+                <Route path="/medical-review-requests/:id" element={<ProtectedRoute requiredRole={['medical_staff', 'medical_advisor', 'admin']}><MedicalReviewWorkspaceRoute detail /></ProtectedRoute>} />
                 <Route path="/medical-review-requests/:id/edit" element={<ProtectedRoute requiredRole={['medical_staff', 'medical_advisor', 'admin']}><MedicalReviewRequestsPage /></ProtectedRoute>} />
                 <Route path="/medical-review-requests/*" element={<ProtectedRoute requiredRole={['medical_staff', 'medical_advisor', 'admin']}><MedicalReviewRequestsGrid /></ProtectedRoute>} />
                 <Route path="/medical/client/:clientId" element={<ProtectedRoute requiredRole={['medical_staff', 'admin']}><MedicalClientView /></ProtectedRoute>} />

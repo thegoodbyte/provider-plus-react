@@ -1402,6 +1402,12 @@ export interface MedicalReviewRequest {
   followUpUpdatedBy?: string;
   _id?: string;
   display_id?: number;
+  bookingContext?: {id: string; number?: string | number};
+  languages?: string[];
+  originalLanguage?: string;
+  reviewMethod?: 'whatsapp' | 'review_link' | 'direct';
+  advisorAnswer?: {decision: string; notes: string; answeredAt: string; answeredBy: string; actorUserId: string; fileReviews?: any[]; wontDoReason?: string; wontDoNote?: string};
+  advisorAnswerHistory?: Array<{decision: string; notes: string; answeredAt: string; answeredBy: string; actorUserId: string}>;
   advisorResponseMethod?: 'review_link' | 'whatsapp_reply';
   advisorHandoffHistory?: Array<{ action: string; method: string; at: string; actor: string; advisorId: string }>;
   advisorDeliveryStatus?: 'unsent' | 'sent';

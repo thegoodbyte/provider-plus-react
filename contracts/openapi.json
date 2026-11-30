@@ -3157,6 +3157,9 @@
           "ekgReviewNotes": {
             "type": "string"
           },
+          "expectedUpdatedAt": {
+            "type": "string"
+          },
           "fileReviews": {
             "items": {
               "$ref": "#/components/schemas/MedicalReviewFileReviewDto"
@@ -20687,6 +20690,36 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalReviewRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewRequests"
+        ]
+      }
+    },
+    "/medical-review-requests/{id}/review-method": {
+      "patch": {
+        "operationId": "MedicalReviewRequestsController_reviewMethod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

@@ -218,7 +218,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
         <div className="w-full max-w-md rounded-2xl border border-green-200 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
           <h1 className="text-2xl font-semibold text-gray-900">Thank you</h1>
-          <p className="mt-3 text-lg text-gray-700">Your review has been recorded.</p>
+          <p className="mt-3 text-lg text-gray-700">Your answer has been recorded for administrator confirmation.</p>
           <p className="mt-2 text-sm text-gray-500">You can close this page now.</p>
         </div>
       </div>

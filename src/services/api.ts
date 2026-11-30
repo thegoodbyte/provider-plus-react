@@ -1486,6 +1486,11 @@ export const usersApi = {
 };
 
 export const medicalReviewRequestsApi = {
+  getWorkspace: () => api.get<MedicalReviewRequest[]>('/medical-review-requests/workspace-index', {suppressGlobalError:true} as any),
+  setReviewMethod: (id:string, method:'whatsapp'|'review_link'|'direct', expectedUpdatedAt?:string) => {
+    cacheService.clearPattern('medical-review-requests:');
+    return api.patch<MedicalReviewRequest>(`/medical-review-requests/${id}/review-method`, {method,expectedUpdatedAt}, {suppressGlobalError:true} as any);
+  },
   previewBookingLink: (id: string, bookingId?: string) => api.get<any>(`/medical-review-requests/${encodeURIComponent(id)}/booking-link`, { params: bookingId ? { bookingId } : {} }),
   linkBooking: async (id: string, bookingId: string, previewToken: string) => {
     try { return await api.post<any>(`/medical-review-requests/${encodeURIComponent(id)}/booking-link`, { bookingId, previewToken }); }
@@ -1669,6 +1674,7 @@ export const medicalReviewRequestsApi = {
     return api.post<any>('/medical-review-requests/groups', data);
   },
   review: (id: string, reviewData: {
+    expectedUpdatedAt?: string;
     onBehalfOfAssignedAdvisor?: boolean;
     delegationReason?: string;
     status?: string;

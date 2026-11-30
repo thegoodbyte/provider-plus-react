@@ -1,0 +1,40 @@
+import { MedicalReviewRequest } from '../types';
+import { getMedicalReviewClientName, getMedicalReviewClientDisplayId, formatMedicalReviewRequestSummary } from './MedicalReviewRequestsPage.helpers';
+export type ReviewMethod = 'not_routed' | 'whatsapp' | 'review_link' | 'direct';
+export type ReviewOutcome = 'pending' | 'approved' | 'info' | 'declined' | 'other';
+export const methodLabels = {not_routed:'Not routed',whatsapp:'WhatsApp',review_link:'Review link',direct:'Direct'};
+export const outcomeLabels = {pending:'Pending',approved:'Approved',info:'More info needed',declined:'Declined',other:'Other / archived'};
+export const methodOf = (r:MedicalReviewRequest):ReviewMethod => {
+ if(r.reviewMethod)return r.reviewMethod;
+ if(r.advisorResponseMethod)return r.advisorResponseMethod==='whatsapp_reply'?'whatsapp':'review_link';
+ if(r.reviewChannel==='whatsapp')return 'whatsapp';
+ // "internal" is a default, not evidence of a direct decision.
+ if(r.reviewDecision && r.decisionHistory?.some(e=>e.actualActorRole==='admin' && e.accessType==='authenticated'))return 'direct';
+ return 'not_routed';
+};
+export const outcomeOf = (r:MedicalReviewRequest):ReviewOutcome => {
+ if(['approved','caution'].includes(r.status))return 'approved';
+ if(r.status==='needs_resubmission')return 'info';
+ if(['rejected','wont_do'].includes(r.status))return 'declined';
+ if(['not_sent','sent','pending','in_review','awaiting_whatsapp'].includes(r.status))return 'pending';
+ return 'other';
+};
+export const detailedStatus = (r:MedicalReviewRequest) => {
+ const group=outcomeOf(r);
+ if(group==='pending' && r.advisorAnswer)return 'Advisor replied · confirm';
+ return ({approved:'OK',caution:'OK with caution',needs_resubmission:'More information needed',rejected:'Declined',wont_do:"Won’t do",not_sent:'Not sent yet',sent:'Awaiting advisor',pending:'Awaiting advisor',in_review:'Awaiting advisor',awaiting_whatsapp:'Awaiting advisor',completed:'Completed / archived'} as Record<string,string>)[r.status]||r.status||'Unknown';
+};
+export const recordId = (v:any):string => typeof v==='string'?v:v?._id||'';
+export const clientName = (r:MedicalReviewRequest) => getMedicalReviewClientName(r);
+export const clientNumber = (r:MedicalReviewRequest) => getMedicalReviewClientDisplayId(r);
+export const documentTitle = (r:MedicalReviewRequest) => ((r.artifactIds||[]).find(a=>typeof a==='object') as any)?.title || formatMedicalReviewRequestSummary(r)||r.requestType?.replace(/_/g,' ')||'Medical document';
+export const retreatLabel = (r:MedicalReviewRequest) => typeof r.retreatId==='object' && r.retreatId ? r.retreatId.retreatCode||r.retreatId.code||r.retreatId.name||'Unknown retreat':'Unknown retreat';
+export const assigneeName = (r:MedicalReviewRequest) => typeof r.assignedToUserId==='object' && r.assignedToUserId ? [r.assignedToUserId.firstName,r.assignedToUserId.lastName].filter(Boolean).join(' ')||r.assignedToUserId.email:r.assignedTo||'Unassigned';
+export const displayTime = (value?:string|Date) => value && Number.isFinite(+new Date(value)) ? new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',year:'numeric'}):'—';
+export const sentTime = (r:MedicalReviewRequest) => r.advisorSentAt||r.whatsappSentAt||r.sentForReviewAt;
+export const matchesWorkspaceSearch = (r:MedicalReviewRequest,search:string) => [clientName(r),clientNumber(r),r.display_id,r.bookingContext?.number,r.bookingContext?.id,retreatLabel(r),documentTitle(r)].filter(Boolean).join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase().replace(/^#/,''));
+export function workspaceCounts(rows:MedicalReviewRequest[]){
+ const methods:Record<string,number>={all:rows.length,not_routed:0,whatsapp:0,review_link:0,direct:0};
+ const outcomes:Record<string,number>={all:rows.length,pending:0,approved:0,info:0,declined:0,other:0};
+ rows.forEach(r=>{methods[methodOf(r)]++;outcomes[outcomeOf(r)]++});return {methods,outcomes};
+}

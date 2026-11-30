@@ -1030,6 +1030,7 @@ export type UpdateMedicalReviewRequestDto = {
     documentType?: 'meds' | 'questionnaire' | 'other' | 'additional' | 'EKG' | 'BP' | 'Liver' | 'Medications';
     ekgReviewDecision?: 'caution' | 'OK' | 'NOT OK';
     ekgReviewNotes?: string;
+    expectedUpdatedAt?: string;
     fileReviews?: Array<MedicalReviewFileReviewDto>;
     languages?: Array<string>;
     liverReviewDecision?: 'caution' | 'OK' | 'NOT OK';
@@ -10551,6 +10552,21 @@ export type MedicalReviewRequestsControllerReviewResponses = {
 };
 
 export type MedicalReviewRequestsControllerReviewResponse = MedicalReviewRequestsControllerReviewResponses[keyof MedicalReviewRequestsControllerReviewResponses];
+
+export type MedicalReviewRequestsControllerReviewMethodData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/medical-review-requests/{id}/review-method';
+};
+
+export type MedicalReviewRequestsControllerReviewMethodResponses = {
+    200: MedicalReviewRequest;
+};
+
+export type MedicalReviewRequestsControllerReviewMethodResponse = MedicalReviewRequestsControllerReviewMethodResponses[keyof MedicalReviewRequestsControllerReviewMethodResponses];
 
 export type MedicalReviewRequestsControllerDownloadSingleRequestData = {
     body?: never;

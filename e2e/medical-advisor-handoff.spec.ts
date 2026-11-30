@@ -11,7 +11,7 @@ for(const width of [1440,390])test(`advisor handoff link, manual send and canoni
  if(u.pathname.endsWith('/context'))return route.fulfill({json:{client:{firstName:'Synthetic',lastName:'Client'},bookings:[],screenings:[],artifacts:{all:[]},medicalRecords:[],medications:[],questionnaires:[],reviewHistory:[]}});
  if(u.pathname==='/users')return route.fulfill({json:[{_id:f.advisorId,firstName:'Real',lastName:'Advisor',role:'medical_advisor',email:'advisor@example.invalid',isActive:true}]});
  return route.fulfill({json:u.pathname==='/environment/status'?{environment:'local',production:false,enabledJobs:[]}:u.pathname.includes('config-summary')||u.pathname.includes('navigation-permissions')?{}:[]})});
- await page.goto('/admin/medical-review-requests/'+seed.alpha._id);const section=page.getByRole('region',{name:'Send to medical advisor'});
+ await page.goto('/admin/medical-review-requests/'+seed.alpha._id+'?view=tools');const section=page.getByRole('region',{name:'Send to medical advisor'});
  await expect(section.getByRole('combobox',{name:'Expected response method'})).toBeVisible();await section.getByRole('combobox').selectOption('review_link');await section.getByRole('button',{name:'Save response method'}).click();await expect(section.getByRole('button',{name:'Save response method'})).toBeDisabled();
  await section.getByRole('button',{name:/Generate (another )?review link/}).click();await section.getByRole('button',{name:'Copy review link'}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__handoffClipboard)).toContain('mrr-'+seed.alpha.display_id+'/');
  const rawUrl=await page.evaluate(()=>(window as any).__handoffClipboard);
@@ -44,7 +44,7 @@ for(const width of [1440,390])test(`grid advisor popup saves method, generates l
   if(u.pathname==='/users')return route.fulfill({json:[{_id:f.advisorId,firstName:'Real',lastName:'Advisor',role:'medical_advisor',isActive:true}]});
   return route.fulfill({json:u.pathname==='/environment/status'?{environment:'local',production:false,enabledJobs:[]}:u.pathname.includes('config-summary')||u.pathname.includes('navigation-permissions')?{}:[]});
  });
- await page.goto('/admin/medical-review-requests');
+ await page.goto('/admin/medical-review-requests?view=tools');
  const row=page.getByRole('row').filter({has:page.getByRole('button',{name:'#'+seed.beta.display_id,exact:true})});
  await expect(row).toBeVisible();await expect(row.getByRole('button',{name:'Mark sent',exact:true})).toHaveCount(0);
  await row.getByRole('button',{name:'Send to medical advisor',exact:true}).click();

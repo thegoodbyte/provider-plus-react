@@ -9,7 +9,7 @@ import { Card } from './ui';
 import MedicalReviewWhatsAppForm from './MedicalReviewWhatsAppForm';
 import { recordId, usableAdvisorLink } from './medicalAdvisorLink';
 export const advisorHasResult = (request: MedicalReviewRequest) => Boolean(request.reviewDecision && ['approved','rejected','caution','needs_resubmission','completed','wont_do'].includes(request.status));
-export default function MedicalAdvisorHandoff({request, role, advisors, onSaved, contextClient}: {request:MedicalReviewRequest; contextClient?:any; role:string; advisors:User[]; onSaved:(r:MedicalReviewRequest)=>void}) {
+export default function MedicalAdvisorHandoff({request, role, advisors, onSaved, contextClient, hideMethodControls=false}: {request:MedicalReviewRequest; contextClient?:any; hideMethodControls?:boolean; role:string; advisors:User[]; onSaved:(r:MedicalReviewRequest)=>void}) {
  const initialMethod = request.advisorResponseMethod || (request.reviewChannel === 'whatsapp' ? 'whatsapp_reply' : '');
  const [method,setMethod] = useState<'review_link'|'whatsapp_reply'|''>(initialMethod);
  const [busy,setBusy] = useState(false), [error,setError] = useState(''), [notice,setNotice] = useState(''), [reply,setReply] = useState(false);
@@ -17,7 +17,7 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
  const [loadingLinks,setLoadingLinks] = useState(false), [linkError,setLinkError] = useState(''), [loadAttempt,setLoadAttempt] = useState(0);
  const [,tick] = useState(0);
  const advisor = typeof request.assignedToUserId === 'object' ? request.assignedToUserId : advisors.find(a=>a._id===request.assignedToUserId);
- const result = advisorHasResult(request), sent = request.advisorDeliveryStatus === 'sent';
+ const result = advisorHasResult(request) || Boolean(request.advisorAnswer), sent = request.advisorDeliveryStatus === 'sent';
  const owner = JSON.stringify([request._id,recordId(request.assignedToUserId)]);
  const ownerRef = useRef(owner); ownerRef.current = owner;
  const link = links.owner === owner ? links.items.find(item=>usableAdvisorLink(item,request)) : undefined;
@@ -62,14 +62,14 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
    finally{if(ownerRef.current===owner)setBusy(false);}
  };
  return <Card className="my-4"><section id="advisor-handoff" aria-label="Send to medical advisor" className="space-y-3">
-   <h2 className="text-lg font-semibold">Send to medical advisor</h2>
+   {!hideMethodControls&&<h2 className="text-lg font-semibold">Send to medical advisor</h2>}
    <p>Advisor: {advisor?[advisor.firstName,advisor.lastName].filter(Boolean).join(' ')||advisor.email:'Not assigned — assign an active advisor first'}</p>
-   <p role="status">{result?`Result received — ${request.reviewDecision}`:sent?`Waiting for advisor — ${request.advisorResponseMethod==='whatsapp_reply'?'WhatsApp reply':request.advisorResponseMethod==='review_link'?'link response':'choose response method'}`:'Created / Ready to send'}</p>
+   <p role="status">{result?request.advisorAnswer&&!request.reviewDecision?'Advisor replied — awaiting final confirmation':`Result received — ${request.reviewDecision}`:sent?`Waiting for advisor — ${request.advisorResponseMethod==='whatsapp_reply'?'WhatsApp reply':request.advisorResponseMethod==='review_link'?'link response':'choose response method'}`:'Created / Ready to send'}</p>
    {sent&&<p>Sent {request.advisorSentAt?new Date(request.advisorSentAt).toLocaleString():'(date unavailable)'} · {request.advisorSentBy||'Staff'}</p>}
-   <label className="block">Expected response method<select aria-label="Expected response method" className="mt-1 w-full rounded border p-2" value={method} disabled={busy||result} onChange={e=>setMethod(e.target.value as typeof method)}><option value="">Choose response method</option><option value="review_link">Review link — advisor submits online</option><option value="whatsapp_reply">WhatsApp reply — staff records result</option></select></label>
+   {!hideMethodControls&&<label className="block">Expected response method<select aria-label="Expected response method" className="mt-1 w-full rounded border p-2" value={method} disabled={busy||result} onChange={e=>setMethod(e.target.value as typeof method)}><option value="">Choose response method</option><option value="review_link">Review link — advisor submits online</option><option value="whatsapp_reply">WhatsApp reply — staff records result</option></select></label>}
    <p className="text-sm">Either method can be sent through WhatsApp. Sending is manual; copying, opening and downloading do not mark delivery or record a clinical result.</p>
    <div className="flex flex-wrap gap-2">
-     <AppleButton variant="secondary" disabled={busy||result||!method||!dirtyMethod||!advisor} onClick={()=>void save('set_method')}>Save response method</AppleButton>
+     {!hideMethodControls&&<AppleButton variant="secondary" disabled={busy||result||!method||!dirtyMethod||!advisor} onClick={()=>void save('set_method')}>Save response method</AppleButton>}
      <AppleButton variant="secondary" disabled={busy||loadingLinks||role!=='admin'||result||!advisor} onClick={()=>void generate()}>{url?'Generate another review link':'Generate review link'}</AppleButton>
      {url&&<MedicalReviewShareMessage request={request} contextClient={contextClient} url={url} rawCopyLabel="Copy review link"/>}
      {role!=='admin'&&<p>Ask an administrator to generate a scoped review link.</p>}
