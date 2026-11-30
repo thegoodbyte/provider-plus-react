@@ -136,8 +136,8 @@ for (const width of [1440, 390])
         } else {
           await expect(page).toHaveURL(/bookings\/new\?/);
           await expect(
-            page.getByPlaceholder("Search and select a client..."),
-          ).toHaveValue(/Synthetic Client/);
+            page.locator('.booking-selection').filter({has:page.getByRole('button',{name:'Change client',exact:true})}),
+          ).toContainText('Synthetic Client');
           expect((await snapshot()).bookings).toHaveLength(0);
           await chooseBookingRoom(page);
           await dismissFeedback(page);

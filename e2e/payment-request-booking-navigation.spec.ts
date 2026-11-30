@@ -29,8 +29,9 @@ for (const width of [1440,390]) test(`request to client bookings to prefilled fo
  await expect(page.getByRole('heading',{name:'Client Bookings',exact:true})).toBeVisible();
  await page.getByRole('button',{name:/^Add booking$/i,exact:true}).click();
  await expect(page).toHaveURL(/bookings\/new\?clientId=client-907$/);
- await expect(page.getByPlaceholder('Search and select a client...')).toHaveValue(/Ewa Franus/);
- await page.reload();await expect(page.getByPlaceholder('Search and select a client...')).toHaveValue(/Ewa Franus/);
- expect(writes).toEqual([]);await page.getByPlaceholder('Search and select a client...').scrollIntoViewIfNeeded();
+ const clientCard=page.locator('.booking-selection').filter({has:page.getByRole('button',{name:'Change client',exact:true})});
+ await expect(clientCard).toContainText('Ewa Franus');await expect(clientCard).toContainText('Client #1907');
+ await page.reload();await expect(clientCard).toContainText('Ewa Franus');await expect(clientCard).toContainText('Client #1907');
+ expect(writes).toEqual([]);await clientCard.scrollIntoViewIfNeeded();
  await page.screenshot({path:`../ppvc-907-followup-validation/prefill-${width}.png`,fullPage:true});
 });
