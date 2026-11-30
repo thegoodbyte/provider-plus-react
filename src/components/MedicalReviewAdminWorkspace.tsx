@@ -14,6 +14,7 @@ import { useAuth } from "../context/AuthContext";
 import AppleButton from "./AppleButton";
 import { Card } from "./ui";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
+import MedicalReviewWorkspaceActions from "./MedicalReviewWorkspaceActions";
 import MedicalReviewAdminDetail from "./MedicalReviewAdminDetail";
 import {
   assigneeName,
@@ -139,7 +140,7 @@ export default function MedicalReviewAdminWorkspace() {
     if (!selectedId && queueRef.current) queueRef.current.scrollTop = scroll;
   }, [selectedId, scroll]);
   const saved = (r: MedicalReviewRequest) => {
-    setSelected((old) => ({ ...old, ...r }));
+    setSelected((old) => (old?._id === r._id ? { ...old, ...r } : old));
     setRows((old) =>
       old.map((row) => (row._id === r._id ? { ...row, ...r } : row)),
     );
@@ -337,6 +338,7 @@ export default function MedicalReviewAdminWorkspace() {
                         "Assigned to",
                         "Sent",
                         "Decided",
+                        "Actions",
                       ].map((t) => (
                         <th key={t} scope="col">
                           {t}
@@ -406,6 +408,14 @@ export default function MedicalReviewAdminWorkspace() {
                         <td>{assigneeName(r)}</td>
                         <td>{displayTime(sentTime(r))}</td>
                         <td>{displayTime(r.reviewedAt)}</td>
+                        <td>
+                          <MedicalReviewWorkspaceActions
+                            request={r}
+                            advisors={advisors}
+                            onSaved={saved}
+                            onOpen={() => open(r)}
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -413,32 +423,39 @@ export default function MedicalReviewAdminWorkspace() {
               </div>
               <div className="mr-review-cards">
                 {visible.map((r) => (
-                  <AppleButton
-                    key={r._id}
-                    variant="secondary"
-                    className="mr-review-card"
-                    onClick={() => open(r)}
-                    aria-label={`Open MRR ${r.display_id}`}
-                    aria-pressed={r._id === selectedId}
-                  >
-                    <div>
-                      <strong>{clientName(r)}</strong>
-                      <small>#{r.display_id}</small>
-                    </div>
-                    <p>
-                      {documentTitle(r)} · {retreatLabel(r)}
-                    </p>
-                    <div>
-                      <Method request={r} />
-                      <Badge request={r} />
-                    </div>
-                    <p>
-                      {assigneeName(r)} ·{" "}
-                      {sentTime(r)
-                        ? "sent " + displayTime(sentTime(r))
-                        : "Not sent"}
-                    </p>
-                  </AppleButton>
+                  <div key={r._id} className="mr-review-card-wrapper">
+                    <AppleButton
+                      variant="secondary"
+                      className="mr-review-card"
+                      onClick={() => open(r)}
+                      aria-label={`Open MRR ${r.display_id}`}
+                      aria-pressed={r._id === selectedId}
+                    >
+                      <div>
+                        <strong>{clientName(r)}</strong>
+                        <small>#{r.display_id}</small>
+                      </div>
+                      <p>
+                        {documentTitle(r)} · {retreatLabel(r)}
+                      </p>
+                      <div>
+                        <Method request={r} />
+                        <Badge request={r} />
+                      </div>
+                      <p>
+                        {assigneeName(r)} ·{" "}
+                        {sentTime(r)
+                          ? "sent " + displayTime(sentTime(r))
+                          : "Not sent"}
+                      </p>
+                    </AppleButton>
+                    <MedicalReviewWorkspaceActions
+                      request={r}
+                      advisors={advisors}
+                      onSaved={saved}
+                      onOpen={() => open(r)}
+                    />
+                  </div>
                 ))}
               </div>
               {!filtered.length && (
@@ -498,6 +515,7 @@ export default function MedicalReviewAdminWorkspace() {
           {detailError ? (
             <div role="alert">
               {detailError}
+              <Link to={backHref}>Back to reviews</Link>
               <AppleButton
                 variant="secondary"
                 onClick={() => setAttempt((v) => v + 1)}
