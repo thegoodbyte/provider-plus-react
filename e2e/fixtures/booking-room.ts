@@ -32,8 +32,13 @@ export async function bookingRoomOptions(page: Page) {
   });
 }
 export async function chooseBookingRoom(page: Page) {
-  if(await page.locator('.booking-editor-page').count()) await page.getByRole('radio',{name:/^Shared room/}).check();
-  else await page.getByRole("combobox", { name: /^Accommodation/ }).selectOption("shared");
+  const sharedCard = page.getByRole('radio', { name: /^Shared room/ });
+  const accommodation = page.getByRole('combobox', { name: /^Accommodation/ });
+  // A router URL can update before its form mounts. Wait for the actual control
+  // instead of deciding the layout from an immediately sampled container count.
+  await sharedCard.or(accommodation).waitFor({ state: 'visible' });
+  if (await sharedCard.isVisible()) await sharedCard.check();
+  else await accommodation.selectOption('shared');
 }
 export async function dismissFeedback(page: Page) {
   const dismiss = page.getByRole("button", { name: "Dismiss loading message" });
