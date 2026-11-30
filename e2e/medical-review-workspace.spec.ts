@@ -110,6 +110,27 @@ for (const width of [1440, 1366, 390])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+      await page
+        .getByRole("button", {
+          name: "Actions for MRR " + seed.alpha.display_id,
+          exact: true,
+        })
+        .filter({ visible: true })
+        .click();
+      await page
+        .getByRole("menuitem", { name: "Send to medical advisor", exact: true })
+        .click();
+      const popup = page.getByRole("dialog", {
+        name: "Send to medical advisor",
+        exact: true,
+      });
+      await expect(
+        popup.getByRole("button", { name: "Mark sent to advisor" }),
+      ).toBeDisabled();
+      await expect(
+        popup.getByText("Synthetic Client · Client #330"),
+      ).toBeVisible();
+      await popup.getByRole("button", { name: "Close modal" }).click();
       const open = page.getByRole("button", {
         name: "Open MRR " + seed.alpha.display_id,
         exact: true,
