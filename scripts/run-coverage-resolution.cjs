@@ -67,6 +67,7 @@ async function ready(p, file, port) {
   throw Error("Fixture readiness timeout: " + file);
 }
 const factory = {
+  "deposit-consent-viewer": ["deposit-consent-viewer", "DEPOSIT_CONSENT_FIXTURE"],
   "scratchpad-refund": ["scratchpad-refund", "SCRATCHPAD_REFUND_FIXTURE"],
   "scratchpad-edit-delete": ["scratchpad-edit-delete", "SCRATCHPAD_EDIT_DELETE_FIXTURE"],
   "payment-request-sharing": ["payment-request-sharing", "PAYMENT_SHARE_FIXTURE"],
