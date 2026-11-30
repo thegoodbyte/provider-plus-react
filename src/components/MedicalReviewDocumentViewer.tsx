@@ -45,7 +45,7 @@ export default function MedicalReviewDocumentViewer({
                       structured: true,
                     },
                   ]) as any[]),
-              ...(findReviewerTranslation(a as any, "en")?.status
+              ...(findReviewerTranslation(a as any, "en")?.status === "ready"
                 ? [
                     {
                       fileName: "English · AI",

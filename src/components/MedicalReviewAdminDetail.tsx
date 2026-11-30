@@ -152,6 +152,16 @@ export default function MedicalReviewAdminDetail({
         <Link to={backHref} className="mr-back">
           ‹ Reviews
         </Link>
+        <AppleButton
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            setError("");
+            onRefresh();
+          }}
+        >
+          Refresh review
+        </AppleButton>
         <span className="mr-eyebrow">MRR #{request.display_id || "—"}</span>
         <div>
           <h1>
@@ -171,7 +181,7 @@ export default function MedicalReviewAdminDetail({
             <>
               {" "}
               ·{" "}
-              <Link to={`/admin/booking/${request.bookingContext.id}`}>
+              <Link to={`/admin/bookings/${request.bookingContext.id}`}>
                 Booking #{request.bookingContext.number || "—"}
               </Link>
             </>
@@ -285,6 +295,13 @@ export default function MedicalReviewAdminDetail({
                 ] || answer.decision}
               </strong>
               <p>{answer.notes}</p>
+              {answer.fileReviews?.map((file, index) => (
+                <p key={index}>
+                  {file.fileName || file.fileKey || "Document"}:{" "}
+                  {file.decision || "No result"}
+                  {file.notes ? " — " + file.notes : ""}
+                </p>
+              ))}
               <small>
                 {answer.answeredBy} · {displayTime(answer.answeredAt)}
               </small>

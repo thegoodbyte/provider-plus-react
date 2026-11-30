@@ -367,7 +367,7 @@ export default function MedicalReviewAdminWorkspace() {
                                 {" "}
                                 ·{" "}
                                 <Link
-                                  to={`/admin/booking/${r.bookingContext.id}`}
+                                  to={`/admin/bookings/${r.bookingContext.id}`}
                                 >
                                   Booking #{r.bookingContext.number || "—"}
                                 </Link>
