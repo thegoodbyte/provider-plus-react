@@ -1524,7 +1524,7 @@ export const medicalReviewRequestsApi = {
     cacheService.clearPattern('medical-review-requests:');
     return response;
   },
-  getOne: (id: string) => cachedGet<MedicalReviewRequest>(`medical-review-requests:${id}`, () => api.get<MedicalReviewRequest>(`/medical-review-requests/${id}`)),
+  getOne: (id: string, options?: ReadOptions) => readGet<MedicalReviewRequest>(`medical-review-requests:${id}`, `/medical-review-requests/${id}`, options),
   getClientMessages: (id: string) => api.get<{ messages: SentEmail[]; skippedNotifications: Array<{ decision?: string; reason?: 'master_switch_disabled' | 'decision_type_disabled' | 'no_client_email'; processedAt?: string }> }>(`/medical-review-requests/${id}/client-messages`),
   getContext: (id: string) => cachedGet<any>(`medical-review-requests:${id}:context`, () => api.get<any>(`/medical-review-requests/${id}/context`)),
   generateMedicalSummary: (id: string) => api.post<{ summary: string; generatedBy: 'rules' | 'openai'; model?: string; unavailableReason?: string; generatedAt: string }>(`/medical-review-requests/${id}/medical-summary/generate`),

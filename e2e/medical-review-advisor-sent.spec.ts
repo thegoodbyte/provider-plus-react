@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures/medical-review-workspace';
 
 for (const width of [1440, 390]) {
-  test(`marking one medical review sent survives reload at ${width}px`, async ({
+  test(`legacy delivery API remains compatible and grid removes its direct shortcut at ${width}px`, async ({
     page, request, reviewWorkspace: fixture,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
@@ -26,12 +26,12 @@ for (const width of [1440, 390]) {
       has: page.getByRole('button', { name: '#9050', exact: true }),
     });
     await expect(row.getByText('Not sent', { exact: true })).toBeVisible();
-    const markSentResponse = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/medical-review-requests/mark-advisor-sent' &&
-      response.request().method() === 'POST',
-    );
-    await row.getByRole('button', { name: 'Mark sent', exact: true }).click();
-    const marked = await markSentResponse;
+    // PPVC-1097 replaces the direct grid writer with the link-gated handoff popup.
+    // Its real API/Mongo workflow lives in medical-advisor-handoff.spec.ts.
+    await expect(row.getByRole('button', { name: 'Mark sent', exact: true })).toHaveCount(0);
+    const marked = await request.post(endpoint, {
+      headers: { Authorization: 'Bearer ' + fixture.tokens.admin }, data: { requestIds },
+    });
     expect(marked.status()).toBe(201);
     expect(await marked.json()).toEqual({ updated: 1 });
 
@@ -43,6 +43,7 @@ for (const width of [1440, 390]) {
       status: 'pending',
     });
 
+    await page.reload();
     await expect(row.getByText('Sent', { exact: true })).toBeVisible();
 
     const retry = await request.post(endpoint, {

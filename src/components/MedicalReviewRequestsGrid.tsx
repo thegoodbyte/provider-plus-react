@@ -1,3 +1,4 @@
+import MedicalAdvisorHandoffDialog from './MedicalAdvisorHandoffDialog';
 import AppleButton from './AppleButton';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
@@ -152,6 +153,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
   const canManageRequests = user?.role === 'admin' || user?.role === 'medical_staff';
   const canDeleteRequests = user?.role === 'admin';
   const { toast, showSuccess, showError, dismiss: dismissToast } = useToast();
+  const [handoffRequestId, setHandoffRequestId] = useState('');
   const [whatsappRequest, setWhatsappRequest] = useState<EnrichedReviewRequest | null>(null);
   const [requests, setRequests] = useState<EnrichedReviewRequest[]>([]);
   const [groups, setGroups] = useState<MedicalReviewGroup[]>([]);
@@ -708,16 +710,6 @@ const MedicalReviewRequestsGrid: React.FC = () => {
     }
   };
 
-  const markAdvisorSent = async (requestId: string) => {
-    if (!requestId) return;
-    try {
-      await medicalReviewRequestsApi.markAdvisorSent([requestId]);
-      await loadData();
-    } catch (requestError: any) {
-      showError(apiErrorMessage(requestError, 'Unable to mark this MRR as sent.'));
-    }
-  };
-
   const runConfirmAction = async () => {
     if (!confirmAction) return;
     try {
@@ -961,10 +953,9 @@ const MedicalReviewRequestsGrid: React.FC = () => {
       received={<><QueueDate value={request.artifactReceivedAt} compact /><div className="mrr-row-secondary">{request.artifactReceivedVia || 'Unknown'}</div></>}
       advisor={<><div className="mrr-advisor-line"><span>{advisor.name}</span><span className={`mrr-delivery ${request.advisorDeliveryStatus === 'sent' ? 'is-sent' : ''}`}><i aria-hidden="true" />{request.advisorDeliveryStatus === 'sent' ? 'Sent' : 'Not sent'}</span></div>{advisor.email && <div className="mrr-row-secondary">{advisor.email}</div>}</>}
       actions={<>
-        <AppleButton size="sm" variant="secondary" aria-label="Send to medical advisor" title="Send to medical advisor" onClick={() => navigate(`${basePath}/${request._id}#advisor-handoff`)}><SendIcon size={18}/></AppleButton>
+        {canManageRequests && <AppleButton size="sm" variant="secondary" aria-label="Send to medical advisor" title="Generate advisor link / choose response method" onClick={() => setHandoffRequestId(request._id || '')}><LinkIcon size={18}/></AppleButton>}
         <button type="button" aria-label="Open review" onClick={() => navigate(`${basePath}/${request._id}`)} className="mrr-review-button">Review</button>
         {followUpAction(request)}{downloadAction(request)}{whatsappAction(request)}{notifyAction(request)}
-        {canManageRequests && isPendingReview(request) && request.advisorDeliveryStatus !== 'sent' && <button type="button" onClick={() => void markAdvisorSent(request._id || '')} className="mrr-icon-button text-emerald-700" aria-label="Mark sent" title="Mark sent to advisor"><SendIcon size={18} aria-hidden="true" /></button>}
         <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: moreItems }}><button type="button" className="mrr-icon-button" aria-haspopup="menu" aria-label={`More actions for MRR #${request.display_id}`} title={`More actions · Source: ${request.source || 'Provider Plus CRM'}`}><MoreHorizontal size={18} /></button></Dropdown>
       </>}
     />;
@@ -1543,6 +1534,8 @@ const MedicalReviewRequestsGrid: React.FC = () => {
           {filteredRequests.map(request => <div key={request._id}>{renderReviewRow(request)}</div>)}
         </MedicalReviewQueueTable>
       )}
+
+      {handoffRequestId && <MedicalAdvisorHandoffDialog key={handoffRequestId} requestId={handoffRequestId} role={user?.role || ''} advisors={advisors} onClose={() => setHandoffRequestId('')} onSaved={updated => setRequests(current => current.map(request => request._id === updated._id ? {...request, ...updated} : request))} />}
 
       {whatsappRequest && (
         <MedicalReviewWhatsAppForm

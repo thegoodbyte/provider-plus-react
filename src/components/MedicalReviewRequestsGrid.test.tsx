@@ -7,7 +7,7 @@ import { usersApi } from '../services/usersApi';
 let mockQueueRole = 'admin';
 jest.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: mockQueueRole } }) }));
 jest.mock('../services/api', () => ({
-  medicalReviewRequestsApi: { getAll: jest.fn(), getGroups: jest.fn(), downloadForWhatsapp: jest.fn(), update: jest.fn() },
+  medicalReviewRequestsApi: { getAll: jest.fn(), getOne: jest.fn(), getAccessLinks: jest.fn(), getGroups: jest.fn(), downloadForWhatsapp: jest.fn(), update: jest.fn() },
   medicalTrackingApi: { getAll: jest.fn() }, clientsApi: { getAll: jest.fn() }, retreatsApi: { getAll: jest.fn() },
 }));
 jest.mock('../services/usersApi', () => ({ usersApi: { getAll: jest.fn() } }));
@@ -226,4 +226,17 @@ it('keeps management actions out of the compact advisor queue and its secondary 
  await screen.findByRole('menu');
  expect(screen.queryByRole('menuitem',{name:'Edit'})).not.toBeInTheDocument();
  expect(screen.queryByRole('menuitem',{name:'Delete'})).not.toBeInTheDocument();
+});
+
+
+it('opens advisor handoff inline from the grid instead of exposing the old direct mark-sent shortcut',async()=>{
+ (medicalReviewRequestsApi.getOne as jest.Mock).mockResolvedValue({data:{_id:'waiting',display_id:7901,status:'pending',clientId:{display_id:1333,firstName:'Ewa',lastName:'Franus'},assignedToUserId:{_id:'advisor',firstName:'Test',lastName:'Advisor'}}});
+ (medicalReviewRequestsApi.getAccessLinks as jest.Mock).mockResolvedValue({data:[]});
+ render(<MemoryRouter><MedicalReviewRequestsGrid /></MemoryRouter>);
+ await screen.findByText('#7901');expect(screen.queryByRole('button',{name:'Mark sent',exact:true})).not.toBeInTheDocument();
+ fireEvent.click(screen.getAllByRole('button',{name:'Send to medical advisor',exact:true})[0]);
+ const dialog=await screen.findByRole('dialog',{name:'Send to medical advisor'});
+ await within(dialog).findByText('Ewa Franus · Client #1333');await waitFor(()=>expect(within(dialog).getByRole('button',{name:'Generate review link'})).toBeEnabled());
+ expect(within(dialog).getByRole('button',{name:'Mark sent to advisor'})).toBeDisabled();
+ fireEvent.click(within(dialog).getByRole('button',{name:'Close modal'}));expect(screen.queryByRole('dialog',{name:'Send to medical advisor'})).not.toBeInTheDocument();
 });
