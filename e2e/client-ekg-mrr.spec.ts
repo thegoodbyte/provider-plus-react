@@ -129,7 +129,7 @@ for (const [index, width] of [1440, 390].entries())
     );
     expect(created).toHaveLength(1);
     expect(created[0].clientId).toBe(row.clientId);
-    expect(created[0].status).toBe("pending");
+    expect(created[0].status).toBe("not_sent");
     expect(
       snapshot.requests.find((r: any) => r._id === row.liverReviewId)
         .reviewDecision,
