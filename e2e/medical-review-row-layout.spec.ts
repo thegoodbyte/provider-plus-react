@@ -17,7 +17,7 @@ for (const width of [1440,1024,390,320]) {
    if (pathname === '/environment/status') return json({ environment: 'development', production: false, enabledJobs: [] });
    return json([]);
   });
-  await page.goto('/admin/medical-review-requests');
+  await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
   for (const name of ['Grouped','All','WhatsApp handled','Refresh','Add New Request']) {
    const control = page.getByRole('button', { name, exact: true });await expect(control).toBeVisible();
    const bounds = await control.boundingBox();expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);

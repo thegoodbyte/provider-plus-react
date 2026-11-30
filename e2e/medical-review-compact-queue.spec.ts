@@ -16,7 +16,7 @@ for(const width of [1800,1024,390,320]) test(`compact medical queue retains iden
   if(p==='/environment/status')return route.fulfill({json:{environment:'local',production:false,enabledJobs:[]}});
   return route.fulfill({json:p.includes('config-summary')?{}:[]});
  });
- await page.goto('/admin/medical-review-requests');
+ await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
  await expect(page.getByRole('heading',{name:'Medical review queue',exact:true})).toBeVisible();
  await expect(page.getByText('2 awaiting review · 1 handled via WhatsApp · 4 total',{exact:true})).toBeVisible();
  const table=page.getByRole('table',{name:'Medical review queue',exact:true});await expect(table.getByRole('columnheader')).toHaveCount(6);

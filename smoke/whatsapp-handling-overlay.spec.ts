@@ -21,7 +21,7 @@ for(const width of [1440,390])test(`WhatsApp overlay opens before mutation, save
   if(path==='/submission-notifications/unread-count')data={count:0};
   return route.fulfill({json:data});
  });
- await page.goto('/admin/medical-review-requests');await page.getByRole('button',{name:'All',exact:true}).click();
+ await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");await page.getByRole('button',{name:'All',exact:true}).click();
  const open=()=>page.getByRole('button',{name:'Handle via WhatsApp',exact:true}).click();
  await open();let dialog=page.getByRole('dialog',{name:'WhatsApp · MRR #1400'});
  await expect(dialog).toBeVisible();await expect(dialog).toContainText('#1264 WhatsApp Fixture');

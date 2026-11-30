@@ -1,4 +1,5 @@
 import MedicalAdvisorHandoffDialog from './MedicalAdvisorHandoffDialog';
+import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
 import AppleButton from './AppleButton';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
@@ -145,7 +146,7 @@ const normalizeReviewStatus = (value?: string) => String(value || '').trim().toL
 const isPendingReview = (request: MedicalReviewRequest) => isPendingMedicalReviewStatus(request.status);
 
 const MedicalReviewRequestsGrid: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useMedicalReviewToolsNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const isMedicalRoute = location.pathname.startsWith('/medical');

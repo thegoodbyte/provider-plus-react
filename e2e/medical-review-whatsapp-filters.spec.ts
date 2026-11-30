@@ -24,7 +24,7 @@ for (const width of [1440, 390]) {
       if (url.pathname === '/users') return json([{ _id: 'advisor', role: 'medical_advisor', firstName: 'Test', lastName: 'Advisor' }]);
       return json([]);
     });
-    await page.goto('/admin/medical-review-requests');
+    await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
     await page.getByRole('button', { name: 'WhatsApp handled', exact: true }).click();
     for (const label of ['Awaiting answer', '1 awaiting answer']) {
       const badge = page.getByText(label, { exact: true });

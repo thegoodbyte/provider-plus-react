@@ -11,7 +11,7 @@ for(const width of [390,1440])test(`MRR won't-do reason and Other validation sav
   else if(path.endsWith('/client-messages'))data={messages:[],skippedNotifications:[]};
   else if(path==='/environment/status')data={production:false};
   return route.fulfill({json:data});});
- await page.goto('/admin/medical-review-requests/'+id);
+ await page.goto(('/admin/medical-review-requests/'+id) + (('/admin/medical-review-requests/'+id).includes("?") ? "&" : "?") + "view=tools");
  const panel=page.locator(width===390?'.mrr-mobile-review-section':'.mrr-canvas-actions');await expect(panel).toBeVisible();
  await panel.getByRole('button',{name:"Won't do",exact:true}).click();const save=panel.getByRole('button',{name:'Save review',exact:true});await expect(save).toBeDisabled();
  const reason=panel.getByLabel('Why won’t we do this?');await reason.selectOption('other');await save.click();expect(writes).toHaveLength(0);await expect(page.getByText('Explain the Other reason before saving.',{exact:true}).first()).toBeVisible();

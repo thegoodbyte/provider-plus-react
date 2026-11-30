@@ -19,7 +19,7 @@ for (const width of [1440, 390])
     expect(await invalid.text()).toContain(
       "property advisorDeliveryStatus should not exist",
     );
-    await page.goto("/admin/medical-review-requests");
+    await page.goto(("/admin/medical-review-requests") + (("/admin/medical-review-requests").includes("?") ? "&" : "?") + "view=tools");
     await page
       .getByRole("textbox", { name: "Search review requests", exact: true })
       .fill("9050");
@@ -80,7 +80,7 @@ for (const width of [1440, 390])
     reviewWorkspace: f,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto("/admin/medical-review-requests/" + id);
+    await page.goto(("/admin/medical-review-requests/" + id) + (("/admin/medical-review-requests/" + id).includes("?") ? "&" : "?") + "view=tools");
     await page.getByLabel("Handle this review via WhatsApp").check();
     await page
       .getByRole("combobox", { name: "Medical advisor", exact: true })

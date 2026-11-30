@@ -21,7 +21,7 @@ for (const width of [1440, 390]) for (const clipboardFails of [false, true]) tes
   });
   const response = await request.get(f.url + '/medical-review-requests/' + f.requestId + '/context', { headers: { Authorization: 'Bearer ' + f.tokens.admin } });
   expect(response.ok()).toBeTruthy(); const names = (await response.json()).whatsappDownloadNames;
-  await page.goto('/admin/medical-review-requests/' + f.requestId);
+  await page.goto(('/admin/medical-review-requests/' + f.requestId) + (('/admin/medical-review-requests/' + f.requestId).includes("?") ? "&" : "?") + "view=tools");
   const panel = page.getByRole('region', { name: 'WhatsApp download filenames' });
   await expect(panel).toBeVisible();
   for (const name of [names.archiveName, ...names.fileNames]) await expect(panel.getByText(name, { exact: true })).toBeVisible();

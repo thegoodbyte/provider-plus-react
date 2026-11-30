@@ -21,7 +21,7 @@ for (const width of [1440, 390]) {
     });
     expect(invalid.status()).toBe(400);
 
-    await page.goto('/admin/medical-review-requests');
+    await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
     const row = page.locator('.mrr-list-row').filter({
       has: page.getByRole('button', { name: '#9050', exact: true }),
     });

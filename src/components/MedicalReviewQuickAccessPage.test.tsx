@@ -124,7 +124,7 @@ describe('MedicalReviewQuickAccessPage', () => {
       reviewDecision: 'caution', medicalStaffNotes: 'Mild elevation, monitor',
     }));
     expect(await screen.findByText('Thank you')).toBeInTheDocument();
-    expect(screen.getByText('Your review has been recorded.')).toBeInTheDocument();
+    expect(screen.getByText('Your answer has been recorded for administrator confirmation.')).toBeInTheDocument();
   });
 
   it('reveals the WONT_DO reason field only when Will not do is selected, requiring a note only for "other"', async () => {

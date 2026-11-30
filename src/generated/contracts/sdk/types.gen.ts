@@ -10242,6 +10242,21 @@ export type MedicalReviewRequestsControllerGetRequestTypesResponses = {
     200: unknown;
 };
 
+export type MedicalReviewRequestsControllerFindWorkspaceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/medical-review-requests/workspace-index';
+};
+
+export type MedicalReviewRequestsControllerFindWorkspaceResponses = {
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type MedicalReviewRequestsControllerFindWorkspaceResponse = MedicalReviewRequestsControllerFindWorkspaceResponses[keyof MedicalReviewRequestsControllerFindWorkspaceResponses];
+
 export type MedicalReviewRequestsControllerRemoveData = {
     body?: never;
     path: {

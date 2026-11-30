@@ -11,7 +11,7 @@ for(const width of [1440,390])test('WhatsApp handoff removes pending badge and s
   if(path==='/users')return json([{_id:'advisor',role:'medical_advisor',firstName:'Test',lastName:'Advisor'}]);
   if(path==='/environment/status')return json({environment:'local',production:false,enabledJobs:[]});return json([]);
  });
- await page.goto('/admin/medical-review-requests');
+ await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
  await page.getByRole('button',{name:'Grouped',exact:true}).click();
  await expect(page.getByTitle('1 pending medical review request',{exact:true})).toBeVisible();
  await page.getByText('Synthetic WhatsApp Packet',{exact:true}).click();

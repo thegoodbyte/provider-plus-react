@@ -25,7 +25,7 @@ for (const width of [1440, 390]) {
       }
       return route.fulfill({ json: [] });
     });
-    await page.goto('/admin/medical-review-requests');
+    await page.goto(('/admin/medical-review-requests') + (('/admin/medical-review-requests').includes("?") ? "&" : "?") + "view=tools");
     await page.getByRole('button', { name: 'WhatsApp handled', exact: true }).click();
     const action = page.getByRole('button', { name: 'Download MRR #7921 for WhatsApp', exact: true });
     await action.click();

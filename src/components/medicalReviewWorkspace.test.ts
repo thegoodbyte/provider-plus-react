@@ -1,19 +1,74 @@
-import {detailedStatus,methodOf,outcomeOf,matchesWorkspaceSearch,workspaceCounts} from './medicalReviewWorkspace';
-const row=(values:any={})=>({_id:'r',status:'not_sent',reviewChannel:'internal',clientId:{_id:'c',display_id:1349,firstName:'Jan',lastName:'Taborski'},display_id:1566,...values} as any);
-it('does not invent a route from internal default, assignment or a generated token',()=>{
- expect(methodOf(row())).toBe('not_routed');expect(methodOf(row({assignedTo:'Advisor',accessTokenHash:'hash'}))).toBe('not_routed');
- expect(methodOf(row({advisorResponseMethod:'review_link',reviewChannel:'whatsapp'}))).toBe('review_link');
- expect(methodOf(row({reviewMethod:'direct',reviewChannel:'whatsapp'}))).toBe('direct');
+import {
+  detailedStatus,
+  methodOf,
+  outcomeOf,
+  matchesWorkspaceSearch,
+  workspaceCounts,
+} from "./medicalReviewWorkspace";
+const row = (values: any = {}) =>
+  ({
+    _id: "r",
+    status: "not_sent",
+    reviewChannel: "internal",
+    clientId: {
+      _id: "c",
+      display_id: 1349,
+      firstName: "Jan",
+      lastName: "Taborski",
+    },
+    display_id: 1566,
+    ...values,
+  }) as any;
+it("does not invent a route from internal default, assignment or a generated token", () => {
+  expect(methodOf(row())).toBe("not_routed");
+  expect(
+    methodOf(row({ assignedTo: "Advisor", accessTokenHash: "hash" })),
+  ).toBe("not_routed");
+  expect(
+    methodOf(
+      row({ advisorResponseMethod: "review_link", reviewChannel: "whatsapp" }),
+    ),
+  ).toBe("review_link");
+  expect(
+    methodOf(row({ reviewMethod: "direct", reviewChannel: "whatsapp" })),
+  ).toBe("direct");
 });
-it('pending advisor answer is distinct from final clearance, caution and more-info outcomes',()=>{
- const pending=row({status:'pending',advisorAnswer:{decision:'OK'}});expect(outcomeOf(pending)).toBe('pending');expect(detailedStatus(pending)).toBe('Advisor replied · confirm');
- expect(outcomeOf(row({status:'caution'}))).toBe('approved');expect(outcomeOf(row({status:'needs_resubmission'}))).toBe('info');expect(outcomeOf(row({status:'wont_do'}))).toBe('declined');expect(outcomeOf(row({status:'cancelled'}))).toBe('other');
+it("pending advisor answer is distinct from final clearance, caution and more-info outcomes", () => {
+  const pending = row({ status: "pending", advisorAnswer: { decision: "OK" } });
+  expect(outcomeOf(pending)).toBe("pending");
+  expect(detailedStatus(pending)).toBe("Advisor replied · confirm");
+  expect(outcomeOf(row({ status: "caution" }))).toBe("approved");
+  expect(outcomeOf(row({ status: "needs_resubmission" }))).toBe("info");
+  expect(outcomeOf(row({ status: "wont_do" }))).toBe("declined");
+  expect(outcomeOf(row({ status: "cancelled" }))).toBe("other");
 });
-it('method counts partition all sibling records before pagination and combined filtering can distinguish WhatsApp from links',()=>{
- const rows=Array.from({length:60},(_,i)=>row({reviewMethod:i%2?'whatsapp':'review_link',status:i<40?'sent':'approved'}));const c=workspaceCounts(rows);
- expect(c.methods).toMatchObject({all:60,whatsapp:30,review_link:30,not_routed:0});expect(c.outcomes).toMatchObject({pending:40,approved:20});
- expect(rows.filter(r=>methodOf(r)==='review_link'&&outcomeOf(r)==='approved')).toHaveLength(10);
+it("method counts partition all sibling records before pagination and combined filtering can distinguish WhatsApp from links", () => {
+  const rows = Array.from({ length: 60 }, (_, i) =>
+    row({
+      reviewMethod: i % 2 ? "whatsapp" : "review_link",
+      status: i < 40 ? "sent" : "approved",
+    }),
+  );
+  const c = workspaceCounts(rows);
+  expect(c.methods).toMatchObject({
+    all: 60,
+    whatsapp: 30,
+    review_link: 30,
+    not_routed: 0,
+  });
+  expect(c.outcomes).toMatchObject({ pending: 40, approved: 20 });
+  expect(
+    rows.filter(
+      (r) => methodOf(r) === "review_link" && outcomeOf(r) === "approved",
+    ),
+  ).toHaveLength(10);
 });
-it('search matches actual client ID and authoritative booking number without treating private clinical notes as search labels',()=>{
- const r=row({bookingContext:{id:'b',number:1354},medicalStaffNotes:'private note'});for(const q of ['Jan Taborski','#1349','1566','1354'])expect(matchesWorkspaceSearch(r,q)).toBe(true);expect(matchesWorkspaceSearch(r,'private note')).toBe(false);
+it("search matches actual client ID and authoritative booking number without treating private clinical notes as search labels", () => {
+  const r = row({
+    bookingContext: { id: "b", number: 1354 },
+    medicalStaffNotes: "private note",
+  });
+  for (const q of ["Jan Taborski", "#1349", "1566", "1354"])
+    expect(matchesWorkspaceSearch(r, q)).toBe(true);
+  expect(matchesWorkspaceSearch(r, "private note")).toBe(false);
 });

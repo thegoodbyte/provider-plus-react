@@ -14,7 +14,7 @@ for (const width of [1440, 390]) for (const scenario of ['unpopulated', 'populat
     if (path === '/environment/status') return route.fulfill({ json: { environment: 'local', production: false, enabledJobs: [] } });
     return route.fulfill({ json: [] });
   });
-  await page.goto('/admin/medical-review-requests/' + requestHash);
+  await page.goto(('/admin/medical-review-requests/' + requestHash) + (('/admin/medical-review-requests/' + requestHash).includes("?") ? "&" : "?") + "view=tools");
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toContainText(scenario === 'missing' ? 'MRR number not assigned' : 'MRR #1413');
   const identity = page.getByRole('region', { name: 'Review identity' });

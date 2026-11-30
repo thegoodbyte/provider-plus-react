@@ -1,5 +1,6 @@
 import MedicalReviewShareMessage from './MedicalReviewShareMessage';
 import MedicalAdvisorHandoff from './MedicalAdvisorHandoff';
+import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
 import AppleButton from './AppleButton';
 import MrrWhatsappDownloadButton from './MrrWhatsappDownloadButton';
 import MedicalReviewBookingLink from './MedicalReviewBookingLink';
@@ -541,7 +542,7 @@ const ArtifactDocumentPreview: React.FC<{
 };
 
 const MedicalReviewRequestsPage: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useMedicalReviewToolsNavigate();
   const location = useLocation();
   const { id } = useParams();
   const { user } = useAuth();

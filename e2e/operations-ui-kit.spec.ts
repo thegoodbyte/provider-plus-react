@@ -54,7 +54,7 @@ for (const width of [1440, 390]) {
       await expect(page.getByText('Total Items', { exact: true })).toBeVisible();
       await expect(page.getByRole('table').getByText('OK', { exact: true })).toBeVisible();
       await page.screenshot({ path: info.outputPath('medical-cards.png') });
-      await page.goto('/admin/medical-review-requests/m1/edit');
+      await page.goto(('/admin/medical-review-requests/m1/edit') + (('/admin/medical-review-requests/m1/edit').includes("?") ? "&" : "?") + "view=tools");
       const trigger = page.getByRole('button', { name: 'Add More Files', exact: true });
       await expect(trigger).toBeEnabled(); await trigger.click();
       const dialog = await trappedDialog(page, 'Link Client Files', 'Done');

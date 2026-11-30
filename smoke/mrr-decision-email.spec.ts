@@ -28,7 +28,7 @@ for (const [reason, explanation] of [
       if (path === '/environment/status') data = { production: true };
       return route.fulfill({ json: data });
     });
-    await page.goto(`/admin/medical-review-requests/${id}`);
+    await page.goto((`/admin/medical-review-requests/${id}`) + ((`/admin/medical-review-requests/${id}`).includes("?") ? "&" : "?") + "view=tools");
     const history = page.getByRole('region', { name: 'Client message history' });
     await expect(history).toContainText(explanation);
     await expect(history).toContainText('Saved review update');

@@ -47,7 +47,7 @@ for (const width of [1440, 390])
           });
         return route.fulfill({ json: [] });
       });
-      await page.goto("/admin/medical-review-requests/" + row.requestId);
+      await page.goto(("/admin/medical-review-requests/" + row.requestId) + (("/admin/medical-review-requests/" + row.requestId).includes("?") ? "&" : "?") + "view=tools");
       const panel = page.getByRole("region", { name: "MRR booking link" });
       await expect(panel).toContainText("Not linked to a booking");
       await panel

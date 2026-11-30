@@ -27,7 +27,7 @@ for(const width of [1440,390])test(`advisor handoff link, manual send and canoni
  let delivery=await(await request.get(f.url+'/fixture/quick-state')).json();expect(delivery.reviews.find((x:any)=>x._id===seed.alpha._id).status).toBe('sent');
  await request.get(f.url+'/medical-review-quick-access/mrr-'+seed.alpha.display_id+'/'+seed.token);delivery=await(await request.get(f.url+'/fixture/quick-state')).json();expect(delivery.reviews.find((x:any)=>x._id===seed.alpha._id).status).toBe('pending');
  const decision=await request.post(f.url+'/medical-review-quick-access/mrr-'+seed.alpha.display_id+'/'+seed.token+'/decision',{data:{reviewDecision:'caution',reviewNotes:'Synthetic caution result'}});expect(decision.status()).toBe(201);
- await page.reload();await expect(section.getByText('Result received — caution')).toBeVisible();await expect(section.getByRole('combobox')).toBeDisabled();
+ await page.reload();await expect(section.getByText('Advisor replied — awaiting final confirmation')).toBeVisible();await expect(section.getByRole('combobox')).toBeDisabled();
  await section.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('advisor-handoff.png'),fullPage:true});state=await(await request.get(f.url+'/fixture/quick-state')).json();expect(state.reviews.find((x:any)=>x._id===seed.beta._id).status).toBe('not_sent');await page.unrouteAll({behavior:'wait'});
 });
 

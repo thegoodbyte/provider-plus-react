@@ -20073,6 +20073,30 @@
         ]
       }
     },
+    "/medical-review-requests/workspace-index": {
+      "get": {
+        "operationId": "MedicalReviewRequestsController_findWorkspace",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewRequests"
+        ]
+      }
+    },
     "/medical-review-requests/{id}": {
       "delete": {
         "operationId": "MedicalReviewRequestsController_remove",

@@ -26,7 +26,7 @@ for (const width of [1440, 390]) for (const mode of ['view', 'edit']) test(`MRR 
   const before = await snapshot();
   const contextResponse = await request.get(f.url + '/medical-review-requests/' + f.requestId + '/context', { headers: { Authorization: 'Bearer ' + f.tokens.admin } });
   expect(contextResponse.ok()).toBeTruthy(); const names = (await contextResponse.json()).whatsappDownloadNames;
-  await page.goto('/admin/medical-review-requests/' + f.requestId + (mode === 'edit' ? '/edit' : ''));
+  await page.goto(('/admin/medical-review-requests/' + f.requestId + (mode === 'edit' ? '/edit' : '')) + (('/admin/medical-review-requests/' + f.requestId + (mode === 'edit' ? '/edit' : '')).includes("?") ? "&" : "?") + "view=tools");
   const button = page.getByRole('button', { name: 'Download MRR #1423 for WhatsApp' });
   await expect(button).toBeVisible(); await button.scrollIntoViewIfNeeded();
   await page.waitForLoadState('networkidle');

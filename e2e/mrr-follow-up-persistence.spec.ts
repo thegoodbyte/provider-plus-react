@@ -70,7 +70,7 @@ test("follow-up persists through the real local API, MongoDB and Home", async ({
       return route.fulfill({ json: [] });
     });
     await page.setViewportSize({ width: 390, height: 1000 });
-    await page.goto(`/admin/medical-review-requests/${mrrId}`);
+    await page.goto((`/admin/medical-review-requests/${mrrId}`) + ((`/admin/medical-review-requests/${mrrId}`).includes("?") ? "&" : "?") + "view=tools");
     const flag = page.getByRole("button", {
       name: `Flag for follow-up: MRR #${displayId}`,
       exact: true,

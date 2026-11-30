@@ -48,12 +48,12 @@ for (const width of [1440, 390])
         });
       return route.fulfill({ json: [] });
     });
-    await page.goto("/admin/medical-review-requests/" + f.requestId);
+    await page.goto(("/admin/medical-review-requests/" + f.requestId) + (("/admin/medical-review-requests/" + f.requestId).includes("?") ? "&" : "?") + "view=tools");
     const identity = page.getByRole("region", { name: "Review identity" });
     await expect(
       identity.getByRole("link", { name: "Client ID: 1333", exact: true }),
     ).toHaveAttribute("href", "/admin/clients/" + f.clientId);
-    await page.goto("/admin/medical-review-requests");
+    await page.goto(("/admin/medical-review-requests") + (("/admin/medical-review-requests").includes("?") ? "&" : "?") + "view=tools");
     await page
       .locator(".mrr-list-row")
       .filter({ has: page.getByRole("button", { name: "#1423", exact: true }) })
@@ -73,7 +73,7 @@ for (const width of [1440, 390])
       .getByRole("button", { name: "Save and return to list", exact: true })
       .click();
     await expect(dialog).toHaveCount(0);
-    await page.goto("/admin/medical-review-requests/" + f.requestId);
+    await page.goto(("/admin/medical-review-requests/" + f.requestId) + (("/admin/medical-review-requests/" + f.requestId).includes("?") ? "&" : "?") + "view=tools");
     await page.reload();
     let saved = await (await request.get(f.url + "/fixture/snapshot")).json();
     const current = saved.requests.find((r: any) => r._id === f.requestId);
@@ -83,7 +83,7 @@ for (const width of [1440, 390])
     expect(saved.requests.find((r: any) => r.display_id === 1424)).toEqual(
       before.requests.find((r: any) => r.display_id === 1424),
     );
-    await page.goto("/admin/medical-review-requests");
+    await page.goto(("/admin/medical-review-requests") + (("/admin/medical-review-requests").includes("?") ? "&" : "?") + "view=tools");
     await page
       .locator(".mrr-list-row")
       .filter({ has: page.getByRole("button", { name: "#1423", exact: true }) })
@@ -101,13 +101,13 @@ for (const width of [1440, 390])
       .getByRole("button", { name: "Save and return to list", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.goto("/admin/medical-review-requests/" + f.requestId);
+    await page.goto(("/admin/medical-review-requests/" + f.requestId) + (("/admin/medical-review-requests/" + f.requestId).includes("?") ? "&" : "?") + "view=tools");
     await page.reload();
     saved = await (await request.get(f.url + "/fixture/snapshot")).json();
     expect(
       saved.requests.find((r: any) => r._id === f.requestId).reviewNotes,
     ).toBe("Reviewed the supplied document; no additional observations.");
-    await page.goto("/admin/medical-review-requests/000000000000000000000008");
+    await page.goto(("/admin/medical-review-requests/000000000000000000000008") + (("/admin/medical-review-requests/000000000000000000000008").includes("?") ? "&" : "?") + "view=tools");
     await expect
       .poll(() =>
         page.evaluate(

@@ -30,7 +30,7 @@ for (const width of [1440, 390]) {
       return route.fulfill({ json: [] });
     });
 
-    await page.goto('/admin/medical-review-requests/' + id);
+    await page.goto(('/admin/medical-review-requests/' + id) + (('/admin/medical-review-requests/' + id).includes("?") ? "&" : "?") + "view=tools");
     await expect(page.getByRole('button', { name: 'Download MRR #1539 for WhatsApp' })).toBeVisible();
     const open = page.getByRole('button', { name: 'Advisor review link', exact: true });
     await expect(open).toBeVisible();

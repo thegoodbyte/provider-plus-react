@@ -32,7 +32,7 @@ for (const width of [1440, 390, 320]) {
     });
     const output = path.resolve(__dirname, '../../follow-up-header-screenshots');
     fs.mkdirSync(output, { recursive: true });
-    await page.goto(`/admin/medical-review-requests/${mrr._id}`);
+    await page.goto((`/admin/medical-review-requests/${mrr._id}`) + ((`/admin/medical-review-requests/${mrr._id}`).includes("?") ? "&" : "?") + "view=tools");
     const identity = page.getByRole('region', { name: 'Review identity' });
     await expect(identity).toBeVisible();
     await expect(identity).toContainText('Client ID: 1201');
@@ -50,7 +50,7 @@ for (const width of [1440, 390, 320]) {
     await page.mouse.click(10, 10);
     await expect(menu).toBeHidden();
     await page.getByRole('button', { name: 'Medical reviews' }).click();
-    await expect(page).toHaveURL(/\/admin\/medical-review-requests$/);
+    await expect(page).toHaveURL(/\/admin\/medical-review-requests\?view=tools$/);
     await page.goBack();
     await page.screenshot({ path: path.join(output, `mrr-${width}.png`) });
     const flag = page.getByRole('button', { name: 'Flag for follow-up: MRR #7931' });
