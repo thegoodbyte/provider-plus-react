@@ -8,6 +8,7 @@ import { usersApi, User } from '../services/usersApi';
 import { useAuth } from '../context/AuthContext';
 import { Client, MedicalArtifact, MedicalItem, MedicalReviewGroup, MedicalReviewRequest, Retreat } from '../types';
 import { groupMatchesRetreat } from './MedicalReviewRequestEditorPage.helpers';
+import { getMedicalReviewStatusLabel, medicalReviewStatuses } from './medicalReviewStatus';
 import './MedicalReviewRequestEditorPage.css';
 import { Modal } from './ui';
 import AppleButton from './AppleButton';
@@ -163,7 +164,10 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
     documentType: '',
     ceremonyNumber: '',
     requestType: 'both',
-    status: 'pending',
+    // PPVC-1095: new MRRs start undelivered, not "pending" -- matches the
+    // backend's own creation default (status is only client-editable once
+    // isEdit, below, but keep the initial draft state honest regardless).
+    status: 'not_sent',
     requestedBy: 'Provider Plus CRM',
     sentForReviewAt: isEdit ? '' : new Date().toISOString(),
     notifyClientOnSubmission: true,
@@ -590,8 +594,8 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
               {isEdit && <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">Status</label>
                 <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as FormState['status'] })} className="w-full rounded-md border border-gray-300 px-3 py-2">
-                  {(['pending', 'in_review', 'approved', 'rejected', 'caution', 'needs_resubmission', 'completed'] as const).map((status) => (
-                    <option key={status} value={status}>{status}</option>
+                  {medicalReviewStatuses.map((status) => (
+                    <option key={status} value={status}>{getMedicalReviewStatusLabel(status)}</option>
                   ))}
                 </select>
               </div>}

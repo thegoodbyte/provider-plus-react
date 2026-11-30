@@ -172,7 +172,7 @@ const getDecisionLabel = (decision: 'OK' | 'caution' | 'more_info_needed' | 'NOT
   if (decision === 'caution') return 'Caution';
   if (decision === 'more_info_needed') return 'More info needed';
   if (decision === 'NOT OK') return 'Declined';
-  if (request?.status === 'pending' || request?.status === 'assigned' || request?.status === 'in_progress' || request?.status === 'in_review') {
+  if (request?.status === 'pending' || request?.status === 'assigned' || request?.status === 'in_progress' || request?.status === 'in_review' || request?.status === 'not_sent' || request?.status === 'sent') {
     return request.status.replace(/_/g, ' ');
   }
   return '';

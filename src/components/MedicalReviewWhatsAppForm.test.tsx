@@ -9,13 +9,15 @@ const request: any = { _id: 'mrr1', display_id: 123, status: 'pending', assigned
 const advisors: any = [{ _id: 'advisor1', firstName: 'Medical', lastName: 'Advisor' }];
 beforeEach(() => jest.clearAllMocks());
 
+// PPVC-1095: a WhatsApp send with no recorded reply is `sent`, not the retired
+// `awaiting_whatsapp` value (which folds into `sent`).
 test('records waiting without marking the review approved and returns saved data', async () => {
   const onSaved = jest.fn();
-  update.mockResolvedValue({ data: { ...request, status: 'awaiting_whatsapp' } });
+  update.mockResolvedValue({ data: { ...request, status: 'sent' } });
   render(<MedicalReviewWhatsAppForm request={request} advisors={advisors} onClose={jest.fn()} onSaved={onSaved} />);
   fireEvent.click(screen.getByText('Save and return to list'));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(update).toHaveBeenCalledWith('mrr1', expect.objectContaining({ whatsappAdvisorUserId: 'advisor1', whatsappStatus: 'awaiting_response', status: 'awaiting_whatsapp' }));
+  expect(update).toHaveBeenCalledWith('mrr1', expect.objectContaining({ whatsappAdvisorUserId: 'advisor1', whatsappStatus: 'awaiting_response', status: 'sent' }));
   expect(update.mock.calls[0][1]).not.toHaveProperty('reviewDecision');
   expect(update.mock.calls[0][1]).not.toHaveProperty('advisorDeliveryStatus');
 });

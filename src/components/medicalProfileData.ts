@@ -21,8 +21,12 @@ const reviewTime = (review: MedicalReviewRequest) => time(review.createdAt || re
 
 export function medicalProfileStatus(review: MedicalReviewRequest, stage: 'ekg' | 'liver'): string {
   // A queued/reopened review is not an approval, even if old decision fields remain.
-  if (review.status === 'awaiting_whatsapp') return 'awaiting_whatsapp';
-  if (['pending', 'assigned', 'in_progress', 'in_review'].includes(review.status)) return review.status;
+  // Legacy/defensive: awaiting_whatsapp is retired from the type (PPVC-1095 folds
+  // it into `sent`) but old/unmigrated documents in the database may still hold
+  // it at runtime -- don't misclassify it as decided. Compare as `string` since
+  // the literal union no longer declares this value.
+  if ((review.status as string) === 'awaiting_whatsapp') return 'awaiting_whatsapp';
+  if (['pending', 'assigned', 'in_progress', 'in_review', 'not_sent', 'sent'].includes(review.status)) return review.status;
   const decision = (stage === 'ekg' ? review.ekgReviewDecision : review.liverReviewDecision)
     || review.reviewDecision || review.decision || (review.whatsappStatus === 'responded' ? review.whatsappDecision : '');
   if (decision === 'caution') return 'caution';
@@ -77,5 +81,8 @@ export function resolveMedicalProfile(input: {
 export const medicalProfileStatusLabel = (status?: string) => ({
   approved: 'Approved', declined: 'Declined', received: 'Received', reviewed: 'Reviewed', caution: 'Caution',
   needs_more_info: 'More information needed', awaiting_whatsapp: 'Awaiting WhatsApp response', pending: 'Pending',
+  // PPVC-1095: the client-facing profile doesn't need the not_sent/sent/pending
+  // engagement nuance -- it's all just "Pending" from their point of view.
+  not_sent: 'Pending', sent: 'Pending',
   assigned: 'Assigned', in_progress: 'In progress', in_review: 'In review', unavailable: 'Status unavailable', file_unavailable: 'File unavailable',
 } as Record<string, string>)[status || 'pending'] || status?.replace(/_/g, ' ') || 'Pending';

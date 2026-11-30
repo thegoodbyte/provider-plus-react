@@ -79,6 +79,7 @@ const REQUEST_TYPE_LABELS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
+  not_sent: 'Awaiting review', sent: 'Awaiting review',
   assigned: 'Awaiting review', pending: 'Awaiting review', in_review: 'Awaiting review', in_progress: 'Awaiting review',
   awaiting_whatsapp: 'Awaiting review', caution: 'Caution flagged', needs_resubmission: 'Needs more info',
   approved: 'Approved', rejected: 'Declined', completed: 'Completed', wont_do: 'Will not do',

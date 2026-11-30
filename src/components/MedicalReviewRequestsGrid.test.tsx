@@ -15,7 +15,9 @@ jest.mock('../services/usersApi', () => ({ usersApi: { getAll: jest.fn() } }));
 beforeEach(() => {
   mockQueueRole = 'admin';
   (medicalReviewRequestsApi.getAll as jest.Mock).mockResolvedValue({ data: [
-    { _id: 'waiting', display_id: 7901, status: 'awaiting_whatsapp', followUpRequired: true, reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', whatsappAdvisorUserId: 'advisor', assignedToUserId: 'other', retreatId: 'retreat', requestType: 'ekg_review' },
+    // PPVC-1095: a WhatsApp send with no recorded reply is `sent` (the retired
+    // `awaiting_whatsapp` folds into this value).
+    { _id: 'waiting', display_id: 7901, status: 'sent', followUpRequired: true, reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', whatsappAdvisorUserId: 'advisor', assignedToUserId: 'other', retreatId: 'retreat', requestType: 'ekg_review' },
     { _id: 'approved', display_id: 7902, status: 'approved', reviewChannel: 'whatsapp', whatsappStatus: 'responded', whatsappDecision: 'OK', retreatId: 'retreat', requestType: 'liver_panel_review' },
     { _id: 'declined', display_id: 7903, status: 'rejected', reviewChannel: 'whatsapp', whatsappStatus: 'responded', whatsappDecision: 'NOT OK', retreatId: 'other-retreat', requestType: 'ekg_review' },
     { _id: 'internal', display_id: 7904, status: 'approved', reviewChannel: 'internal', requestType: 'ekg_review' },
@@ -42,7 +44,7 @@ it('renders blue awaiting-answer counts and results while preserving green answe
   expect(screen.queryByText('#7904')).not.toBeInTheDocument();
 });
 
-it.each([['awaiting_whatsapp', '#7901'], ['approved', '#7902'], ['rejected', '#7903']])('filters WhatsApp rows and group counts by %s', async (status, visibleId) => {
+it.each([['sent', '#7901'], ['approved', '#7902'], ['rejected', '#7903']])('filters WhatsApp rows and group counts by %s', async (status, visibleId) => {
   await openWhatsApp();
   fireEvent.change(screen.getByLabelText('Status'), { target: { value: status } });
   expect(screen.getByText(visibleId)).toBeInTheDocument();
@@ -118,8 +120,11 @@ it('opens the bookmarked follow-up queue with only flagged MRRs', async () => {
 it('excludes WhatsApp-handled requests from packet pendingCount yellow badge', async () => {
   (medicalReviewRequestsApi.getAll as jest.Mock).mockResolvedValue({
     data: [
-      { _id: 'r1', display_id: 8001, status: 'pending', reviewChannel: 'internal', retreatId: 'retreat' },
-      { _id: 'r2', display_id: 8002, status: 'awaiting_whatsapp', reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', retreatId: 'retreat' },
+      // PPVC-1095: "not yet sent to either channel" is now just `not_sent`,
+      // read directly off `status` instead of reconstructed from the raw
+      // delivery fields.
+      { _id: 'r1', display_id: 8001, status: 'not_sent', reviewChannel: 'internal', retreatId: 'retreat' },
+      { _id: 'r2', display_id: 8002, status: 'sent', reviewChannel: 'whatsapp', whatsappStatus: 'awaiting_response', retreatId: 'retreat' },
     ],
   });
   (medicalReviewRequestsApi.getGroups as jest.Mock).mockResolvedValue({
@@ -146,7 +151,7 @@ it('opens the WhatsApp form first and only saves accepted handoff fields on expl
       { _id: 'group-1', title: 'Test Retreat Packet', reviewRequestIds: ['r1'], retreatId: 'retreat', endDate: '2026-12-31' },
     ],
   });
-  (medicalReviewRequestsApi.update as jest.Mock).mockResolvedValue({ data: { _id: 'r1', status: 'awaiting_whatsapp' } });
+  (medicalReviewRequestsApi.update as jest.Mock).mockResolvedValue({ data: { _id: 'r1', status: 'sent' } });
 
   render(<MemoryRouter><MedicalReviewRequestsGrid /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: 'Grouped', exact: true }));
@@ -164,7 +169,7 @@ it('opens the WhatsApp form first and only saves accepted handoff fields on expl
   await waitFor(() => expect(medicalReviewRequestsApi.update).toHaveBeenCalledWith('r1', expect.objectContaining({
     reviewChannel: 'whatsapp',
     whatsappStatus: 'awaiting_response',
-    status: 'awaiting_whatsapp',
+    status: 'sent',
   })));
   expect((medicalReviewRequestsApi.update as jest.Mock).mock.calls.at(-1)[1]).not.toHaveProperty('advisorDeliveryStatus');
 });
@@ -195,7 +200,7 @@ it('renders compact aligned queue columns, actual counts and secondary actions w
  render(<MemoryRouter><MedicalReviewRequestsGrid /></MemoryRouter>);
  const table=await screen.findByRole('table',{name:'Medical review queue',exact:true});
  expect(within(table).getAllByRole('columnheader').map(cell=>cell.textContent)).toEqual(['Case','Client · retreat','Info','Medical advisor','Status','Actions']);
- expect(screen.getByText('1 pending · 1 handled via WhatsApp · 2 total')).toBeInTheDocument();
+ expect(screen.getByText('1 awaiting review · 1 handled via WhatsApp · 2 total')).toBeInTheDocument();
  const row=screen.getByRole('button',{name:'#1520',exact:true}).closest('[role=row]')!;
  expect(within(row as HTMLElement).getAllByRole('cell')).toHaveLength(6);
  expect(within(row as HTMLElement).getByRole('button',{name:'#1349 Synthetic Client'})).toHaveTextContent('Synthetic Client');

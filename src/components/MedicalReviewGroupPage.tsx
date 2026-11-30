@@ -9,7 +9,7 @@ import { medicalReviewRequestsApi } from '../services/api';
 import { MedicalReviewGroup, MedicalReviewRequest } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { buildPacketSections, getClientName, getRequestKey, getRetreatLabel, isPendingReview } from './MedicalReviewGroupPage.helpers';
-import { isPendingMedicalReviewStatus, medicalReviewStatusPresentation, medicalReviewStatuses, normalizeMedicalReviewStatus } from './medicalReviewStatus';
+import { getMedicalReviewStatusLabel, medicalReviewStatusPresentation, medicalReviewStatuses, normalizeMedicalReviewStatus, preDecisionMedicalReviewStatuses } from './medicalReviewStatus';
 
 const Icon: React.FC<{ icon: any; className?: string }> = ({ icon: IconComponent, className }) => <IconComponent className={className} />;
 
@@ -31,17 +31,17 @@ const statusRowClass = Object.fromEntries(
   Object.entries(medicalReviewStatusPresentation).map(([status, presentation]) => [status, presentation.rowClass]),
 );
 
-const statusFilterLabels: Record<string, string> = {
-  pending: 'Pending',
-  in_review: 'In review',
-  caution: 'Caution',
-  needs_resubmission: 'Needs resubmission',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  completed: 'Completed',
-};
+// PPVC-1095: labels now come from the shared medicalReviewStatus module so this
+// filter list can't drift from the admin pages' status filters/badges again.
+const statusFilterLabels: Record<string, string> = Object.fromEntries(
+  medicalReviewStatuses.map((status) => [status, getMedicalReviewStatusLabel(status)]),
+);
 
-const DEFAULT_STATUS_FILTER = new Set<string>(medicalReviewStatuses.filter((status) => isPendingMedicalReviewStatus(status)));
+// PPVC-1095: include the legacy `in_review` value here even though it's not
+// one of the primary filterable checkbox options -- an old/unmigrated record
+// still sitting at in_review must not silently disappear from the default
+// "awaiting review" view.
+const DEFAULT_STATUS_FILTER = new Set<string>(preDecisionMedicalReviewStatuses);
 
 const getMobileTypeTile = (requestType?: string) => {
   const config = getMedicalDocumentType(requestType);
@@ -422,7 +422,7 @@ const MedicalReviewGroupPage: React.FC = () => {
                 </div>
               )}
               <p className="mt-2 max-w-3xl text-sm text-gray-600">
-                {group?.retreatName || 'No retreat'}{group?.ceremonyNumber ? ` • Ceremony #${group.ceremonyNumber}` : ''} • {(group?.requests || []).filter(isPendingReview).length} pending request{(group?.requests || []).filter(isPendingReview).length === 1 ? '' : 's'}
+                {group?.retreatName || 'No retreat'}{group?.ceremonyNumber ? ` • Ceremony #${group.ceremonyNumber}` : ''} • {(group?.requests || []).filter(isPendingReview).length} request{(group?.requests || []).filter(isPendingReview).length === 1 ? '' : 's'} awaiting review
               </p>
               {canManageGroup && packetEditMode && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">

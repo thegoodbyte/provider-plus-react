@@ -37,7 +37,7 @@ import {
   normalizeMedicalReviewDecision,
   splitMedicalReviewRequestsByTimeline,
 } from './MedicalReviewRequestsPage.helpers';
-import { compareMedicalReviewStatuses, isPendingMedicalReviewStatus, medicalReviewStatusPresentation, normalizeMedicalReviewStatus } from './medicalReviewStatus';
+import { compareMedicalReviewStatuses, getMedicalReviewStatusLabel, isAdvisorEngagedMedicalReviewStatus, isPendingMedicalReviewStatus, medicalReviewStatuses, medicalReviewStatusPresentation, normalizeMedicalReviewStatus } from './medicalReviewStatus';
 import { Badge } from './ui';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useToast } from '../hooks/useToast';
@@ -628,7 +628,11 @@ const MedicalReviewRequestsPage: React.FC = () => {
   const reviewDecisionSectionRef = useRef<HTMLDivElement | null>(null);
   const canEditReview = user?.role === 'admin'
     || isEditRoute
-    || (isAdvisorReviewRoute && selected?.status === 'pending' && !isMagicReviewSession);
+    // PPVC-1095: 'pending' now specifically means "advisor has opened the review
+    // link" -- this gate is intentionally the narrow helper, not the broad
+    // not_sent/sent/pending bucket, because it's deciding whether the advisor is
+    // actively engaged with this record right now.
+    || (isAdvisorReviewRoute && isAdvisorEngagedMedicalReviewStatus(selected?.status) && !isMagicReviewSession);
 
   useEffect(() => {
     document.body.classList.toggle('medical-review-capture-mode', captureMode);
@@ -992,7 +996,10 @@ const MedicalReviewRequestsPage: React.FC = () => {
       if (whatsappStatus === 'responded' && (!whatsappRespondedAt || !whatsappDecision)) { setValidationError('Select the response date and the advisor’s result.'); return; }
       try {
         setSavingReview(true);
-        const resultStatus = whatsappStatus !== 'responded' ? 'awaiting_whatsapp' : whatsappDecision === 'OK' ? 'approved' : whatsappDecision === 'NOT OK' ? 'rejected' : whatsappDecision === 'caution' ? 'caution' : whatsappDecision === 'more_info_needed' ? 'needs_resubmission' : whatsappDecision === 'WONT_DO' ? 'wont_do' : 'awaiting_whatsapp';
+        // PPVC-1095: a WhatsApp send with no recorded reply is `sent`, not the
+        // retired `awaiting_whatsapp` value -- WhatsApp has no "opened" signal,
+        // so it stays at `sent` until a decision is recorded.
+        const resultStatus = whatsappStatus !== 'responded' ? 'sent' : whatsappDecision === 'OK' ? 'approved' : whatsappDecision === 'NOT OK' ? 'rejected' : whatsappDecision === 'caution' ? 'caution' : whatsappDecision === 'more_info_needed' ? 'needs_resubmission' : whatsappDecision === 'WONT_DO' ? 'wont_do' : 'sent';
         await medicalReviewRequestsApi.update(selected._id, { reviewChannel: 'whatsapp', whatsappStatus, whatsappAdvisorUserId, whatsappSentAt, whatsappRespondedAt: whatsappStatus === 'responded' ? whatsappRespondedAt : undefined, whatsappDecision: whatsappStatus === 'responded' ? whatsappDecision as any : undefined, status: resultStatus as any, reviewDecision: whatsappStatus === 'responded' ? whatsappDecision as any : undefined, reviewedAt: whatsappStatus === 'responded' ? whatsappRespondedAt : undefined, reviewNotes: whatsappStatus === 'responded' ? composeWhatsappReviewNotes(whatsappNotes, whatsappDecision) : undefined });
         await loadRequests();
       } catch (error: any) {
@@ -1949,7 +1956,10 @@ const MedicalReviewRequestsPage: React.FC = () => {
                       <button role="menuitem" type="button" onClick={() => { setCaptureMode((enabled) => !enabled); setMoreMenuOpen(false); }} className="no-print block w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">{captureMode ? 'Exit full-page mode' : 'Full-page screenshot'}</button>
                       {user?.role === 'admin' && <>
                         <div className="my-1 border-t border-gray-100" />
-                        <button role="menuitem" type="button" disabled={resettingReview || (!selected.reviewDecision && selected.status === 'pending')} onClick={() => { void handleResetReview(); setMoreMenuOpen(false); }} className="block w-full px-3 py-2 text-left text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">{resettingReview ? 'Resetting...' : 'Reset review'}</button>
+                        {/* PPVC-1095: there's nothing to reset once no decision has been
+                            recorded, regardless of which pre-decision stage (not_sent/sent/
+                            pending) the request is sitting in -- use the broad helper. */}
+                        <button role="menuitem" type="button" disabled={resettingReview || (!selected.reviewDecision && isPendingMedicalReviewStatus(selected.status))} onClick={() => { void handleResetReview(); setMoreMenuOpen(false); }} className="block w-full px-3 py-2 text-left text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">{resettingReview ? 'Resetting...' : 'Reset review'}</button>
                       </>}
                     </div>
                   )}
@@ -2033,8 +2043,8 @@ const MedicalReviewRequestsPage: React.FC = () => {
                 onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
                 className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
-                {(['all', 'pending', 'in_review', 'approved', 'rejected', 'caution', 'needs_resubmission', 'completed'] as const).map((status) => (
-                  <option key={status} value={status}>{status}</option>
+                {(['all', ...medicalReviewStatuses] as const).map((status) => (
+                  <option key={status} value={status}>{status === 'all' ? 'all' : getMedicalReviewStatusLabel(status)}</option>
                 ))}
               </select>
             </label>

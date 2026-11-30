@@ -20,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { usersApi, User } from '../services/usersApi';
 import { MedicalReviewTypeFilter, editablePacketRequests, formatMedicalReviewCreatedAt, getClientProfileHref, getReviewRequestFilterText, groupWhatsappHandledByRetreat, matchesReviewRequestFilters, sortMedicalReviewPacketsByExpiry, sortMedicalReviewsPendingFirst } from './MedicalReviewRequestsGrid.helpers';
 import ResponsiveModal from './ResponsiveModal';
-import { compareMedicalReviewStatuses, isPendingMedicalReviewStatus, medicalReviewStatusPresentation } from './medicalReviewStatus';
+import { compareMedicalReviewStatuses, getMedicalReviewStatusLabel, isPendingMedicalReviewStatus, medicalReviewStatuses, medicalReviewStatusPresentation } from './medicalReviewStatus';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useToast } from '../hooks/useToast';
 import Toast from './Toast';
@@ -471,14 +471,11 @@ const MedicalReviewRequestsGrid: React.FC = () => {
         const requestsForGroup = (group.reviewRequestIds || [])
           .map((requestId) => requestById.get(requestId))
           .filter((request): request is EnrichedReviewRequest => Boolean(request));
-        const pendingCount = requestsForGroup.filter((request) =>
-          isPendingReview(request) &&
-          request.status !== 'awaiting_whatsapp' &&
-          request.advisorDeliveryStatus !== 'sent' &&
-          request.reviewChannel !== 'whatsapp' &&
-          (!request.whatsappStatus || request.whatsappStatus === 'not_sent') &&
-          !request.whatsappSentAt
-        ).length;
+        // PPVC-1095: `status` now directly reflects whether anything has been
+        // delivered to an advisor, so "not yet sent to either channel" is just
+        // `not_sent` -- no need to reconstruct it from the raw delivery fields
+        // anymore (that reconstruction is exactly the bug this ticket fixes).
+        const pendingCount = requestsForGroup.filter((request) => normalizeReviewStatus(request.status) === 'not_sent').length;
         return {
           ...group,
           requests: requestsForGroup,
@@ -967,7 +964,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
       <div className="mrr-queue-header mb-6 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold text-gray-900">Medical review queue</h1>
-          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} pending · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
+          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} awaiting review · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
           <div className="mrr-channel-legend"><span><span className="mrr-legend-icon"><WhatsAppMark /></span>Not via WhatsApp</span><span title="Handling channel only; the review decision is shown separately"><span className="mrr-legend-icon mrr-whatsapp-active"><WhatsAppMark /></span>Handled via WhatsApp</span></div>
           <div className="mrr-view-tabs mt-3 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
             <button
@@ -1055,8 +1052,8 @@ const MedicalReviewRequestsGrid: React.FC = () => {
           onChange={(event) => setFilterStatus(event.target.value as typeof filterStatus)}
           className="w-full max-w-xs rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         >
-          {(['all', 'pending', 'in_review', 'awaiting_whatsapp', 'approved', 'rejected', 'caution', 'needs_resubmission', 'completed', 'wont_do'] as const).map((status) => (
-            <option key={status} value={status}>{status === 'awaiting_whatsapp' ? 'Awaiting answer (WhatsApp)' : status === 'wont_do' ? 'Won’t do' : status}</option>
+          {(['all', ...medicalReviewStatuses] as const).map((status) => (
+            <option key={status} value={status}>{status === 'all' ? 'all' : getMedicalReviewStatusLabel(status)}</option>
           ))}
         </select>
         <label className="flex items-center gap-2 text-sm font-medium text-gray-700">

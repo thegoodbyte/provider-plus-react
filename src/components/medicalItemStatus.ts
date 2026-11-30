@@ -2,7 +2,9 @@ import { MedicalArtifact, MedicalReviewRequest } from '../types';
 
 export type MedicalItemState = 'missing' | 'received' | 'pending' | 'ok' | 'caution' | 'declined';
 
-const PENDING_REVIEW_STATUSES = new Set(['assigned', 'in_progress', 'pending', 'in_review', 'awaiting_whatsapp']);
+// PPVC-1095: not_sent/sent are the new pre-decision stages; awaiting_whatsapp
+// is retired (folds into `sent`) but kept here defensively for old data.
+const PENDING_REVIEW_STATUSES = new Set(['not_sent', 'sent', 'assigned', 'in_progress', 'pending', 'in_review', 'awaiting_whatsapp']);
 
 /**
  * Collapses the several overlapping status/decision fields on MedicalArtifact and

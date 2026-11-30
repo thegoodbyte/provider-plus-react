@@ -100,3 +100,32 @@ it('PPVC-1080: retreat search includes location without changing identity matchi
   fireEvent.change(screen.getByRole('combobox', { name: 'Retreat' }), { target: { value: 'Liberec' } });
   expect(await retreatDropdownLabels()).toEqual(['MR2 · Mountain Retreat · 2027-02-10']);
 });
+
+// PPVC-1095: the status filter must offer the new, reconciled option set --
+// not_sent/sent/pending pre-decision stages plus the unchanged final
+// decisions, with wont_do included and in_review/awaiting_whatsapp dropped as
+// live options (they're legacy/defensive only).
+it('PPVC-1095: the status filter offers the reconciled not_sent/sent/pending option set', async () => {
+  await mountList();
+  const options = within(screen.getByLabelText('Status')).getAllByRole('option').map((option) => (option as HTMLOptionElement).value);
+  expect(options).toEqual(['all', 'not_sent', 'sent', 'pending', 'caution', 'needs_resubmission', 'approved', 'rejected', 'wont_do', 'completed']);
+});
+
+// PPVC-1095: "X requests awaiting review" must count the full not_sent/sent/pending
+// pre-decision bucket, not just the narrow "pending" (advisor-opened) status --
+// otherwise a packet full of never-sent requests would report 0 awaiting review.
+it('PPVC-1095: the "awaiting review" summary stat counts not_sent and sent, not only the narrow pending status', async () => {
+  (useAuth as jest.Mock).mockReturnValue({ user: { role: 'admin', email: 'staff@example.invalid' } });
+  (medicalReviewRequestsApi.getAll as jest.Mock).mockResolvedValue({ data: [
+    { _id: 'req-1', display_id: 11, status: 'not_sent', requestType: 'ekg_review', clientId: { _id: 'c1', firstName: 'Ann', lastName: 'A' }, artifactIds: [] },
+    { _id: 'req-2', display_id: 12, status: 'sent', requestType: 'ekg_review', clientId: { _id: 'c2', firstName: 'Bob', lastName: 'B' }, artifactIds: [] },
+    { _id: 'req-3', display_id: 13, status: 'pending', requestType: 'ekg_review', clientId: { _id: 'c3', firstName: 'Cid', lastName: 'C' }, artifactIds: [] },
+    { _id: 'req-4', display_id: 14, status: 'approved', requestType: 'ekg_review', clientId: { _id: 'c4', firstName: 'Dee', lastName: 'D' }, artifactIds: [] },
+  ] });
+  (medicalReviewRequestsApi.getContext as jest.Mock).mockResolvedValue({ data: { artifacts: { all: [] } } });
+  (medicalReviewRequestsApi.getAccessLinks as jest.Mock).mockResolvedValue({ data: [] });
+  (medicalReviewRequestsApi.getClientMessages as jest.Mock).mockResolvedValue({ data: { messages: [], skippedNotifications: [] } });
+  (usersApi.findAll as jest.Mock).mockResolvedValue({ data: [] });
+  render(<MemoryRouter initialEntries={['/admin/medical-review-requests']}><Routes><Route path='/admin/medical-review-requests' element={<MedicalReviewRequestsPage />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText('3 requests awaiting review')).toBeInTheDocument();
+});

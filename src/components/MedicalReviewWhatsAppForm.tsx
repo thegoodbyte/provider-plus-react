@@ -76,7 +76,11 @@ export default function MedicalReviewWhatsAppForm({ request, clientLabel, adviso
       const payload: Partial<MedicalReviewRequest> = {
         reviewChannel: 'whatsapp', whatsappAdvisorUserId: advisor, whatsappSentAt: sentAt,
         whatsappStatus: status as 'responded' | 'awaiting_response',
-        status: status === 'responded' ? statuses[decision as keyof typeof statuses] : 'awaiting_whatsapp',
+        // PPVC-1095: a WhatsApp send with no recorded reply is `sent` (the
+        // retired `awaiting_whatsapp` folds into this); WhatsApp has no
+        // "opened" signal, so it deliberately stays at `sent` until a decision
+        // is recorded.
+        status: status === 'responded' ? statuses[decision as keyof typeof statuses] : 'sent',
         ...(status === 'responded' ? {
           whatsappRespondedAt: respondedAt, whatsappDecision: decision as MedicalReviewRequest['whatsappDecision'],
           reviewDecision: decision as MedicalReviewRequest['reviewDecision'], reviewedAt: respondedAt,

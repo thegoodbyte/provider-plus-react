@@ -1443,10 +1443,15 @@ export interface MedicalReviewRequest {
   // Review notes (REQUIRED field)
   reviewNotes: string;
 
-  // Status tracking
+  // Status tracking. PPVC-1095: not_sent/sent are the new pre-decision
+  // stages ahead of pending (which is now specifically "advisor has
+  // engaged"); the former WhatsApp-only awaiting_whatsapp value is
+  // retired and folds into sent.
   status:
     | 'assigned'
     | 'in_progress'
+    | 'not_sent'
+    | 'sent'
     | 'pending'
     | 'in_review'
     | 'approved'
@@ -1454,7 +1459,6 @@ export interface MedicalReviewRequest {
     | 'caution'
     | 'needs_resubmission'
     | 'completed'
-    | 'awaiting_whatsapp'
     | 'wont_do';
 
   // Additional metadata
@@ -1538,7 +1542,7 @@ export interface MedicalReviewRequest {
     ipAddress?: string;
     userAgent?: string;
 
-    status?: 'pending' | 'in_review' | 'approved' | 'rejected' | 'caution' | 'needs_resubmission' | 'completed';
+    status?: 'not_sent' | 'sent' | 'pending' | 'in_review' | 'approved' | 'rejected' | 'caution' | 'needs_resubmission' | 'completed';
     decision?: 'OK' | 'caution' | 'more_info_needed' | 'NOT OK';
     notes?: string;
     overallNotes?: string;
