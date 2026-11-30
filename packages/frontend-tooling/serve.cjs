@@ -3,7 +3,7 @@ const { readFile } = require('node:fs/promises');
 const { resolve, extname, sep } = require('node:path');
 function createFrontendServer({ root = resolve('build') } = {}) {
 root = resolve(root);
-const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.woff2':'font/woff2', '.pdf':'application/pdf' };
+const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.woff2':'font/woff2', '.pdf':'application/pdf' };
 return createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');
   if (!['GET','HEAD'].includes(req.method)) { res.writeHead(405);res.end();return; }
