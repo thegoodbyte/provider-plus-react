@@ -12,6 +12,9 @@ for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 133
   await page.setViewportSize({width,height:1000});
   await page.addInitScript(token=>{localStorage.setItem('token',token);localStorage.setItem('user',JSON.stringify({role:'admin',email:'synthetic@example.invalid'}));},fixture.tokens.admin);
   const writes:string[]=[];
+  const browserErrors:string[]=[];
+  page.on('pageerror',error=>browserErrors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')browserErrors.push(message.text());});
   await page.route('**/*',async route=>{
     const r=route.request(),u=new URL(r.url());if(!['xhr','fetch'].includes(r.resourceType()))return route.continue();
     if(['/payment-requests','/clients','/retreats','/bookings'].some(p=>u.pathname===p||u.pathname.startsWith(p+'/'))){
@@ -19,6 +22,9 @@ for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 133
       const response=await request.fetch(fixture.url+u.pathname+u.search,{method:r.method(),headers:r.headers(),data:r.postData()||undefined});return route.fulfill({response});
     }
     if(r.method()!=='GET')return route.abort();
+    if(u.pathname==='/payment-request-types')return route.fulfill({json:['deposit','balance','payment'].map(key=>({key,label:key,active:true,system:true}))});
+    if(u.pathname==='/room-inventory/options')return route.fulfill({json:[{key:'shared',legacyRoomType:'shared',labels:{en:'Shared room'},occupancy:'shared',active:true}]});
+    if(u.pathname.includes('payment-accommodation'))return route.fulfill({json:{options:[],rooms:[],configured:false,house:null}});
     return route.fulfill({json:u.pathname==='/environment/status'?{environment:'local',production:false}:u.pathname.includes('settings')||u.pathname.includes('config-summary')?{}:[]});
   });
   try{
@@ -32,7 +38,7 @@ for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 133
     await page.goto(`/admin/payment-requests/${ids.requests[0]}/edit`);await page.reload();
     await expect(client).toHaveValue(/1333/);
     await expect(page.getByLabel('Request Type')).toHaveValue('balance');
-    await expect(page.getByLabel('Requested Amount *')).toHaveValue(original.requestedAmount);
+    await expect(page.getByLabel('Requested Amount *')).toHaveValue(String(original.requestedAmount));
     const after=await snapshot(),saved=after.requests.find((r:any)=>r._id===original._id);
     expect(saved.clientId).toBe(ids.clients[1]);expect(saved.bookingId).toBeNull();
     for(const key of ['requestedAmount','fullPrice','currency','requestType','publicHash','invoiceNumber'])expect(saved[key]).toEqual(original[key]);
@@ -41,5 +47,5 @@ for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 133
     expect(writes).toEqual(['PUT /payment-requests/'+original._id]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     await page.screenshot({path:info.outputPath('corrected-client.png'),fullPage:true});
-  }finally{await page.unrouteAll({behavior:'wait'});}
+  }catch(error){console.log(browserErrors);throw error;}finally{await page.unrouteAll({behavior:'wait'});}
 });
