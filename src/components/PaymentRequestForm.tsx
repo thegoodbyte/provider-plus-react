@@ -386,7 +386,11 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       setFormError('Please select the ceremony for this booster.');
       return;
     }
-    if (formData.requestType === 'balance' && !formData.bookingId) {
+    // Historical balance requests can predate a booking. Correcting their
+    // client/details is an edit, not creation of a new final balance.
+    const editsUnbookedBalance = isEdit && !isDuplicate && Boolean(paymentRequest?._id)
+      && paymentRequest?.requestType === 'balance' && !resolveId(paymentRequest?.bookingId);
+    if (formData.requestType === 'balance' && !formData.bookingId && !editsUnbookedBalance) {
       setFormError('Select a booking for the final balance request. It is created after the deposit is paid.');
       return;
     }

@@ -92,6 +92,25 @@ describe('PaymentRequestForm', () => {
     expect(paymentRequestsApi.getNextDisplayIdFresh).not.toHaveBeenCalled();
   });
 
+  it('corrects the client on a persisted legacy balance before a booking exists', async () => {
+    setUp({ clients: [{...client1, display_id: 1311}, {...client1, _id: 'client-2', display_id: 1333, firstName: 'Correct'}] });
+    const {onSave} = view({isEdit: true, paymentRequest: {_id: 'legacy-balance', invoiceNumber: '4901', clientId: 'client-1', retreatId: 'retreat-1', requestType: 'balance', requestedAmount: 800, fullPrice: 2000, currency: 'PLN', status: 'pending'}});
+    fireEvent.change(await screen.findByLabelText('Client'), {target: {value: 'client-2'}});
+    fireEvent.click(screen.getByRole('button', {name: 'Update Request'}));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({clientId: 'client-2', bookingId: undefined, requestType: 'balance', requestedAmount: 800, currency: 'PLN'})));
+  });
+
+  it.each(['new', 'duplicate', 'conversion', 'unpersisted edit'])('still requires a booking for %s balance requests', async (scenario) => {
+    const request = {invoiceNumber: '4902', clientId: 'client-1', retreatId: 'retreat-1', requestType: scenario === 'conversion' ? 'deposit' : 'balance', requestedAmount: 800, fullPrice: 2000, currency: 'PLN', status: 'pending'} as any;
+    if (scenario !== 'unpersisted edit') request._id = 'source';
+    const {onSave} = view({isEdit: scenario === 'conversion' || scenario === 'unpersisted edit', isDuplicate: scenario === 'duplicate', paymentRequest: request});
+    await screen.findByLabelText('Client');
+    if (scenario === 'conversion') fireEvent.change(screen.getByLabelText('Request Type'), {target: {value: 'balance'}});
+    fireEvent.click(screen.getByRole('button', {name: scenario === 'conversion' || scenario === 'unpersisted edit' ? 'Update Request' : 'Create Request'}));
+    await screen.findByText('Select a booking for the final balance request. It is created after the deposit is paid.');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it('renders Request Type options from the configurable catalog', async () => {
     view();
     await screen.findByLabelText('Client');
