@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { AlertTriangle, Ban, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { medicalReviewRequestsApi } from '../services/api';
 import { MedicalArtifact, MedicalReviewRequest } from '../types';
 import { getMedicalReviewStatusPresentation } from './medicalReviewStatus';
@@ -230,7 +230,18 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
   const retreatLabel = getRetreatLabel(request.retreatId);
   const requestTypeLabel = getRequestTypeLabel(request.requestType);
   const statusPresentation = getMedicalReviewStatusPresentation(request.status);
-  const statusLabel = getStatusLabel(request.status);
+  // PPVC-1109: a stable, reusable link reopened after answering must never
+  // look identical to one never opened. The server already records the
+  // advisor's answer correctly (see medical-review-requests.service.ts
+  // saveAdvisorAnswer) -- this page just never showed it, so reopening the
+  // link always rendered a blank form with a generic "Awaiting review"
+  // badge, indistinguishable from "not yet reviewed."
+  const answer = request.advisorAnswer;
+  const alreadyAnswered = Boolean(answer);
+  const finalized = Boolean(request.reviewDecision);
+  const statusLabel = alreadyAnswered && !finalized ? 'Submitted — awaiting confirmation' : getStatusLabel(request.status);
+  const answeredOption = DECISION_OPTIONS.find((option) => option.value === answer?.decision);
+  const answeredWontDoReason = WONT_DO_REASON_OPTIONS.find((reason) => reason.value === answer?.wontDoReason);
   const selectedOption = DECISION_OPTIONS.find((option) => option.value === decision);
 
   return (
@@ -269,6 +280,32 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
 
         {/* Decision card */}
         <div ref={decisionCardRef} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:col-start-2 lg:row-start-2">
+          {alreadyAnswered ? (
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-700">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h2 className="text-lg font-semibold text-gray-900">You already reviewed this</h2>
+              </div>
+              <p className="mt-3 text-base text-gray-700">
+                Your answer was recorded{answer?.answeredAt ? ` on ${new Date(answer.answeredAt).toLocaleString()}` : ''}.
+                {finalized ? ' Staff has finalized this review.' : ' It is awaiting administrator confirmation.'}
+              </p>
+              <div className={`mt-4 rounded-xl border-2 p-4 ${answeredOption?.selectedClass || 'border-gray-200 bg-gray-50'}`}>
+                <div className={`text-base font-bold ${answeredOption?.labelClass || 'text-gray-900'}`}>{answeredOption?.label || answer?.decision}</div>
+                {answer?.wontDoReason && (
+                  <div className="mt-1 text-sm text-gray-700">Reason: {answeredWontDoReason?.label || answer.wontDoReason}</div>
+                )}
+                {answer?.wontDoNote && <div className="mt-1 text-sm text-gray-700">{answer.wontDoNote}</div>}
+                {answer?.notes && <div className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{answer.notes}</div>}
+              </div>
+              <p className="mt-4 text-sm text-gray-500">
+                If something needs to change, contact the Provider Plus admin — this link can't be used to submit a different answer.
+              </p>
+            </div>
+          ) : (
+          <>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-gray-900">Your decision</h2>
             {/* PPVC-1091: on phone/tablet-portrait, the viewer and decision
@@ -364,10 +401,20 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           />
 
           {submitError && <p className="mt-3 text-base font-medium text-red-700">{submitError}</p>}
+          </>
+          )}
         </div>
       </div>
 
       {/* Sticky bottom bar */}
+      {alreadyAnswered ? (
+        <div className="sticky bottom-0 z-40 border-t border-gray-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className="mx-auto flex max-w-2xl items-center gap-2 text-base font-semibold text-green-700 lg:max-w-6xl">
+            <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+            Already submitted — MRR #{request.display_id ?? '—'} · {clientName}
+          </div>
+        </div>
+      ) : (
       <div className="sticky bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 lg:max-w-6xl">
           <div className="min-w-0">
@@ -393,6 +440,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 };

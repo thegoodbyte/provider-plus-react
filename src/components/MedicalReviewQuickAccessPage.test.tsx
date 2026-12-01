@@ -277,6 +277,54 @@ describe('MedicalReviewQuickAccessPage', () => {
     expect((screen.getByLabelText('Why are you passing this along?') as HTMLSelectElement).value).toBe('');
   });
 
+  // PPVC-1109: the link is stable/reusable, so reopening it after the advisor
+  // already answered must never look identical to an unreviewed request --
+  // that's what drove an advisor to resubmit reviews she'd already done.
+  it('shows the previously recorded answer instead of a blank form when advisorAnswer already exists', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request: {
+      ...request,
+      advisorAnswer: { decision: 'caution', notes: 'Mild elevation, monitor', answeredAt: '2026-11-05T10:00:00.000Z', answeredBy: 'Saeeda Lakhani', actorUserId: 'advisor-1' },
+    }, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+
+    expect(await screen.findByText('You already reviewed this')).toBeInTheDocument();
+    expect(screen.getByText('Caution')).toBeInTheDocument();
+    expect(screen.getByText('Mild elevation, monitor')).toBeInTheDocument();
+    expect(screen.getByText(/It is awaiting administrator confirmation\./)).toBeInTheDocument();
+    expect(screen.getByText(/Already submitted/)).toBeInTheDocument();
+
+    // No form, no submit button, and no resubmission possible.
+    expect(screen.queryByText('Your decision')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Notes')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit review|Choose a decision/ })).not.toBeInTheDocument();
+    expect(api.submitQuickAccessDecision).not.toHaveBeenCalled();
+  });
+
+  it('shows a WONT_DO reason/note in the already-answered summary', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request: {
+      ...request,
+      advisorAnswer: { decision: 'WONT_DO', notes: "Won't do: other", wontDoReason: 'other', wontDoNote: 'Pass to Dr. Nowak', answeredAt: '2026-11-05T10:00:00.000Z', answeredBy: 'Saeeda Lakhani', actorUserId: 'advisor-1' },
+    }, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+
+    await screen.findByText('You already reviewed this');
+    expect(screen.getByText('Will not do')).toBeInTheDocument();
+    expect(screen.getByText('Reason: Other (explain below)')).toBeInTheDocument();
+    expect(screen.getByText('Pass to Dr. Nowak')).toBeInTheDocument();
+  });
+
+  it('tells the advisor staff has finalized the review once reviewDecision is set', async () => {
+    api.getQuickAccess.mockResolvedValue({ data: { request: {
+      ...request,
+      reviewDecision: 'caution',
+      advisorAnswer: { decision: 'caution', notes: 'Mild elevation, monitor', answeredAt: '2026-11-05T10:00:00.000Z', answeredBy: 'Saeeda Lakhani', actorUserId: 'advisor-1' },
+    }, artifacts: [] } } as any);
+    render(<MedicalReviewQuickAccessPage />);
+
+    await screen.findByText('You already reviewed this');
+    expect(screen.getByText(/Staff has finalized this review\./)).toBeInTheDocument();
+  });
+
   it('offers a "Back to images" link on the decision card to scroll back to the viewer', async () => {
     api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
     Element.prototype.scrollIntoView = jest.fn();
