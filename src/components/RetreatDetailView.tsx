@@ -18,6 +18,7 @@ import { Retreat, ExpenseSummary, House, Payment, EmailAsset, EmailTemplate, Con
 import { BookingType, EventType } from '../constants/eventTypes';
 import ExpensesTab from './ExpensesTab';
 import PaymentsTab from './PaymentsTab';
+import RetreatPaymentRequests from './RetreatPaymentRequests';
 import ClientDetailView from './ClientDetailView';
 import ClientAvatar from './ClientAvatar';
 import CeremoniesGrid from './CeremoniesGrid';
@@ -1634,6 +1635,10 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
             retreatName={retreat?.name || retreat?.code || retreat?.retreatCode || 'Retreat'}
           />
         </div>
+        )}
+
+        {['holisticView', 'payments'].includes(activeTab) && ['admin', 'medical_staff'].includes(authService.getUser()?.role || '') && (
+          <RetreatPaymentRequests key={retreatId} retreatId={retreatId} />
         )}
 
         {activeTab === 'holisticView' && (

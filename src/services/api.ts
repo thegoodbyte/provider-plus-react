@@ -778,6 +778,7 @@ export const paymentRequestsApi = {
   getNextDisplayId: () => api.get<number>('/payment-requests/next-display-id'),
   getNextDisplayIdFresh: () => api.get<number>('/payment-requests/next-display-id'),
   getByRetreat: (retreatId: string) => cachedGet<PaymentRequest[]>(`payment-requests:retreat:${retreatId}`, () => api.get<PaymentRequest[]>(`/payment-requests?retreatId=${retreatId}`)),
+  getByRetreatFresh: (retreatId: string) => api.get<PaymentRequest[]>('/payment-requests', { params: { retreatId } }),
   getByClient: (clientId: string) => cachedGet<PaymentRequest[]>(`payment-requests:client:${clientId}`, () => api.get<PaymentRequest[]>(`/payment-requests?clientId=${clientId}`)),
   getByBooking: (bookingId: string) => api.get<PaymentRequest[]>(`/payment-requests?bookingId=${encodeURIComponent(bookingId)}`),
   create: (data: Omit<PaymentRequest, '_id'>) => {
