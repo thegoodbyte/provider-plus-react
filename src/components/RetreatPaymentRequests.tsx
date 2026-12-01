@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AppleButton from './AppleButton';
 import { Link } from 'react-router-dom';
 import { paymentRequestsApi } from '../services/api';
 import type { PaymentRequest } from '../types';
@@ -40,10 +41,10 @@ export default function RetreatPaymentRequests({ retreatId }: { retreatId: strin
     <section aria-label="Retreat payment requests" className="mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-slate-900">Payment requests</h2>
-        <button type="button" onClick={() => setAttempt((value) => value + 1)}
+        <AppleButton variant="secondary" size="sm" type="button" onClick={() => setAttempt((value) => value + 1)}
           disabled={state === 'loading'} className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium disabled:opacity-50">
           Refresh requests
-        </button>
+        </AppleButton>
       </div>
       {state === 'loading' && <p role="status" className="mt-3 text-sm">Loading payment requests…</p>}
       {state === 'error' && <p role="alert" className="mt-3 text-sm text-red-800">Could not load payment requests. Try refreshing.</p>}
