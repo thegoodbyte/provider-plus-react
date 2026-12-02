@@ -8,6 +8,11 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.route('**/retreats', route => route.fulfill({ json: [first, second] }));
     await page.route('**/bookings', route => route.fulfill({ json: bookings }));
+    await page.route('**/bookings/client/*', route => route.fulfill({ json: [retreatRead.bookings[0]] }));
+    await page.route('**/room-inventory/payment-accommodation/*', route => route.fulfill({ json: {
+      retreatId: second._id, options: [], rooms: [], configured: false, houseChanged: false,
+      house: null, unallocatedConfirmed: 0, checkedAt: '2099-01-01T00:00:00Z',
+    } }));
     let failed = true;
     const reads: string[] = [];
     await page.route('**/payment-requests?*', route => {
@@ -35,7 +40,7 @@ for (const width of [1440, 390]) {
     await b.getByRole('button', { name: 'Refresh requests' }).click();
     await expect(b.getByRole('link', { name: 'PR #1403' })).toHaveAttribute('href', '/admin/payment-requests/second-pr');
     await expect(a.getByRole('link', { name: 'PR #1403' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Collapse all' }).click();
+    await a.locator('header').getByRole('button').first().click();
     await expect(a.getByRole('link', { name: 'PR #1402' })).toBeVisible();
     await page.getByRole('button', { name: 'Requirements', exact: true }).click();
     await expect(b.getByRole('link', { name: 'Create payment request' })).toBeVisible();
@@ -47,6 +52,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByPlaceholder('Search client by display number, name, or email')).toHaveValue('');
     await page.getByPlaceholder('Search client by display number, name, or email').fill('Ewa');
     await page.getByText('Ewa Coverage', { exact: true }).click();
+    await expect(page.getByText('No active booking found for this client.')).toBeVisible();
     await expect(page.getByPlaceholder('Search retreat by name or location')).toHaveValue(`${second.name} - ${second.location}`);
     expect(reads).toContain(first._id);
     expect(reads).toContain(second._id);

@@ -200,8 +200,12 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       paymentsApi.getByClient(formData.clientId).catch(() => ({ data: [] })),
     ]).then(([bookingsResponse, paymentsResponse]) => {
       if (!active) return;
+      // A call started from a retreat must not silently jump to the client's
+      // booking at another retreat. The usual client-first defaults remain.
+      const selectedRetreatId = resolveId(paymentRequest?.retreatId);
       const activeBookings = (bookingsResponse.data || []).filter((booking) =>
-        !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()),
+        !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()) &&
+        (!selectedRetreatId || resolveId(booking.retreatId) === selectedRetreatId),
       );
       setBookings(activeBookings);
       if (!activeBookings.length) {

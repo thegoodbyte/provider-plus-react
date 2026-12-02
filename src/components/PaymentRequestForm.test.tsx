@@ -86,6 +86,27 @@ describe('PaymentRequestForm', () => {
     await waitFor(() => expect(screen.getByLabelText('Invoice Number')).toHaveValue('2001'));
   });
 
+  it('keeps the call retreat when the selected client only has an active booking elsewhere', async () => {
+    setUp({ bookings: [{ _id: 'foreign-booking', clientId: client1._id, retreatId: 'other-retreat', status: 'confirmed', totalAmount: 999, amountPaid: 0 }] });
+    view({ paymentRequest: { retreatId: retreat1._id } });
+    fireEvent.change(await screen.findByLabelText('Client'), { target: { value: client1._id } });
+    await screen.findByText('No active booking found for this client.');
+    expect(screen.getByLabelText('Retreat')).toHaveValue(retreat1._id);
+    expect(screen.getByLabelText('Request Type')).toHaveValue('deposit');
+    expect(screen.queryByText(/Active booking defaults loaded/)).not.toBeInTheDocument();
+  });
+
+  it('uses the booking at the preselected retreat instead of a newer foreign booking', async () => {
+    const own = { _id: 'own-booking', clientId: client1._id, retreatId: { _id: retreat1._id }, status: 'confirmed', totalAmount: 500, amountPaid: 100, currency: 'PLN', checkInDate: '2026-01-01' };
+    setUp({ bookings: [own, { ...own, _id: 'foreign', retreatId: 'other-retreat', checkInDate: '2027-01-01', currency: 'EUR' }] });
+    view({ paymentRequest: { retreatId: retreat1._id } });
+    fireEvent.change(await screen.findByLabelText('Client'), { target: { value: client1._id } });
+    await screen.findByText(/Active booking defaults loaded/);
+    expect(screen.getByLabelText('Retreat')).toHaveValue(retreat1._id);
+    expect(screen.getByLabelText('Requested Amount *')).toHaveValue(400);
+    expect(screen.getByLabelText('Currency *')).toHaveValue('PLN');
+  });
+
   it('does not fetch a next display ID when editing an existing request', async () => {
     view({ isEdit: true, paymentRequest: { _id: 'pr-1', display_id: 500, invoiceNumber: '500' } });
     await screen.findByLabelText('Client');
