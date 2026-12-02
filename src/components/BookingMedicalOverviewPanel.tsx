@@ -11,6 +11,7 @@ import { deriveMedicalItemState, MEDICAL_ITEM_TONES, MedicalItemState } from './
 import './BookingMedicalOverviewPanel.css';
 import PreparationContextLink from './PreparationContextLink';
 import {
+  artifactRequiresMrr,
   findRequiredEntryFlowItem,
   groupMedicalArtifacts,
   latestArtifactReview,
@@ -276,10 +277,12 @@ const BookingMedicalOverviewPanel: React.FC<BookingMedicalOverviewPanelProps> = 
                   <div><strong>#{artifact.display_id || artifact._id || 'New'} {artifactTitle(artifact)}</strong><span>{artifact.documentType || 'Medical'} · {shortMedicalDate(artifact.receivedAt || artifact.createdAt)} · {(artifact.files || []).length} file{(artifact.files || []).length === 1 ? '' : 's'}</span></div>
                 </div>
                 <span className="booking-medical-decision" style={{ background: tone.chip, color: tone.ink }}>{tone.label}</span>
-                {review ? <button className="booking-medical-review-reference" type="button" onClick={() => openReview(review)}>MRR #{review.display_id || review._id}</button> : <span className="booking-medical-review-reference">NO MRR</span>}
+                {review
+                  ? <button className="booking-medical-review-reference" type="button" onClick={() => openReview(review)}>MRR #{review.display_id || review._id}</button>
+                  : artifactRequiresMrr(artifact) ? <span className="booking-medical-review-reference">NO MRR</span> : <span className="booking-medical-review-reference booking-medical-muted">No review needed</span>}
                 <div className="booking-medical-record-actions">
                   <button type="button" onClick={() => openArtifact(artifact)}>Open</button>
-                  {review ? <button type="button" onClick={() => openReview(review)}>View review</button> : <button className="is-primary" type="button" onClick={() => createReview(artifact)}>Create MRR</button>}
+                  {review ? <button type="button" onClick={() => openReview(review)}>View review</button> : artifactRequiresMrr(artifact) ? <button className="is-primary" type="button" onClick={() => createReview(artifact)}>Create MRR</button> : null}
                 </div>
               </article>;
             })}</div> : null}

@@ -1,5 +1,5 @@
 import { bookingFlowApi, medicalArtifactsApi, medicalReviewRequestsApi } from '../services/api';
-import { artifactTime, compareMedicalArtifacts, findRequiredEntryFlowItem, groupMedicalArtifacts, indexMedicalReviews, latestArtifactReview, loadBookingMedicalOverview, recordsSummary, relevantMedicalArtifact, requiredEntryRows, reviewTime } from './bookingMedicalOverviewData';
+import { artifactRequiresMrr, artifactTime, compareMedicalArtifacts, findRequiredEntryFlowItem, groupMedicalArtifacts, indexMedicalReviews, latestArtifactReview, loadBookingMedicalOverview, recordsSummary, relevantMedicalArtifact, requiredEntryRows, reviewTime } from './bookingMedicalOverviewData';
 jest.mock('../services/api', () => ({ bookingFlowApi: { getItems: jest.fn() }, medicalArtifactsApi: { getForBooking: jest.fn(), getAll: jest.fn() }, medicalReviewRequestsApi: { getByArtifacts: jest.fn() } }));
 describe('booking medical overview data', () => {
   beforeEach(() => { jest.clearAllMocks(); (bookingFlowApi.getItems as jest.Mock).mockResolvedValue({ data: [] }); (medicalArtifactsApi.getForBooking as jest.Mock).mockResolvedValue({ data: [] }); (medicalArtifactsApi.getAll as jest.Mock).mockResolvedValue({ data: [] }); (medicalReviewRequestsApi.getByArtifacts as jest.Mock).mockResolvedValue({ data: [] }); });
@@ -22,6 +22,23 @@ describe('booking medical overview data', () => {
     const reviews: any = { r2: [{ reviewDecision: 'OK', status: 'completed' }] };
     const summary = recordsSummary([missing, received, decided], reviews);
     expect(summary).toEqual({ total: 3, undecided: 2, noMrr: 2 });
+  });
+  // PPVC-1113: questionnaires (artifactType 'questionnaire', whether the
+  // record's documentType is the specific 'questionnaire' or the generic
+  // 'additional' catch-all an initial-questionnaire upload gets) never need
+  // an MRR, unlike EKG/liver panel/medications artifacts.
+  it('exempts questionnaire artifacts from requiring an MRR regardless of documentType', () => {
+    expect(artifactRequiresMrr({ artifactType: 'questionnaire', documentType: 'questionnaire' } as any)).toBe(false);
+    expect(artifactRequiresMrr({ artifactType: 'questionnaire', documentType: 'additional' } as any)).toBe(false);
+    expect(artifactRequiresMrr({ artifactType: 'ekg' } as any)).toBe(true);
+    expect(artifactRequiresMrr({ artifactType: 'medications_form' } as any)).toBe(true);
+    expect(artifactRequiresMrr({} as any)).toBe(true);
+  });
+  it('does not count unreviewed questionnaire artifacts toward "needs an MRR"', () => {
+    const questionnaire: any = { _id: 'q1', artifactType: 'questionnaire', files: [{}] };
+    const medications: any = { _id: 'm1', artifactType: 'medications_form', files: [{}] };
+    const summary = recordsSummary([questionnaire, medications], {});
+    expect(summary).toEqual({ total: 2, undecided: 2, noMrr: 1 });
   });
   it('finds the required-entry booking-flow item by key, readiness group, or expected artifact', () => {
     const items = [

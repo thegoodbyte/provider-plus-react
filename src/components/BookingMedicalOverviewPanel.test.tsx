@@ -123,6 +123,27 @@ describe('BookingMedicalOverviewPanel', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/medical/medical-review-requests/new?artifactId=a');
   });
 
+  // PPVC-1113: questionnaires never need an MRR, unlike EKG/liver/medications.
+  it('shows "No review needed" instead of "Create MRR" for an unreviewed questionnaire, and excludes it from the "need an MRR" count', async () => {
+    load.mockResolvedValue(result({
+      artifacts: [
+        { _id: 'q', artifactType: 'questionnaire', documentType: 'additional', documentStage: 'entry', files: [{}] },
+        { _id: 'm', artifactType: 'medications_form', documentType: 'Medications', documentStage: 'entry', files: [{}] },
+      ],
+    }));
+    view({}, '/medical/bookings/b');
+    await screen.findByText('Records by stage');
+    expect(screen.getByText('2 records · 2 without a decision · 1 need an MRR')).toBeInTheDocument();
+
+    const rows = screen.getAllByRole('article');
+    const questionnaireRow = rows.find(row => within(row).queryByText(/^#q/));
+    const medicationsRow = rows.find(row => within(row).queryByText(/^#m/));
+    expect(within(questionnaireRow!).getByText('No review needed')).toBeInTheDocument();
+    expect(within(questionnaireRow!).queryByRole('button', { name: 'Create MRR' })).not.toBeInTheDocument();
+    expect(within(medicationsRow!).getByText('NO MRR')).toBeInTheDocument();
+    expect(within(medicationsRow!).getByRole('button', { name: 'Create MRR' })).toBeInTheDocument();
+  });
+
   it('opens type-specific upload controls from both required entry cards', async () => {
     view({ clientId: 'c', retreatId: 't' });
     const uploadButtons = await screen.findAllByRole('button', { name: 'Upload file' });

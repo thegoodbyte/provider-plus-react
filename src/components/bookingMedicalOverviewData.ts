@@ -7,6 +7,15 @@ import { deriveMedicalItemState } from './medicalItemStatus';
 export const medicalStageLabels: Record<MedicalArtifact['documentStage'], string> = { entry: 'Entry', pre_ceremony: 'Pre-ceremony', in_ceremony: 'In-ceremony', post_ceremony: 'Post-ceremony', other: 'Other', additional: 'Additional' };
 export const medicalStageOrder: MedicalArtifact['documentStage'][] = ['entry', 'pre_ceremony', 'in_ceremony', 'post_ceremony', 'other', 'additional'];
 export const reviewedMedicalStatuses = new Set(['reviewed', 'approved', 'completed', 'caution', 'rejected', 'needs_resubmission']);
+// PPVC-1113: health questionnaires are entered for context, not clinical
+// clearance -- unlike EKGs/liver panels/medications, they were never meant
+// to require a medical advisor review. artifactType (not documentType) is
+// the reliable discriminator: an "Initial Questionnaire" uploaded through
+// the booking flow gets documentType 'additional' (the schema's catch-all
+// default) but still carries artifactType 'questionnaire', same as a
+// "Questionnaire Form" uploaded directly as that type.
+const MRR_NOT_REQUIRED_ARTIFACT_TYPES = new Set(['questionnaire']);
+export const artifactRequiresMrr = (artifact: MedicalArtifact) => !MRR_NOT_REQUIRED_ARTIFACT_TYPES.has(String(artifact.artifactType || ''));
 
 export const artifactTime = (artifact: MedicalArtifact) => new Date(artifact.receivedAt || artifact.createdAt || 0).getTime();
 export const compareMedicalArtifacts = (a: MedicalArtifact, b: MedicalArtifact) => Number(Boolean(b.files?.length)) - Number(Boolean(a.files?.length)) || artifactTime(b) - artifactTime(a);
@@ -41,7 +50,7 @@ export const recordsSummary = (artifacts: MedicalArtifact[], reviews: Record<str
   return {
     total: artifacts.length,
     undecided: states.filter(state => state === 'missing' || state === 'received' || state === 'pending').length,
-    noMrr: artifacts.filter(artifact => !(artifact._id && reviews[artifact._id]?.length)).length,
+    noMrr: artifacts.filter(artifact => artifactRequiresMrr(artifact) && !(artifact._id && reviews[artifact._id]?.length)).length,
   };
 };
 
