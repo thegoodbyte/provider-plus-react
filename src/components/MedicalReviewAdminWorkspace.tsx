@@ -32,19 +32,13 @@ import {
   retreatLabel,
   sentTime,
   workspaceCounts,
+  reviewTypes,
+  matchesReviewType,
   ReviewMethod,
   ReviewOutcome,
 } from "./medicalReviewWorkspace";
 import "./MedicalReviewAdminWorkspace.css";
 const base = "/admin/medical-review-requests";
-const outcomeHelp = {
-  all: "Everything submitted",
-  pending: "Not sent · awaiting · to confirm",
-  approved: "OK and OK with caution",
-  info: "Waiting on the client",
-  declined: "Declined and won’t do",
-  other: "Other recorded lifecycle states",
-};
 export default function MedicalReviewAdminWorkspace() {
   const { user } = useAuth(),
     { id } = useParams(),
@@ -52,6 +46,7 @@ export default function MedicalReviewAdminWorkspace() {
     navigate = useNavigate();
   const params = new URLSearchParams(location.search),
     search = params.get("q") || "",
+    type = params.get("type") || "all",
     method = params.get("method") || "all",
     outcome = params.get("outcome") || "all",
     retreat = params.get("retreat") || "",
@@ -149,18 +144,15 @@ export default function MedicalReviewAdminWorkspace() {
     () =>
       rows.filter(
         (r) =>
-          matchesWorkspaceSearch(r, search) &&
+          matchesWorkspaceSearch(r, search) && matchesReviewType(r, type) &&
           (!retreat || recordId(r.retreatId) === retreat),
       ),
-    [rows, search, retreat],
+    [rows, search, retreat, type],
   );
   const counts = workspaceCounts(scoped),
     outcomeCounts = workspaceCounts(
       scoped.filter((r) => method === "all" || methodOf(r) === method),
-    ).outcomes,
-    methodCounts = workspaceCounts(
-      scoped.filter((r) => outcome === "all" || outcomeOf(r) === outcome),
-    ).methods;
+    ).outcomes;
   const filtered = scoped
     .filter(
       (r) =>
@@ -254,62 +246,46 @@ export default function MedicalReviewAdminWorkspace() {
             />
           </div>
         </header>
-        <div className="mr-outcomes" role="group" aria-label="Review outcomes">
-          {(
-            [
-              "all",
-              "pending",
-              "approved",
-              "info",
-              "declined",
-              ...(counts.outcomes.other ? ["other"] : []),
-            ] as const
-          ).map((k) => (
-            <AppleButton
-              key={k}
-              variant="secondary"
-              aria-pressed={outcome === k}
-              onClick={() => update("outcome", k === "all" ? "" : k)}
-            >
-              <span>
-                {k === "all"
-                  ? "All reviews"
-                  : outcomeLabels[k as ReviewOutcome]}
-              </span>
-              <strong>{outcomeCounts[k]}</strong>
-              <small>{outcomeHelp[k as keyof typeof outcomeHelp]}</small>
-            </AppleButton>
-          ))}
-        </div>
         <Card className="mr-queue-card">
-          <div className="mr-method-bar">
-            <div
-              className="mr-methods"
-              role="group"
-              aria-label="Review methods"
-            >
-              {["all", "not_routed", "whatsapp", "review_link", "direct"].map(
-                (m) => (
-                  <AppleButton
-                    key={m}
-                    variant="ghost"
-                    aria-pressed={method === m}
-                    onClick={() => update("method", m === "all" ? "" : m)}
-                  >
-                    {m === "all"
-                      ? "All methods"
-                      : methodLabels[m as ReviewMethod]}{" "}
-                    <span>{methodCounts[m]}</span>
-                  </AppleButton>
-                ),
-              )}
+          <div className="mr-filter-panel">
+            <div className="mr-filter-row" role="group" aria-label="Review types">
+              <span className="mr-filter-label">Type</span>
+              <div className="mr-filter-pills">
+                {Object.entries(reviewTypes).map(([key, { label }]) => (
+                  <button type="button" key={key} aria-pressed={type === key}
+                    onClick={() => update("type", key === "all" ? "" : key)}>{label}</button>
+                ))}
+              </div>
             </div>
-            <p>Showing {filtered.length} · newest first</p>
+            <div className="mr-filter-row" role="group" aria-label="Review outcomes">
+              <span className="mr-filter-label">Status</span>
+              <div className="mr-filter-pills">
+                {(["all", "pending", "approved", "info", "declined",
+                  ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<"all" | ReviewOutcome>).map(key => (
+                  <button type="button" key={key} aria-pressed={outcome === key}
+                    onClick={() => update("outcome", key === "all" ? "" : key)}>
+                    <i aria-hidden="true" className={`mr-filter-dot mr-filter-dot-${key}`} />
+                    {key === "all" ? "All statuses" : key === "info" ? "More info" : outcomeLabels[key as ReviewOutcome]}
+                    <span className="mr-filter-count">{outcomeCounts[key]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mr-filter-row" role="group" aria-label="Review methods">
+              <span className="mr-filter-label">Method</span>
+              <div className="mr-filter-method-row">
+                <div className="mr-filter-pills mr-filter-methods">
+                  {["all", "not_routed", "whatsapp", "review_link", "direct"].map(key => (
+                    <button type="button" key={key} aria-pressed={method === key}
+                      onClick={() => update("method", key === "all" ? "" : key)}>
+                      {key === "all" ? "All methods" : methodLabels[key as ReviewMethod]}
+                    </button>
+                  ))}
+                </div>
+                <p aria-live="polite">Showing {filtered.length} · newest first</p>
+              </div>
+            </div>
           </div>
-          <p className="mr-count-scope">
-            Counts match search and retreat; each group also respects the other
-            selected filter.
-          </p>
           {error ? (
             <div role="alert">
               {error}
@@ -461,7 +437,7 @@ export default function MedicalReviewAdminWorkspace() {
               {!filtered.length && (
                 <div className="mr-empty">
                   <h2>No matching reviews</h2>
-                  <p>Try another method, outcome, client or retreat.</p>
+                  <p>Try another type, status, method, client or retreat.</p>
                   <AppleButton
                     variant="secondary"
                     onClick={() => navigate(base, { replace: true })}

@@ -154,3 +154,22 @@ export function workspaceCounts(rows: MedicalReviewRequest[]) {
   });
   return { methods, outcomes };
 }
+
+export const reviewTypes: Record<string, { label: string; codes: string[] }> = {
+  all: { label: "All types", codes: [] },
+  ekg: { label: "EKG", codes: ["ekg", "ekg_review", "ceremony_ekg_review", "ceremony_ekg", "both"] },
+  liver: { label: "Liver panel", codes: ["liver", "liver_panel", "liver_panel_review", "both"] },
+  blood: { label: "Blood / electrolytes", codes: ["blood", "blood_panel", "blood_test", "electrolytes"] },
+  medication: { label: "Medications form", codes: ["meds", "medication", "medications", "medications_form", "medication_list", "medications_review"] },
+  questionnaire: { label: "Medical questionnaire", codes: ["questionnaire", "questionnaire_review", "medical_questionnaire"] },
+  psych: { label: "Psych screening", codes: ["psych_screening", "psychiatric_screening", "psychological_screening"] },
+};
+
+export function matchesReviewType(request: MedicalReviewRequest, type: string) {
+  if (!Object.prototype.hasOwnProperty.call(reviewTypes, type) || type === "all") return true;
+  const artifacts = (request.artifactIds || []).flatMap(artifact =>
+    typeof artifact === "object" && artifact ? [artifact.artifactType, artifact.documentType] : [],
+  );
+  return [request.requestType, request.documentType, request.artifactSnapshot?.documentType, ...artifacts]
+    .some(value => reviewTypes[type].codes.includes(String(value || "").trim().toLowerCase().replace(/[\s-]+/g, "_")));
+}

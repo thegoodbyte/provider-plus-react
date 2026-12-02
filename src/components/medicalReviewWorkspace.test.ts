@@ -4,6 +4,7 @@ import {
   outcomeOf,
   matchesWorkspaceSearch,
   workspaceCounts,
+  matchesReviewType,
 } from "./medicalReviewWorkspace";
 const row = (values: any = {}) =>
   ({
@@ -71,4 +72,14 @@ it("search matches actual client ID and authoritative booking number without tre
   for (const q of ["Jan Taborski", "#1349", "1566", "1354"])
     expect(matchesWorkspaceSearch(r, q)).toBe(true);
   expect(matchesWorkspaceSearch(r, "private note")).toBe(false);
+});
+
+
+it("filters by recorded test type, including combined and populated artifact records", () => {
+  expect(matchesReviewType(row({ requestType: "both" }), "ekg")).toBe(true);
+  expect(matchesReviewType(row({ requestType: "both" }), "liver")).toBe(true);
+  expect(matchesReviewType(row({ artifactIds: [{ artifactType: "medications_form" }] }), "medication")).toBe(true);
+  expect(matchesReviewType(row({ documentType: "psych screening" }), "psych")).toBe(true);
+  expect(matchesReviewType(row({ requestType: "blood_pressure_review" }), "blood")).toBe(false);
+  expect(matchesReviewType(row({ requestType: "general_clearance" }), "all")).toBe(true);
 });
