@@ -19,7 +19,7 @@ const statuses = {
 };
 const unknownStatus = { label: 'Unknown', priority: 5, style: 'bg-slate-100 text-slate-700' };
 
-export default function RetreatPaymentRequests({ retreatId }: { retreatId: string }) {
+export default function RetreatPaymentRequests({ retreatId, routePrefix = 'admin' }: { retreatId: string; routePrefix?: string }) {
   const [requests, setRequests] = useState<RetreatRequest[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -39,7 +39,7 @@ export default function RetreatPaymentRequests({ retreatId }: { retreatId: strin
 
   return (
     <section aria-label="Retreat payment requests" className="mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-slate-900">Payment requests</h2>
         <AppleButton variant="secondary" size="sm" type="button" onClick={() => setAttempt((value) => value + 1)}
           disabled={state === 'loading'} className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium disabled:opacity-50">
@@ -61,14 +61,14 @@ export default function RetreatPaymentRequests({ retreatId }: { retreatId: strin
             return (
               <li key={request._id} className="grid min-w-0 grid-cols-2 gap-3 py-3 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0 break-words">
-                  {request._id && <Link className="font-semibold text-blue-800 underline" to={`/admin/payment-requests/${encodeURIComponent(request._id)}`}>
+                  {request._id && <Link className="font-semibold text-blue-800 underline" to={`/${routePrefix}/payment-requests/${encodeURIComponent(request._id)}`}>
                     {reference ? `PR #${reference}` : 'Open request'}
                   </Link>}
                   <div className="mt-1 text-slate-700">{clientName || 'Client unavailable'}</div>
                 </div>
                 <div className="min-w-0 break-words text-slate-700">
                   {bookings.length ? bookings.map(([bookingId, booking]) => (
-                    <Link key={bookingId} className="block text-blue-800 underline" to={`/admin/bookings/${encodeURIComponent(bookingId)}`}>
+                    <Link key={bookingId} className="block text-blue-800 underline" to={`/${routePrefix}/bookings/${encodeURIComponent(bookingId)}`}>
                       {booking?.bookingNumber ? `Booking #${booking.bookingNumber}` : 'Linked booking'}
                     </Link>
                   )) : 'No booking linked'}

@@ -1,0 +1,7 @@
+.holistic-call-summary{min-width:0;padding:12px 14px;border-top:1px solid var(--re-colors-line);background:#f8fafc}
+.holistic-call-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.holistic-call-actions>div{display:grid;gap:3px}.holistic-call-actions strong{font-size:15px;color:#176c3b}.holistic-call-actions span,.holistic-call-note{font-size:12px;color:#475569}
+.holistic-create-request{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border-radius:8px;background:#1d4ed8;color:#fff;font-size:13px;font-weight:600;text-decoration:none}
+.holistic-create-request:hover{background:#1e40af}.holistic-create-request:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+.holistic-call-note{margin:10px 0}.holistic-call-summary>section{margin-bottom:0}
+@media(max-width:720px){.retreat-register-page:has(.holistic-view){width:100%;max-width:100%}.holistic-call-summary{padding:10px}.holistic-call-actions{align-items:flex-start}.holistic-call-summary h2{font-size:17px}}
