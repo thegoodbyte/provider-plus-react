@@ -9,7 +9,7 @@ const {createFixture} = require(path.join(api, 'test/guided-scratchpad.fixture.c
     f = await createFixture({ configureHttp: http => {
       // Remove only the inherited synthetic GET catalog so the real guarded
       // production controller/service handles retreat scoping and authorization.
-      const stack = http._router.stack;
+      const stack = (http.router || http._router).stack;
       const adapters = stack.filter(x => x.route?.path === '/payment-requests' && x.route.methods.get && String(x.route.stack[0].handle).includes('req.query.bookingId'));
       if (adapters.length !== 1) throw Error('Expected exactly one synthetic request catalog');
       stack.splice(stack.indexOf(adapters[0]), 1);

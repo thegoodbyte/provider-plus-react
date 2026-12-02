@@ -9,7 +9,9 @@ let child: ChildProcess, folder: string, f: any;
 test.beforeAll(async () => {
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'retreat-call-'));
   const file = path.join(folder, 'fixture.json');
-  child = spawn(process.execPath, ['scripts/retreat-call-fixture.cjs'], { env: {...process.env, TEST_FIXTURE_OUTPUT: file}, stdio: ['ignore', fs.openSync(path.join(folder, 'fixture.log'), 'w'), 'inherit'] });
+  const log = fs.openSync(path.join(folder, 'fixture.log'), 'w');
+  child = spawn(process.execPath, ['scripts/retreat-call-fixture.cjs'], { env: {...process.env, TEST_FIXTURE_OUTPUT: file}, stdio: ['ignore', log, log] });
+  fs.closeSync(log);
   await expect.poll(() => {
     if (child.exitCode !== null) throw Error('Fixture exited: ' + fs.readFileSync(path.join(folder, 'fixture.log'), 'utf8'));
     return fs.existsSync(file);
@@ -54,6 +56,7 @@ for (const width of [1440, 390]) test(`retreat call creates only the chosen retr
     await expect(page.getByPlaceholder('Search retreat by name or location')).toHaveValue('February call retreat - Synthetic location');
     await page.getByLabel('Base Booking Price *', {exact:true}).fill('1000');
     await page.getByLabel('Currency *', {exact:true}).selectOption('PLN');
+    await page.getByRole('region', {name:'Retreat accommodation'}).getByRole('combobox').selectOption('shared');
     await page.getByRole('button', {name:'Create Request', exact:true}).click();
     await expect(page).toHaveURL(/\/admin\/payment-requests$/);
     const after = await snapshot();

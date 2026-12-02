@@ -43,9 +43,12 @@ for (const width of [1440, 390]) {
     await a.locator('header').getByRole('button').first().click();
     await expect(a.getByRole('link', { name: 'PR #1402' })).toBeVisible();
     await page.getByRole('button', { name: 'Requirements', exact: true }).click();
+    await expect(a.getByRole('link', { name: 'PR #1402' })).toBeVisible();
+    await expect(b.getByRole('link', { name: 'PR #1403' })).toBeVisible();
     await expect(b.getByRole('link', { name: 'Create payment request' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: info.outputPath('multi-retreat-payments.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Dismiss loading message', exact: true }).click();
+    await page.locator('.holistic-groups').screenshot({ path: info.outputPath('multi-retreat-payments.png') });
     await b.getByRole('link', { name: 'Create payment request' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/payment-requests/new\\?retreatId=${second._id}$`));
     await expect(page.getByPlaceholder('Search retreat by name or location')).toHaveValue(`${second.name} - ${second.location}`);
