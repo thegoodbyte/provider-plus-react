@@ -104,7 +104,7 @@ for (const width of [1440, 390])
             : link.pathname + link.search),
       );
       await expect(client).toHaveURL(/\/login$/);
-      await client.getByLabel("Email Address").fill("alice@example.invalid");
+      await client.getByLabel("Email Address", { exact: true }).fill("alice@example.invalid");
       await client.getByLabel("Login PIN").fill("123456");
       await client.getByRole("button", { name: "Login", exact: true }).click();
       await expect(client).toHaveURL(
