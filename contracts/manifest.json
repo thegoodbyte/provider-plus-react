@@ -1,7 +1,7 @@
 {
   "format": 1,
   "files": {
-    "openapi.json": "c0f8a535202600edcd269c9d836d5800496bc96a5405d1fd27ad6358997b4c49",
+    "openapi.json": "5364de88b61923fb5f525ea1a705edb3033854c780c37af6fa824ef21f5cb9e6",
     "shared/domain.ts": "7ff68434cbfc6c32e34d8e9d05f7e00e33b82dcf87f82d74ede32febf48fdbc4",
     "shared/event-types.ts": "2493dc1629af3e63a641efdb00d3fd8a193ba63e362f5f8c8b08037312dd68cb",
     "shared/workflow-status.ts": "008442612d28acce417bc821f2379dea58a08dd8f1f6bfe8a333ef5b7d65be2c",

@@ -807,6 +807,14 @@ export type RecordBookingConfirmationHistoryDto = {
     sentEmailId?: string;
 };
 
+export type RedeemClientPinRecoveryDto = {
+    token: string;
+};
+
+export type RequestClientPinRecoveryDto = {
+    email: string;
+};
+
 export type Requirement = {
     [key: string]: unknown;
 };
@@ -1589,6 +1597,28 @@ export type AuthControllerClientLoginData = {
 
 export type AuthControllerClientLoginResponses = {
     201: unknown;
+};
+
+export type ClientPinRecoveryControllerRedeemData = {
+    body: RedeemClientPinRecoveryDto;
+    path?: never;
+    query?: never;
+    url: '/auth/client-pin-recovery/redeem';
+};
+
+export type ClientPinRecoveryControllerRedeemResponses = {
+    200: unknown;
+};
+
+export type ClientPinRecoveryControllerRequestData = {
+    body: RequestClientPinRecoveryDto;
+    path?: never;
+    query?: never;
+    url: '/auth/client-pin-recovery/request';
+};
+
+export type ClientPinRecoveryControllerRequestResponses = {
+    200: unknown;
 };
 
 export type AuthControllerCreateClientPortalHandoffData = {
