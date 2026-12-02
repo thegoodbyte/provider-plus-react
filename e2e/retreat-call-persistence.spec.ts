@@ -53,7 +53,7 @@ for (const width of [1440, 390]) test(`retreat call creates only the chosen retr
       const retreatPicker = page.getByPlaceholder('Search retreat by name or location');
       await expect(retreatPicker).toHaveValue('Synthetic guided retreat - Synthetic location');
       await retreatPicker.fill('February');
-      await page.getByText('February call retreat', {exact:true}).click();
+      await page.getByText('February call retreat (CALL-FEB)', {exact:true}).click();
     } else await group.getByRole('link', {name:'Create payment request'}).click();
     await expect(page.getByPlaceholder('Search retreat by name or location')).toHaveValue('February call retreat - Synthetic location');
     const client = page.getByPlaceholder('Search client by display number, name, or email');
