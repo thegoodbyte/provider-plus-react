@@ -188,6 +188,7 @@ const AppleLayout: React.FC = () => {
   });
   const [showSettings, setShowSettings] = useState(false);
   const { logout, user, startMedicalStaffPreview, stopImpersonation } = useAuth();
+  useEffect(() => { setAppMode(readStoredAppMode()); }, [user?._id, user?.id]);
   const workMode = useWorkMode();
   const staffFocus = useStaffFocus(user);
   const focusedWorkMode = user?.role === 'admin' && workMode.active;

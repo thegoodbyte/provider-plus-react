@@ -1,5 +1,6 @@
 import { authFetch, authService } from './authService';
 import { cacheService } from './cacheService';
+import { APP_MODE_STORAGE_KEY } from '../utils/appModeStorage';
 
 jest.mock('./cacheService', () => ({ cacheService: { clear: jest.fn() } }));
 const fetchMock = jest.fn();
@@ -85,6 +86,32 @@ describe('authService', () => {
 
   it('requires a session before user impersonation', async () => {
     await expect(authService.startUserImpersonation('u1')).rejects.toThrow('Not authenticated');
+  });
+
+  it('switches admin menus without leaking app mode and restores the original session after reload', async () => {
+    const owner={id:'owner',email:'owner@example.invalid',role:'admin',navPreference:'full' as const};
+    authService.storeSession({access_token:'owner-token',user:owner});
+    const mode=JSON.stringify({mode:'retreat',retreatId:'r1'});
+    localStorage.setItem(APP_MODE_STORAGE_KEY,mode);
+    const target={...session,user:{...session.user,id:'partner',navPreference:'simple',impersonatedBy:'owner',impersonationType:'user_impersonation'}};
+    fetchMock.mockResolvedValue(response(true,201,target));
+    await authService.startUserImpersonation('partner');
+    expect(authService.getUser().navPreference).toBe('simple');expect(localStorage.getItem(APP_MODE_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem('originalToken')).toBe('owner-token');
+    await expect(authService.startUserImpersonation('other')).rejects.toThrow('Return to your own account');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    localStorage.setItem(APP_MODE_STORAGE_KEY,JSON.stringify({mode:'shopping'}));
+    expect(authService.stopImpersonation()).toEqual(owner);
+    expect(authService.getToken()).toBe('owner-token');expect(localStorage.getItem(APP_MODE_STORAGE_KEY)).toBe(mode);
+    expect(localStorage.getItem('originalAppMode')).toBeNull();
+  });
+
+  it('keeps current session and menu untouched when login-as fails', async () => {
+    authService.storeSession({access_token:'owner-token',user:session.user});
+    localStorage.setItem(APP_MODE_STORAGE_KEY,'{"mode":"shopping"}');
+    const before={...localStorage};fetchMock.mockResolvedValue(response(false,403,{message:'Denied'}));
+    await expect(authService.startUserImpersonation('partner')).rejects.toThrow('Denied');
+    expect({...localStorage}).toEqual(before);
   });
 
   it('stops impersonation and restores the original user', () => {

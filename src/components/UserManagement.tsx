@@ -183,15 +183,15 @@ const UserManagement: React.FC = () => {
   };
 
   const handleImpersonateUser = async (targetUser: User) => {
-    if (targetUser.role === 'admin') {
-      showError('Admin users cannot be impersonated.');
+    if (currentUser?.role !== 'admin' || currentUser?.impersonatedBy || currentUser?.originalRole) {
+      showError('Return to your own administrator account before logging in as another user.');
       return;
     }
     if (!targetUser.isActive) {
       showError('Inactive users cannot be impersonated.');
       return;
     }
-    if (targetUser._id === currentUser?.id) {
+    if (targetUser._id === (currentUser?._id || currentUser?.id)) {
       showError('You cannot impersonate yourself.');
       return;
     }
@@ -459,7 +459,7 @@ const UserManagement: React.FC = () => {
                       >
                         <Icon icon={Key} className="w-4 h-4" />
                       </button>
-                      {user.role !== 'admin' && user.role !== 'staff' && user.isActive && user._id !== currentUser?.id && (
+                      {currentUser?.role === 'admin' && !currentUser?.impersonatedBy && !currentUser?.originalRole && user.role !== 'staff' && user.isActive && user._id !== (currentUser?._id || currentUser?.id) && (
                         <button
                           onClick={() => handleImpersonateUser(user)}
                           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-indigo-100 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-400"

@@ -1,6 +1,9 @@
 import { isFinanceWorkspace } from '../finance/financeScope';
 import { API_BASE_URL } from '../config/api.config';
 import { cacheService } from './cacheService';
+import { APP_MODE_STORAGE_KEY } from '../utils/appModeStorage';
+
+const ORIGINAL_APP_MODE_KEY = 'originalAppMode';
 
 interface LoginResponse {
   access_token: string;
@@ -10,6 +13,7 @@ interface LoginResponse {
     role: string;
     firstName?: string;
     lastName?: string;
+    navPreference?: 'full' | 'simple';
     originalRole?: string;
     impersonatedBy?: string;
     impersonatedByEmail?: string;
@@ -78,6 +82,7 @@ export const authService = {
     localStorage.removeItem('user');
     localStorage.removeItem('originalToken');
     localStorage.removeItem('originalUser');
+    localStorage.removeItem(ORIGINAL_APP_MODE_KEY);
   },
 
   async startMedicalStaffPreview(): Promise<LoginResponse> {
@@ -118,9 +123,8 @@ export const authService = {
       throw new Error('Not authenticated');
     }
 
-    if (!localStorage.getItem('originalToken')) {
-      localStorage.setItem('originalToken', token);
-      localStorage.setItem('originalUser', JSON.stringify(user));
+    if (user.impersonatedBy || user.originalRole || user.impersonationType || user.readOnly || user.accessType) {
+      throw new Error('Return to your own account before starting another login-as session');
     }
 
     const response = await fetch(`${API_BASE_URL}/auth/impersonate/users/${encodeURIComponent(userId)}`, {
@@ -137,6 +141,12 @@ export const authService = {
     }
 
     const data = await response.json();
+    // Preserve the original session only after a successful exchange. A failed
+    // request must not leave a stale return target or alter the current menu.
+    localStorage.setItem('originalToken', token);
+    localStorage.setItem('originalUser', JSON.stringify(user));
+    localStorage.setItem(ORIGINAL_APP_MODE_KEY, JSON.stringify(localStorage.getItem(APP_MODE_STORAGE_KEY)));
+    localStorage.removeItem(APP_MODE_STORAGE_KEY);
     cacheService.clear();
     localStorage.setItem('token', data.access_token);
     localStorage.setItem('user', JSON.stringify(data.user));
@@ -151,6 +161,13 @@ export const authService = {
     cacheService.clear();
     localStorage.setItem('token', originalToken);
     localStorage.setItem('user', originalUser);
+    const mode = localStorage.getItem(ORIGINAL_APP_MODE_KEY);
+    if (mode !== null) {
+      const restored = JSON.parse(mode);
+      if (typeof restored === 'string') localStorage.setItem(APP_MODE_STORAGE_KEY, restored);
+      else localStorage.removeItem(APP_MODE_STORAGE_KEY);
+      localStorage.removeItem(ORIGINAL_APP_MODE_KEY);
+    }
     localStorage.removeItem('originalToken');
     localStorage.removeItem('originalUser');
     return JSON.parse(originalUser);

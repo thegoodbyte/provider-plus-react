@@ -285,6 +285,7 @@ const smoke = [
         ["payment-request-duplication", "PAYMENT_REQUEST_DUPLICATION_FIXTURE", null, "factory"],
         ["invoice-drafts", "INVOICE_DRAFTS_FIXTURE", null, "factory"],
         ["nav-preference", "NAV_PREFERENCE_FIXTURE"],
+        ["admin-impersonation", "ADMIN_IMPERSONATION_FIXTURE"],
         ["scratchpad-broad", "SCRATCHPAD_FIXTURE_PATH", null, "scratchpad"],
         ["scratchpad-smoke", "SMOKE_SCRATCHPAD_FIXTURE_PATH", null, "scratchpad"],
         ["mrr-download", "MRR_VIEW_DOWNLOAD_FIXTURE", null, "frontend"],
