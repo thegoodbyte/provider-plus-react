@@ -1,6 +1,6 @@
 jest.mock('../services/roomInventoryApi', () => ({ roomInventoryApi: { paymentAccommodation: async () => ({ data: { options: [], rooms: [], configured: false, house: null } }), options: async () => ({data:[]}), preference: async () => ({data:{key:''}}) } }));
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PaymentRequestForm, { calculateRoomAdjustedPrice } from './PaymentRequestForm';
 import {
   bookingsApi, ceremoniesApi, clientsApi, paymentRequestsApi, paymentRequestTypesApi, paymentsApi, retreatsApi, revolutPaymentLinksApi,
@@ -103,6 +103,33 @@ describe('PaymentRequestForm', () => {
     fireEvent.change(await screen.findByLabelText('Client'), { target: { value: client1._id } });
     await screen.findByText(/Active booking defaults loaded/);
     expect(screen.getByLabelText('Retreat')).toHaveValue(retreat1._id);
+    expect(screen.getByLabelText('Requested Amount *')).toHaveValue(400);
+    expect(screen.getByLabelText('Currency *')).toHaveValue('PLN');
+  });
+
+  it('uses the manually changed retreat instead of the original call context', async () => {
+    setUp({ retreats: [retreat1, {...retreat1, _id: 'retreat-2', name: 'Other retreat'}], bookings: [{_id:'b2',retreatId:'retreat-2',status:'confirmed',totalAmount:500,amountPaid:100,currency:'PLN'}] });
+    view({paymentRequest:{retreatId:retreat1._id}});
+    fireEvent.change(await screen.findByLabelText('Retreat'), {target:{value:'retreat-2'}});
+    fireEvent.change(screen.getByLabelText('Client'), {target:{value:client1._id}});
+    await screen.findByText(/Active booking defaults loaded/);
+    expect(screen.getByLabelText('Retreat')).toHaveValue('retreat-2');
+    expect(screen.getByLabelText('Requested Amount *')).toHaveValue(400);
+  });
+
+  it('ignores a delayed booking response for the previous retreat after a manual switch', async () => {
+    let resolveOld!: (value: any) => void;
+    const old = {_id:'old',retreatId:retreat1._id,status:'confirmed',totalAmount:900,amountPaid:0,currency:'EUR'};
+    const current = {...old,_id:'current',retreatId:'retreat-2',totalAmount:500,amountPaid:100,currency:'PLN'};
+    setUp({retreats:[retreat1,{...retreat1,_id:'retreat-2',name:'Other retreat'}]});
+    (bookingsApi.getByClient as jest.Mock).mockImplementationOnce(() => new Promise(resolve => {resolveOld=resolve;})).mockResolvedValue({data:[old,current]});
+    view({paymentRequest:{retreatId:retreat1._id}});
+    fireEvent.change(await screen.findByLabelText('Client'),{target:{value:client1._id}});
+    await waitFor(() => expect(bookingsApi.getByClient).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Retreat'),{target:{value:'retreat-2'}});
+    await screen.findByText(/Active booking defaults loaded/);
+    await act(async () => {resolveOld({data:[old]});});
+    expect(screen.getByLabelText('Retreat')).toHaveValue('retreat-2');
     expect(screen.getByLabelText('Requested Amount *')).toHaveValue(400);
     expect(screen.getByLabelText('Currency *')).toHaveValue('PLN');
   });

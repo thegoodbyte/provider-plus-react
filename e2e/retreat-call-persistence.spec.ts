@@ -48,7 +48,13 @@ for (const width of [1440, 390]) test(`retreat call creates only the chosen retr
     await page.goto('/admin/retreats?view=holistic');
     const group = page.locator('.holistic-group').filter({has:page.getByText('CALL-FEB', {exact:true})});
     await expect(group).toContainText('4 places open');
-    await group.getByRole('link', {name:'Create payment request'}).click();
+    if (width === 390) {
+      await page.locator('.holistic-group').filter({has:page.getByText('GUIDE-949', {exact:true})}).getByRole('link', {name:'Create payment request'}).click();
+      const retreatPicker = page.getByPlaceholder('Search retreat by name or location');
+      await expect(retreatPicker).toHaveValue('Synthetic guided retreat - Synthetic location');
+      await retreatPicker.fill('February');
+      await page.getByText('February call retreat', {exact:true}).click();
+    } else await group.getByRole('link', {name:'Create payment request'}).click();
     await expect(page.getByPlaceholder('Search retreat by name or location')).toHaveValue('February call retreat - Synthetic location');
     const client = page.getByPlaceholder('Search client by display number, name, or email');
     await client.fill('Anna'); await client.press('ArrowDown'); await client.press('Enter');

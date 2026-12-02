@@ -124,6 +124,8 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
   });
 
   const createsBalance = !isEdit && Boolean(formData.bookingId) && formData.requestType === 'balance';
+  const hasRetreatContext = Boolean(resolveId(paymentRequest?.retreatId));
+  const bookingRetreatScope = hasRetreatContext ? formData.retreatId : '';
   const findExistingBalance = (requests: PaymentRequest[]) => requests.find(request =>
     resolveId(request.bookingId) === formData.bookingId && request.requestType === 'balance' && ['pending', 'sent', 'overdue'].includes(request.status || ''),
   );
@@ -202,10 +204,9 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       if (!active) return;
       // A call started from a retreat must not silently jump to the client's
       // booking at another retreat. The usual client-first defaults remain.
-      const selectedRetreatId = resolveId(paymentRequest?.retreatId);
       const activeBookings = (bookingsResponse.data || []).filter((booking) =>
         !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()) &&
-        (!selectedRetreatId || resolveId(booking.retreatId) === selectedRetreatId),
+        (!hasRetreatContext || resolveId(booking.retreatId) === bookingRetreatScope),
       );
       setBookings(activeBookings);
       if (!activeBookings.length) {
@@ -250,7 +251,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       if (active) setBookingDefaultsLoading(false);
     });
     return () => { active = false; };
-  }, [formData.clientId, isEdit, isDuplicate]);
+  }, [formData.clientId, isEdit, isDuplicate, hasRetreatContext, bookingRetreatScope]);
 
   // PPVC-?: the active-booking-default fill above is silent and forceful --
   // it auto-switches request type to "balance" and locks the price to the
