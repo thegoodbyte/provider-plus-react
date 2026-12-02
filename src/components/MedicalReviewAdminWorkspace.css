@@ -780,4 +780,5 @@
 @media (max-width: 900px) {
   .mr-filter-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .mr-filter-panel { padding: 14px; }
+  .mr-filter-pills button { min-height: var(--re-controlHeight); }
 }

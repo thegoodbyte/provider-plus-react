@@ -31,6 +31,10 @@ for (const width of [1440, 390]) {
     await page.reload();
     await expect(page.getByText('Showing 1 · newest first')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (width < 768) {
+      const target = await types.getByRole('button', { name: 'EKG', exact: true }).boundingBox();
+      expect(target!.height).toBeGreaterThanOrEqual(44);
+    }
     await page.locator('.mr-filter-panel').screenshot({ path: info.outputPath('filters.png') });
   });
 }

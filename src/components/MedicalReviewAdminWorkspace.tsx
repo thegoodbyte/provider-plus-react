@@ -252,8 +252,8 @@ export default function MedicalReviewAdminWorkspace() {
               <span className="mr-filter-label">Type</span>
               <div className="mr-filter-pills">
                 {Object.entries(reviewTypes).map(([key, { label }]) => (
-                  <button type="button" key={key} aria-pressed={type === key}
-                    onClick={() => update("type", key === "all" ? "" : key)}>{label}</button>
+                  <AppleButton variant="ghost" type="button" key={key} aria-pressed={type === key}
+                    onClick={() => update("type", key === "all" ? "" : key)}>{label}</AppleButton>
                 ))}
               </div>
             </div>
@@ -262,12 +262,12 @@ export default function MedicalReviewAdminWorkspace() {
               <div className="mr-filter-pills">
                 {(["all", "pending", "approved", "info", "declined",
                   ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<"all" | ReviewOutcome>).map(key => (
-                  <button type="button" key={key} aria-pressed={outcome === key}
+                  <AppleButton variant="ghost" type="button" key={key} aria-pressed={outcome === key}
                     onClick={() => update("outcome", key === "all" ? "" : key)}>
                     <i aria-hidden="true" className={`mr-filter-dot mr-filter-dot-${key}`} />
                     {key === "all" ? "All statuses" : key === "info" ? "More info" : outcomeLabels[key as ReviewOutcome]}
                     <span className="mr-filter-count">{outcomeCounts[key]}</span>
-                  </button>
+                  </AppleButton>
                 ))}
               </div>
             </div>
@@ -276,10 +276,10 @@ export default function MedicalReviewAdminWorkspace() {
               <div className="mr-filter-method-row">
                 <div className="mr-filter-pills mr-filter-methods">
                   {["all", "not_routed", "whatsapp", "review_link", "direct"].map(key => (
-                    <button type="button" key={key} aria-pressed={method === key}
+                    <AppleButton variant="ghost" type="button" key={key} aria-pressed={method === key}
                       onClick={() => update("method", key === "all" ? "" : key)}>
                       {key === "all" ? "All methods" : methodLabels[key as ReviewMethod]}
-                    </button>
+                    </AppleButton>
                   ))}
                 </div>
                 <p aria-live="polite">Showing {filtered.length} · newest first</p>
