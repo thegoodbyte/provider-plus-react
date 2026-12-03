@@ -16,8 +16,8 @@ import { Card } from "./ui";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import MedicalReviewWorkspaceActions from "./MedicalReviewWorkspaceActions";
 import MedicalReviewAdminDetail from "./MedicalReviewAdminDetail";
+import { ReviewAssignee, ReviewDocumentIcons, ReviewSentTime } from "./MedicalReviewQueueCells";
 import {
-  assigneeName,
   clientName,
   clientNumber,
   detailedStatus,
@@ -353,14 +353,15 @@ export default function MedicalReviewAdminWorkspace() {
                             )}
                           </small>
                         </td>
-                        <td>
+                        <td className="mr-document-cell">
                           <AppleButton
                             variant="ghost"
                             className="mr-document-link"
                             title={documentTitle(r)}
+                            aria-label={`Open document: ${documentTitle(r)}`}
                             onClick={() => open(r)}
                           >
-                            {documentTitle(r)}
+                            <ReviewDocumentIcons request={r} />
                           </AppleButton>
                           <small>
                             {
@@ -381,8 +382,8 @@ export default function MedicalReviewAdminWorkspace() {
                         <td>
                           <Badge request={r} />
                         </td>
-                        <td>{assigneeName(r)}</td>
-                        <td>{displayTime(sentTime(r))}</td>
+                        <td className="mr-assignee-cell"><ReviewAssignee request={r} /></td>
+                        <td className="mr-sent-cell"><ReviewSentTime value={sentTime(r)} /></td>
                         <td>{displayTime(r.reviewedAt)}</td>
                         <td>
                           <MedicalReviewWorkspaceActions
@@ -418,10 +419,10 @@ export default function MedicalReviewAdminWorkspace() {
                         <Method request={r} />
                         <Badge request={r} />
                       </div>
-                      <p>
-                        {assigneeName(r)} ·{" "}
+                      <p className="mr-card-assignment">
+                        <ReviewAssignee request={r} />{" "}
                         {sentTime(r)
-                          ? "sent " + displayTime(sentTime(r))
+                          ? <><span>Sent </span><ReviewSentTime value={sentTime(r)} /></>
                           : "Not sent"}
                       </p>
                     </AppleButton>

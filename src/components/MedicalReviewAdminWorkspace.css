@@ -114,12 +114,58 @@
   font-size: 12px;
 }
 .mr-document-link {
-  max-width: 170px !important;
-  display: block !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap !important;
-  text-align: left;
+  padding: 2px !important;
+  min-width: 44px;
+  min-height: 44px;
+}
+.mr-document-icons {
+  display: inline-flex;
+  gap: 4px;
+}
+.mr-document-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--re-radius-control, 8px);
+}
+.mr-assignee-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e8e7fb;
+  color: #37308b;
+  font-size: 13px;
+  font-weight: 650;
+}
+.mr-assignee-unassigned {
+  background: #f0efec;
+  color: #746e65;
+}
+.mr-table .mr-assignee-cell {
+  width: 76px;
+  text-align: center;
+}
+.mr-table .mr-document-cell {
+  width: 96px;
+}
+.mr-sent-time {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mr-sent-time small {
+  display: block;
+}
+.mr-card-assignment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .mr-badge {
   display: inline-flex;
