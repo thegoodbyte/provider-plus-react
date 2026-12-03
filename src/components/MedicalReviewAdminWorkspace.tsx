@@ -17,6 +17,8 @@ import { apiErrorMessage } from "../utils/apiErrorMessage";
 import MedicalReviewWorkspaceActions from "./MedicalReviewWorkspaceActions";
 import MedicalReviewAdminDetail from "./MedicalReviewAdminDetail";
 import MedicalReviewQueueViews, { medicalReviewQueueHref } from "./MedicalReviewQueueViews";
+import MedicalReviewFutureFilter, { useMedicalReviewToday } from "./MedicalReviewFutureFilter";
+import { isFutureMedicalReview } from "./medicalReviewFuture";
 import { ReviewAssignee, ReviewDocumentIcons, ReviewSentTime } from "./MedicalReviewQueueCells";
 import {
   clientName,
@@ -47,6 +49,7 @@ export default function MedicalReviewAdminWorkspace() {
     location = useLocation(),
     navigate = useNavigate();
   const params = new URLSearchParams(location.search),
+    futureOnly = params.get("futureOnly") === "1",
     search = params.get("q") || "",
     type = params.get("type") || "all",
     method = params.get("method") || "all",
@@ -63,6 +66,7 @@ export default function MedicalReviewAdminWorkspace() {
     [detailLoading, setDetailLoading] = useState(false),
     [attempt, setAttempt] = useState(0);
   const mainScroll = useRef(0);
+  const today = useMedicalReviewToday();
   const queueRef = useRef<HTMLDivElement>(null),
     [scroll, setScroll] = useState(0);
   const update = (key: string, value: string) => {
@@ -147,9 +151,10 @@ export default function MedicalReviewAdminWorkspace() {
       rows.filter(
         (r) =>
           matchesWorkspaceSearch(r, search) && matchesReviewType(r, type) &&
+          (!futureOnly || isFutureMedicalReview(r, today)) &&
           (!retreat || recordId(r.retreatId) === retreat),
       ),
-    [rows, search, retreat, type],
+    [rows, search, retreat, type, futureOnly, today],
   );
   const counts = workspaceCounts(scoped),
     outcomeCounts = workspaceCounts(
@@ -252,6 +257,7 @@ export default function MedicalReviewAdminWorkspace() {
           <MedicalReviewQueueViews />
           <AppleButton variant="secondary" onClick={() => navigate(medicalReviewQueueHref(location.search, "grouped", true))}>Create bucket</AppleButton>
         </div>
+        <MedicalReviewFutureFilter />
         <Card className="mr-queue-card">
           <div className="mr-filter-panel">
             <div className="mr-filter-row" role="group" aria-label="Review types">

@@ -3,6 +3,8 @@ import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
 import AppleButton from './AppleButton';
 import MedicalReviewQueueViews from './MedicalReviewQueueViews';
 import { methodOf } from './medicalReviewWorkspace';
+import MedicalReviewFutureFilter, { useMedicalReviewToday } from './MedicalReviewFutureFilter';
+import { isFutureMedicalReview, isFutureMedicalReviewGroup } from './medicalReviewFuture';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
 import MedicalReviewQueueTable, { QueueDate, WhatsAppMark } from './MedicalReviewQueueTable';
@@ -150,6 +152,8 @@ const isPendingReview = (request: MedicalReviewRequest) => isPendingMedicalRevie
 const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsapp' }> = ({ workspaceView }) => {
   const navigate = useMedicalReviewToolsNavigate();
   const location = useLocation();
+  const futureOnly = new URLSearchParams(location.search).get('futureOnly') === '1';
+  const today = useMedicalReviewToday();
   const { user } = useAuth();
   const isMedicalRoute = location.pathname.startsWith('/medical');
   const basePath = isMedicalRoute ? '/medical/review-requests' : '/admin/medical-review-requests';
@@ -427,6 +431,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
 
   const filteredRequests = useMemo(() => {
     const filtered = requests.filter((request) => {
+      if (futureOnly && !isFutureMedicalReview(request, today, retreatOptions)) return false;
       if (followUpOnly && !request.followUpRequired) return false;
       if (filterRetreatId && getRequestRetreatId(request) !== filterRetreatId) return false;
       if (!matchesReviewRequestFilters(request, { searchTerm, typeFilter, dateFrom, dateTo })) return false;
@@ -443,7 +448,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
         || date(b) - date(a)
         || Number(b.display_id || 0) - Number(a.display_id || 0);
     });
-  }, [activeView, dateFrom, dateTo, filterAdvisorId, filterRetreatId, filterStatus, followUpOnly, pendingOnly, requests, searchTerm, typeFilter]);
+  }, [activeView, dateFrom, dateTo, filterAdvisorId, filterRetreatId, filterStatus, followUpOnly, pendingOnly, requests, searchTerm, typeFilter, futureOnly, today, retreatOptions]);
 
   useEffect(() => {
     const followUp = new URLSearchParams(location.search).get('followUp') === '1';
@@ -471,6 +476,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
 
   const visibleGroups = useMemo(() => {
     return groups
+      .filter(group => !futureOnly || isFutureMedicalReviewGroup(group, today, retreatOptions))
       .map((group) => {
         const requestsForGroup = (group.reviewRequestIds || [])
           .map((requestId) => requestById.get(requestId))
@@ -487,7 +493,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
         };
       })
       .filter((group) => Boolean(group._id));
-  }, [groups, requestById]);
+  }, [groups, requestById, futureOnly, today, retreatOptions]);
 
   const isPastPacket = useCallback((group: MedicalReviewGroup) => {
     const end = parseLocalPacketDate(group.endDate);
@@ -1032,6 +1038,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
         </div>
       </div>
 
+      <MedicalReviewFutureFilter />
       <div className="mb-4 flex items-center justify-end gap-2">
         <div className="mrr-queue-filters grid min-w-0 w-full flex-1 grid-cols-2 gap-2 xl:grid-cols-[minmax(0,1fr)_220px_150px_150px_150px]">
           <label className="col-span-2 xl:col-span-1 min-w-0 text-sm font-medium">Search
