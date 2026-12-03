@@ -35,7 +35,7 @@ for (const width of [1440, 390]) {
     await methods.getByRole('button', { name: 'Review link', exact: true }).click();
     await statuses.getByRole('button', { name: 'Advisor replied · confirm 1' }).click();
     await expect(page.getByText('Showing 1 · newest first')).toBeVisible();
-    await expect(page.getByText('Advisor replied · confirm', { exact: true }).last()).toBeVisible();
+    await expect(page.locator('.mr-confirm:visible')).toHaveText('Advisor replied · confirm');
     await page.reload();
     await expect(statuses.getByRole('button', { name: 'Advisor replied · confirm 1' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Showing 1 · newest first')).toBeVisible();
