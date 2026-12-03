@@ -53,12 +53,18 @@ export const outcomeOf = (r: MedicalReviewRequest): ReviewOutcome => {
     return "pending";
   return "other";
 };
+export const advisorReplyStatusLabel = "Advisor replied · confirm";
+
+export const isAdvisorReplyAwaitingConfirmation = (r: MedicalReviewRequest) =>
+  Boolean(r.advisorAnswer && !r.reviewDecision) &&
+  outcomeOf(r) === "pending" &&
+  methodOf(r) !== "direct";
+
 export const detailedStatus = (r: MedicalReviewRequest) => {
   const group = outcomeOf(r);
   if (group === "pending" && methodOf(r) === "direct")
     return "Awaiting your decision";
-  if (group === "pending" && r.advisorAnswer)
-    return "Advisor replied · confirm";
+  if (isAdvisorReplyAwaitingConfirmation(r)) return advisorReplyStatusLabel;
   return (
     (
       {
@@ -172,6 +178,7 @@ export function workspaceCounts(rows: MedicalReviewRequest[]) {
     all: rows.length,
     pending: 0,
     not_sent: 0,
+    advisor_replied: 0,
     approved: 0,
     info: 0,
     declined: 0,
@@ -181,6 +188,7 @@ export function workspaceCounts(rows: MedicalReviewRequest[]) {
     methods[methodOf(r)]++;
     outcomes[outcomeOf(r)]++;
     if (isNotSentYet(r)) outcomes.not_sent++;
+    if (isAdvisorReplyAwaitingConfirmation(r)) outcomes.advisor_replied++;
   });
   return { methods, outcomes };
 }
