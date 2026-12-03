@@ -82,6 +82,19 @@
 .mr-table-scroll {
   overflow-x: auto;
 }
+.mr-queue-navigation, .mr-queue-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mr-queue-navigation {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.mr-queue-views button {
+  min-height: 44px;
+}
 .mr-table {
   width: 100%;
   border-collapse: collapse;

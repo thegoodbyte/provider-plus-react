@@ -16,6 +16,7 @@ import { Card } from "./ui";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import MedicalReviewWorkspaceActions from "./MedicalReviewWorkspaceActions";
 import MedicalReviewAdminDetail from "./MedicalReviewAdminDetail";
+import MedicalReviewQueueViews, { medicalReviewQueueHref } from "./MedicalReviewQueueViews";
 import { ReviewAssignee, ReviewDocumentIcons, ReviewSentTime } from "./MedicalReviewQueueCells";
 import {
   clientName,
@@ -247,6 +248,10 @@ export default function MedicalReviewAdminWorkspace() {
             />
           </div>
         </header>
+        <div className="mr-queue-navigation">
+          <MedicalReviewQueueViews />
+          <AppleButton variant="secondary" onClick={() => navigate(medicalReviewQueueHref(location.search, "grouped", true))}>Create bucket</AppleButton>
+        </div>
         <Card className="mr-queue-card">
           <div className="mr-filter-panel">
             <div className="mr-filter-row" role="group" aria-label="Review types">

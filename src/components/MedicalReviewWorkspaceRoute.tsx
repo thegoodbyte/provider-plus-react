@@ -15,6 +15,10 @@ export default function MedicalReviewWorkspaceRoute({
 }) {
   const { user } = useAuth(),
     location = useLocation();
+  const queue = new URLSearchParams(location.search).get("queue");
+  if (!detail && user?.role === "admin" && ["grouped", "whatsapp"].includes(queue || "") &&
+      new URLSearchParams(location.search).get("view") !== "tools" && new URLSearchParams(location.search).get("followUp") !== "1")
+    return <MedicalReviewRequestsGrid workspaceView={queue as "grouped" | "whatsapp"} />;
   if (
     user?.role === "admin" &&
     new URLSearchParams(location.search).get("view") !== "tools" &&

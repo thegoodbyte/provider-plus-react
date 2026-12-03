@@ -1,6 +1,7 @@
 import MedicalAdvisorHandoffDialog from './MedicalAdvisorHandoffDialog';
 import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
 import AppleButton from './AppleButton';
+import MedicalReviewQueueViews from './MedicalReviewQueueViews';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
 import MedicalReviewQueueTable, { QueueDate, WhatsAppMark } from './MedicalReviewQueueTable';
@@ -145,7 +146,7 @@ const statusRowClass = Object.fromEntries(Object.entries(medicalReviewStatusPres
 const normalizeReviewStatus = (value?: string) => String(value || '').trim().toLowerCase();
 const isPendingReview = (request: MedicalReviewRequest) => isPendingMedicalReviewStatus(request.status);
 
-const MedicalReviewRequestsGrid: React.FC = () => {
+const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsapp' }> = ({ workspaceView }) => {
   const navigate = useMedicalReviewToolsNavigate();
   const location = useLocation();
   const { user } = useAuth();
@@ -159,8 +160,8 @@ const MedicalReviewRequestsGrid: React.FC = () => {
   const [requests, setRequests] = useState<EnrichedReviewRequest[]>([]);
   const [groups, setGroups] = useState<MedicalReviewGroup[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterRetreatId, setFilterRetreatId] = useState('');
+  const [searchTerm, setSearchTerm] = useState(new URLSearchParams(location.search).get('q') || '');
+  const [filterRetreatId, setFilterRetreatId] = useState(new URLSearchParams(location.search).get('retreat') || '');
   const [typeFilter, setTypeFilter] = useState<MedicalReviewTypeFilter>('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -168,7 +169,8 @@ const MedicalReviewRequestsGrid: React.FC = () => {
   const [pendingOnly, setPendingOnly] = useState(false);
   const [followUpOnly, setFollowUpOnly] = useState(new URLSearchParams(location.search).get('followUp') === '1');
   const [filterAdvisorId, setFilterAdvisorId] = useState('all');
-  const [activeView, setActiveView] = useState<'grouped' | 'all' | 'whatsapp'>('all');
+  const [activeView, setActiveView] = useState<'grouped' | 'all' | 'whatsapp'>(workspaceView || 'all');
+  useEffect(() => { if (workspaceView) setActiveView(workspaceView); }, [workspaceView]);
   const [advisors, setAdvisors] = useState<User[]>([]);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [groupTitle, setGroupTitle] = useState('');
@@ -747,6 +749,15 @@ const MedicalReviewRequestsGrid: React.FC = () => {
     setGroupModalOpen(true);
   };
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!loading && canManageRequests && workspaceView && params.get('createBucket') === '1') {
+      openGroupModal();
+      params.delete('createBucket');
+      navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
+    }
+  }, [loading, workspaceView, canManageRequests, location.search]);
+
   const openEditGroupModal = (group: MedicalReviewGroup) => {
     setEditingGroupId(group._id || '');
     setEditingGroupTitle(group.title || '');
@@ -967,7 +978,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
           <h1 className="text-2xl font-semibold text-gray-900">Medical review queue</h1>
           <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} awaiting review · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
           <div className="mrr-channel-legend"><span><span className="mrr-legend-icon"><WhatsAppMark /></span>Not via WhatsApp</span><span title="Handling channel only; the review decision is shown separately"><span className="mrr-legend-icon mrr-whatsapp-active"><WhatsAppMark /></span>Handled via WhatsApp</span></div>
-          <div className="mrr-view-tabs mt-3 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+          {workspaceView ? <MedicalReviewQueueViews active={workspaceView} /> : <div className="mrr-view-tabs mt-3 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
             <button
               type="button"
               onClick={() => setActiveView('all')}
@@ -989,7 +1000,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
             >
               WhatsApp handled
             </button>
-          </div>
+          </div>}
         </div>
         <div className="mrr-queue-toolbar flex flex-wrap items-center gap-2">
           <button
@@ -1006,7 +1017,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
                 className="inline-flex w-auto shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
               >
                 <Icon icon={LinkIcon} className="h-4 w-4" />
-                Create Group
+                {workspaceView ? 'Create bucket' : 'Create Group'}
               </button>
               <button
                 onClick={() => navigate(`${basePath}/new`)}
@@ -1148,7 +1159,7 @@ const MedicalReviewRequestsGrid: React.FC = () => {
                   className="inline-flex w-auto shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
                 >
                   <Icon icon={LinkIcon} className="h-4 w-4" />
-                  Create Group
+                  {workspaceView ? 'Create bucket' : 'Create Group'}
                 </button>
               </div>
             </div>
