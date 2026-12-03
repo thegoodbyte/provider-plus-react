@@ -16,12 +16,16 @@ export function useMedicalReviewToday() {
 }
 export default function MedicalReviewFutureFilter() {
   const location = useLocation(), navigate = useNavigate();
-  const checked = new URLSearchParams(location.search).get("futureOnly") === "1";
+  const fromUrl = new URLSearchParams(location.search).get("futureOnly") === "1";
+  const [checked, setChecked] = useState(fromUrl);
+  useEffect(() => setChecked(fromUrl), [fromUrl]);
   return <div className="mr-future-filter">
     <label title="Uses the retreat end calendar day. Today, ongoing retreats and reviews without dates remain visible.">
       <input type="checkbox" checked={checked} onChange={event => {
+        const next = event.target.checked;
+        setChecked(next);
         const params = new URLSearchParams(location.search);
-        event.target.checked ? params.set("futureOnly", "1") : params.delete("futureOnly");
+        next ? params.set("futureOnly", "1") : params.delete("futureOnly");
         params.delete("page");
         navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
       }} />
