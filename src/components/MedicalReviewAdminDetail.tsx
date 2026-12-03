@@ -8,6 +8,7 @@ import { Card } from "./ui";
 import MedicalReviewDocumentViewer from "./MedicalReviewDocumentViewer";
 import MedicalAdvisorHandoff from "./MedicalAdvisorHandoff";
 import MedicalReviewClientMessages from "./MedicalReviewClientMessages";
+import MedicalReviewClientComposer from "./MedicalReviewClientComposer";
 import MedicalReviewFollowUpButton from "./MedicalReviewFollowUpButton";
 import MrrWhatsappDownloadButton from "./MrrWhatsappDownloadButton";
 import MedicalReviewBookingLink from "./MedicalReviewBookingLink";
@@ -44,6 +45,7 @@ export default function MedicalReviewAdminDetail({
   backHref: string;
 }) {
   const [fileReviews, setFileReviews] = useState(request.fileReviews);
+  const [messagesRefresh, setMessagesRefresh] = useState(0);
   const [decision, setDecision] = useState(request.reviewDecision || ""),
     [notes, setNotes] = useState(
       request.medicalStaffNotes ||
@@ -430,6 +432,7 @@ export default function MedicalReviewAdminDetail({
             </details>
           </Card>
           <Card className="mr-card">
+            {role === "admin" && <MedicalReviewClientComposer key={request._id} request={request} onSaved={onSaved} onEmailed={() => { setMessagesRefresh(value => value + 1); onRefresh(); }} />}
             <details>
               <summary>
                 Client messages · notified{" "}
@@ -458,7 +461,7 @@ export default function MedicalReviewAdminDetail({
               </AppleButton>
               <MedicalReviewClientMessages
                 requestId={request._id!}
-                refreshKey={request.clientNotificationCount || 0}
+                refreshKey={(request.clientNotificationCount || 0) + messagesRefresh}
               />
             </details>
           </Card>

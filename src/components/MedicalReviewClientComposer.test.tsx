@@ -1,0 +1,35 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import MedicalReviewClientComposer from './MedicalReviewClientComposer';
+import { medicalReviewRequestsApi as api } from '../services/api';
+jest.mock('../services/api', () => ({ medicalReviewRequestsApi: { getContext: jest.fn(), updateClientVisibleAdminNote: jest.fn(), translateClientVisibleAdminNote: jest.fn(), emailClientVisibleAdminNote: jest.fn() } }));
+const request: any = { _id: 'one', clientId: { firstName: 'Synthetic' }, advisorAnswer: { notes: 'Stop all PRIVATE' }, medicalStaffNotes: 'PRIVATE' };
+const mount = () => render(<MedicalReviewClientComposer request={request} onSaved={jest.fn()} onEmailed={jest.fn()} />);
+beforeEach(() => { jest.resetAllMocks(); (api.getContext as jest.Mock).mockResolvedValue({ data: { client: { language: 'pl' } } }); (api.updateClientVisibleAdminNote as jest.Mock).mockImplementation((_id, source) => Promise.resolve({ data: { ...request, clientVisibleAdminNote: source } })); });
+it('keeps private advice out of composer and retains English source after translating; changed source requires a fresh preview', async () => {
+  (api.translateClientVisibleAdminNote as jest.Mock).mockResolvedValue({ data: { clientVisibleAdminNoteTranslations: { pl: { text: 'Polski tekst' } } } });
+  (api.emailClientVisibleAdminNote as jest.Mock).mockResolvedValue({ data: { emailSent: true, message: 'Client message emailed.' } });
+  mount(); const input = screen.getByRole('textbox'); expect(input).toHaveValue('');
+  fireEvent.change(input, { target: { value: 'Client safe explanation' } });
+  await waitFor(() => expect(screen.getByText(/Client language: Polish/)).toBeVisible());
+  expect(screen.getByRole('button', { name: 'Save & email client' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Translate for client' }));
+  await screen.findByText('Polski tekst'); expect(input).toHaveValue('Client safe explanation');
+  expect(api.emailClientVisibleAdminNote).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Save & email client' }));
+  await screen.findByText('Client message emailed.');
+  expect(api.updateClientVisibleAdminNote).toHaveBeenLastCalledWith('one', 'Client safe explanation');
+  expect(api.emailClientVisibleAdminNote).toHaveBeenCalledTimes(1);
+  fireEvent.change(input, { target: { value: 'Edited explanation' } });
+  expect(screen.getByRole('button', { name: 'Save & email client' })).toBeDisabled();
+});
+it('failed save prevents email and allows retry without losing the draft', async () => {
+  (api.getContext as jest.Mock).mockResolvedValue({ data: { client: { language: 'en' } } });
+  (api.updateClientVisibleAdminNote as jest.Mock).mockRejectedValueOnce(new Error('Save failed'));
+  (api.emailClientVisibleAdminNote as jest.Mock).mockResolvedValue({ data: { emailSent: true } });
+  mount(); fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Safe text' } });
+  const button = screen.getByRole('button', { name: 'Save & email client' }); await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button); await screen.findByRole('alert'); expect(api.emailClientVisibleAdminNote).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox')).toHaveValue('Safe text'); fireEvent.click(button);
+  await waitFor(() => expect(api.emailClientVisibleAdminNote).toHaveBeenCalledTimes(1));
+});

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import MedicalReviewAdminDetail from "./MedicalReviewAdminDetail";
 import { medicalReviewRequestsApi } from "../services/api";
 jest.mock("../services/api", () => ({
-  medicalReviewRequestsApi: { setReviewMethod: jest.fn(), review: jest.fn() },
+  medicalReviewRequestsApi: { setReviewMethod: jest.fn(), review: jest.fn(), getContext: jest.fn().mockResolvedValue({ data: { client: { language: "en" } } }) },
 }));
 jest.mock("./MedicalReviewDocumentViewer", () => () => (
   <div>Real document viewer boundary</div>
@@ -14,6 +14,7 @@ jest.mock("./MedicalReviewClientMessages", () => () => null);
 jest.mock("./MedicalReviewFollowUpButton", () => () => null);
 jest.mock("./MrrWhatsappDownloadButton", () => () => null);
 jest.mock("./MedicalReviewBookingLink", () => () => null);
+beforeEach(() => { (medicalReviewRequestsApi.getContext as jest.Mock).mockResolvedValue({ data: { client: { language: "en" } } }); });
 const base: any = {
   _id: "r",
   display_id: 1566,
@@ -33,13 +34,13 @@ const base: any = {
     answeredAt: "2026-11-30T10:00:00Z",
   },
 };
-const mount = (r = base, onSaved = jest.fn()) =>
+const mount = (r = base, onSaved = jest.fn(), role = "admin") =>
   render(
     <MemoryRouter>
       <MedicalReviewAdminDetail
         request={r}
         advisors={[]}
-        role="admin"
+        role={role}
         onSaved={onSaved}
         onRefresh={jest.fn()}
         backHref="/admin/medical-review-requests?q=Jan"
@@ -89,3 +90,5 @@ it("does not save a changed routing selection or a clinical decision until expli
     ),
   );
 });
+
+it("does not expose client message writes to medical staff", () => { mount(base, jest.fn(), "medical_staff"); expect(screen.queryByRole("region", { name: "Message to client" })).not.toBeInTheDocument(); });
