@@ -115,8 +115,12 @@ describe('MedicalReviewGroupPage', () => {
     renderPage();
     await screen.findByText('Maria S.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy packet link' }));
+    // jsdom does not apply the responsive CSS; verify both mobile and desktop actions.
+    const copyButtons = screen.getAllByRole('button', { name: 'Copy packet link' });
+    expect(copyButtons).toHaveLength(2);
+    copyButtons.forEach(button => fireEvent.click(button));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/medical/review-groups/group-1`));
+    expect(writeText).toHaveBeenCalledTimes(2);
   });
 });
