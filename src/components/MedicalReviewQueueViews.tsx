@@ -11,7 +11,8 @@ export function medicalReviewQueueHref(search: string, view: MedicalReviewQueueV
   params.delete("createBucket");
   view === "all" ? params.delete("queue") : params.set("queue", view);
   if (createBucket) params.set("createBucket", "1");
-  return "/admin/medical-review-requests" + (params.size ? "?" + params.toString() : "");
+  const query = params.toString();
+  return "/admin/medical-review-requests" + (query ? "?" + query : "");
 }
 export default function MedicalReviewQueueViews({ active = "all" }: { active?: MedicalReviewQueueView }) {
   const location = useLocation(), navigate = useNavigate();
