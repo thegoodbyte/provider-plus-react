@@ -1,5 +1,6 @@
 import { MedicalReviewGroup, MedicalReviewRequest, Retreat } from '../types';
 import { medicalReviewStatusPriority } from './medicalReviewStatus';
+import { methodOf } from './medicalReviewWorkspace';
 
 export { medicalReviewStatusPriority } from './medicalReviewStatus';
 
@@ -199,7 +200,7 @@ export const groupWhatsappHandledByRetreat = <T extends MedicalReviewRequest & {
   const retreatCode = (retreat?: Retreat) => retreat?.retreatCode || retreat?.code || retreat?.name || 'Unknown Retreat';
   const retreatIdOf = (request: T) => (typeof request.retreatId === 'string' ? request.retreatId : request.retreatId?._id) || 'unknown';
 
-  const handled = requests.filter((request) => request.reviewChannel === 'whatsapp' && matchesReviewRequestFilters(request, filters));
+  const handled = requests.filter((request) => methodOf(request) === 'whatsapp' && matchesReviewRequestFilters(request, filters));
   const byRetreat = new Map<string, WhatsappHandledRetreatGroup<T>>();
   handled.forEach((request) => {
     const retreatId = retreatIdOf(request);

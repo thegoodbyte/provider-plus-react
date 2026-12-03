@@ -11,6 +11,8 @@ for (const width of [1440, 390]) test(`admin queue views and real bucket creatio
   // Wire the actual production group service into the actual authenticated controller.
   f.app.get(Controller).groupsService = new Groups(f.models.MedicalReviewGroup, f.models.MedicalReviewRequest, f.models.User, f.models.AuditLog);
   const seed = await f.seed(), writes: string[] = [];
+  await f.models.MedicalReviewRequest.updateOne({ _id: seed.beta._id }, { $set: { reviewMethod: 'whatsapp', reviewChannel: 'internal' } });
+  await f.models.MedicalReviewRequest.updateOne({ _id: seed.alpha._id }, { $set: { reviewMethod: 'review_link', reviewChannel: 'whatsapp' } });
   try {
     await page.setViewportSize({ width, height: 1000 });
     await page.addInitScript(token => { localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify({ role: 'admin', email: 'admin@example.invalid' })); }, f.tokens.admin);
@@ -36,6 +38,8 @@ for (const width of [1440, 390]) test(`admin queue views and real bucket creatio
     await views().getByRole('button', { name: 'WhatsApp handled', exact: true }).click();
     await expect(page).toHaveURL(/queue=whatsapp/);
     await expect(views().getByRole('button', { name: 'WhatsApp handled', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '#' + seed.beta.display_id, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '#' + seed.alpha.display_id, exact: true })).toHaveCount(0);
     await views().getByRole('button', { name: 'All', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Medical reviews', exact: true })).toBeVisible();
     expect(writes).toHaveLength(0);

@@ -2,6 +2,7 @@ import MedicalAdvisorHandoffDialog from './MedicalAdvisorHandoffDialog';
 import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
 import AppleButton from './AppleButton';
 import MedicalReviewQueueViews from './MedicalReviewQueueViews';
+import { methodOf } from './medicalReviewWorkspace';
 import { Dropdown, Select } from 'antd';
 import { requestRetreatOptions } from './paymentRequestFilters';
 import MedicalReviewQueueTable, { QueueDate, WhatsAppMark } from './MedicalReviewQueueTable';
@@ -118,7 +119,7 @@ const getClientGridLabel = (request: EnrichedReviewRequest) => (
 
 const whatsappAdvisorId = (request: MedicalReviewRequest): string => {
   const value = request.whatsappAdvisorUserId;
-  return typeof value === 'string' ? value : value?._id || '';
+  return (typeof value === 'string' ? value : value?._id) || getAssigneeId(request);
 };
 
 const whatsappDecisionLabels: Record<string, string> = { OK: 'OK', caution: 'Caution', more_info_needed: 'More information needed', 'NOT OK': 'Declined', WONT_DO: 'Won’t do' };
@@ -268,9 +269,9 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
     onSaved={(changes) => setRequests(current => current.map(item => item._id === request._id ? { ...item, ...changes } : item))} />;
 
   const whatsappAction = (request: EnrichedReviewRequest) => {
-    const label = request.reviewChannel === 'whatsapp' ? (request.whatsappStatus === 'responded' ? 'Handled via WhatsApp' : 'WhatsApp: awaiting answer') : 'Handle via WhatsApp';
+    const label = methodOf(request) === 'whatsapp' ? (request.whatsappStatus === 'responded' ? 'Handled via WhatsApp' : 'WhatsApp: awaiting answer') : 'Handle via WhatsApp';
     return canManageRequests && <button type="button" onClick={() => setWhatsappRequest(request)} title={label} aria-label={label}
-      className={`mrr-icon-button ${request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded' ? 'mrr-whatsapp-active' : ''}`}><WhatsAppMark /></button>;
+      className={`mrr-icon-button ${methodOf(request) === 'whatsapp' && request.whatsappStatus === 'responded' ? 'mrr-whatsapp-active' : ''}`}><WhatsAppMark /></button>;
   };
 
   // PPVC-700: resend the localized "submitted for review" email on demand,
@@ -976,7 +977,7 @@ const MedicalReviewRequestsGrid: React.FC<{ workspaceView?: 'grouped' | 'whatsap
       <div className="mrr-queue-header mb-6 flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold text-gray-900">Medical review queue</h1>
-          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} awaiting review · {filteredRequests.filter(request => request.reviewChannel === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
+          <p className="mrr-queue-summary" aria-live="polite">{filteredRequests.filter(isPendingReview).length} awaiting review · {filteredRequests.filter(request => methodOf(request) === 'whatsapp' && request.whatsappStatus === 'responded').length} handled via WhatsApp · {filteredRequests.length}{filteredRequests.length === requests.length ? ' total' : ` shown of ${requests.length} total`}</p>
           <div className="mrr-channel-legend"><span><span className="mrr-legend-icon"><WhatsAppMark /></span>Not via WhatsApp</span><span title="Handling channel only; the review decision is shown separately"><span className="mrr-legend-icon mrr-whatsapp-active"><WhatsAppMark /></span>Handled via WhatsApp</span></div>
           {workspaceView ? <MedicalReviewQueueViews active={workspaceView} /> : <div className="mrr-view-tabs mt-3 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
             <button

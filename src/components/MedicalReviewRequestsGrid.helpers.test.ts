@@ -109,3 +109,14 @@ describe('groupWhatsappHandledByRetreat (PPVC-695)', () => {
     expect(groupWhatsappHandledByRetreat([{ _id: 'r1', reviewChannel: 'internal' }] as any, retreatOptions)).toEqual([]);
   });
 });
+
+// The redesigned A/B/C method is authoritative over legacy channel metadata.
+it('includes current WhatsApp-method reviews and excludes link/direct cases with old WhatsApp channels', () => {
+  const groups = groupWhatsappHandledByRetreat([
+    { _id: 'current-a', reviewMethod: 'whatsapp', reviewChannel: 'internal' },
+    { _id: 'link-b', reviewMethod: 'review_link', reviewChannel: 'whatsapp' },
+    { _id: 'direct-c', reviewMethod: 'direct', reviewChannel: 'whatsapp' },
+    { _id: 'legacy-a', reviewChannel: 'whatsapp' },
+  ] as any, []);
+  expect(groups.flatMap(group => group.requests.map(request => request._id))).toEqual(['current-a', 'legacy-a']);
+});
