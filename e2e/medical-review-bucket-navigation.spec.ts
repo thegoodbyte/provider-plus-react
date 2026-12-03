@@ -48,8 +48,8 @@ for (const width of [1440, 390]) test(`admin queue views and real bucket creatio
       await page.goto('/admin/medical-review-requests');
       await page.getByRole('button', { name: 'Create bucket', exact: true }).click();
       await page.getByLabel('Title', { exact: true }).fill(title);
-      await page.getByLabel('Group type', { exact: true }).selectOption('custom');
-      await page.getByLabel('Medical advisor', { exact: true }).selectOption(String(f.advisorId));
+      await page.getByLabel(/^Group type/).selectOption('custom');
+      await page.getByLabel(/^Medical advisor/).selectOption(String(f.advisorId));
       await page.getByLabel(/^Packet end date/).fill('2099-12-31');
       await page.getByRole('button', { name: 'Create Link', exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/medical-review-groups\//);
