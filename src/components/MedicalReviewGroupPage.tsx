@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Clock, Copy as CopyIcon, Edit2, FileText, Folder, Plus, Sliders, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { getMedicalDocumentType } from './MedicalDocumentTypeIcon';
+import AppleButton from './AppleButton';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSpinner from './LoadingSpinner';
@@ -354,6 +355,10 @@ const MedicalReviewGroupPage: React.FC = () => {
             </button>
           </div>
         </div>
+        {canManageGroup && <div className="flex flex-wrap gap-2 px-6 md:hidden">
+          <AppleButton variant="secondary" onClick={openAddModal} aria-label="Add MRR to packet"><Plus size={18} aria-hidden="true" />Add reviews</AppleButton>
+          <AppleButton variant="secondary" onClick={copyPacketLink} aria-label="Copy packet link"><CopyIcon size={18} aria-hidden="true" />Copy link</AppleButton>
+        </div>}
         <div className="hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:block">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
