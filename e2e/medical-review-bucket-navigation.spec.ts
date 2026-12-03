@@ -50,7 +50,7 @@ for (const width of [1440, 390]) test(`admin queue views and real bucket creatio
       await page.getByLabel('Title', { exact: true }).fill(title);
       await page.getByLabel('Group type', { exact: true }).selectOption('custom');
       await page.getByLabel('Medical advisor', { exact: true }).selectOption(String(f.advisorId));
-      await page.getByLabel('Packet end date *', { exact: true }).fill('2099-12-31');
+      await page.getByLabel(/^Packet end date/).fill('2099-12-31');
       await page.getByRole('button', { name: 'Create Link', exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/medical-review-groups\//);
       await page.reload();
@@ -65,6 +65,13 @@ for (const width of [1440, 390]) test(`admin queue views and real bucket creatio
     await page.getByRole('button', { name: 'Add 1 request', exact: true }).click();
     await expect.poll(async () => (await f.models.MedicalReviewGroup.findById(alpha._id).lean()).reviewRequestIds.length).toBe(1);
     await page.reload();
+    const attached = (await f.models.MedicalReviewGroup.findById(alpha._id).lean()).reviewRequestIds[0];
+    expect(String((await f.models.MedicalReviewRequest.findById(attached).lean()).medicalReviewGroupId)).toBe(String(alpha._id));
+    const retry = await request.post(f.url + '/medical-review-requests/groups/' + alpha._id + '/requests', {
+      headers: { Authorization: 'Bearer ' + f.tokens.admin }, data: { reviewRequestIds: [String(attached)] },
+    });
+    expect(retry.status()).toBe(201);
+    expect((await f.models.MedicalReviewGroup.findById(alpha._id).lean()).reviewRequestIds).toHaveLength(1);
     expect((await f.models.MedicalReviewGroup.findById(beta._id).lean()).reviewRequestIds).toHaveLength(0);
     expect((await f.models.MedicalReviewRequest.findById(seed.alpha._id).lean()).status).toBe('not_sent');
     const denied = await request.post(f.url + '/medical-review-requests/groups', { headers: { Authorization: 'Bearer ' + f.tokens.medical_advisor }, data: { title: 'Denied', groupType: 'custom', endDate: '2099-12-31', reviewerUserId: String(f.advisorId) } });
