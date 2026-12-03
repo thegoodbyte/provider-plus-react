@@ -163,7 +163,7 @@ test.describe('Medical review group page', () => {
     await expect(page.getByText('Marta Legezinska')).toBeVisible();
     await expect(page.getByText('#1009')).toBeHidden();
 
-    await page.getByLabel('Add MRR to packet').click();
+    await page.getByRole('button', { name: 'Add MRR to packet', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Add MRRs to packet' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).last().click();
 
