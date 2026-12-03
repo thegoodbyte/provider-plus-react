@@ -97,7 +97,7 @@ export const retreatLabel = (r: MedicalReviewRequest) =>
       r.retreatId.name ||
       "Unknown retreat"
     : "Unknown retreat";
-export const assigneeName = (r: MedicalReviewRequest) =>
+export const assigneeName = (r: MedicalReviewRequest): string =>
   typeof r.assignedToUserId === "object" && r.assignedToUserId
     ? [r.assignedToUserId.firstName, r.assignedToUserId.lastName]
         .filter(Boolean)
