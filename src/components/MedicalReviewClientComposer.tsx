@@ -37,6 +37,7 @@ export default function MedicalReviewClientComposer({ request, onSaved, onEmaile
         const { data } = await medicalReviewRequestsApi.translateClientVisibleAdminNote(request._id!, language);
         const text = data.clientVisibleAdminNoteTranslations?.[language]?.text;
         if (!text) throw new Error('Translation returned no text.');
+        onSaved({ ...request, ...saved, clientVisibleAdminNoteTranslations: data.clientVisibleAdminNoteTranslations, updatedAt: data.updatedAt || saved.updatedAt });
         setPreview(text); setTranslatedSource(source);
         setNotice('Translation ready to review. No email was sent.');
       } else if (action === 'email') {
