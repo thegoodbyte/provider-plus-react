@@ -28,6 +28,7 @@ import {
   methodOf,
   outcomeLabels,
   outcomeOf,
+  isNotSentYet,
   recordId,
   retreatLabel,
   sentTime,
@@ -157,7 +158,7 @@ export default function MedicalReviewAdminWorkspace() {
     .filter(
       (r) =>
         (method === "all" || methodOf(r) === method) &&
-        (outcome === "all" || outcomeOf(r) === outcome),
+        (outcome === "all" || (outcome === "not_sent" ? isNotSentYet(r) : outcomeOf(r) === outcome)),
     )
     .sort(
       (a, b) =>
@@ -260,12 +261,12 @@ export default function MedicalReviewAdminWorkspace() {
             <div className="mr-filter-row" role="group" aria-label="Review outcomes">
               <span className="mr-filter-label">Status</span>
               <div className="mr-filter-pills">
-                {(["all", "pending", "approved", "info", "declined",
-                  ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<"all" | ReviewOutcome>).map(key => (
+                {(["all", "not_sent", "pending", "approved", "info", "declined",
+                  ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<"all" | "not_sent" | ReviewOutcome>).map(key => (
                   <AppleButton variant="ghost" type="button" key={key} aria-pressed={outcome === key}
                     onClick={() => update("outcome", key === "all" ? "" : key)}>
                     <i aria-hidden="true" className={`mr-filter-dot mr-filter-dot-${key}`} />
-                    {key === "all" ? "All statuses" : key === "info" ? "More info" : outcomeLabels[key as ReviewOutcome]}
+                    {key === "all" ? "All statuses" : key === "not_sent" ? "Not sent yet" : key === "info" ? "More info" : outcomeLabels[key as ReviewOutcome]}
                     <span className="mr-filter-count">{outcomeCounts[key]}</span>
                   </AppleButton>
                 ))}

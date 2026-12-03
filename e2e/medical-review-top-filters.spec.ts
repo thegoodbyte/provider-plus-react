@@ -10,8 +10,8 @@ for (const width of [1440, 390]) {
       expect(request.method()).toBe('GET');
       if (path.endsWith('/workspace-index')) {
         return route.fulfill({ json: [
-          { _id: 'ekg1', display_id: 1001, status: 'pending', requestType: 'ekg', reviewMethod: 'whatsapp' },
-          { _id: 'ekg2', display_id: 1002, status: 'approved', requestType: 'ekg', reviewMethod: 'review_link' },
+          { _id: 'ekg1', display_id: 1001, status: 'pending', requestType: 'ekg', advisorDeliveryStatus: 'unsent', reviewMethod: 'whatsapp' },
+          { _id: 'ekg2', display_id: 1002, status: 'pending', requestType: 'ekg', advisorDeliveryStatus: 'sent', reviewMethod: 'review_link' },
           { _id: 'liver1', display_id: 1003, status: 'pending', requestType: 'liver', reviewMethod: 'whatsapp' },
         ] });
       }
@@ -23,12 +23,13 @@ for (const width of [1440, 390]) {
     const methods = page.getByRole('group', { name: 'Review methods' });
     await expect(page.getByText('Showing 3 · newest first')).toBeVisible();
     await types.getByRole('button', { name: 'EKG', exact: true }).click();
-    await expect(statuses.getByRole('button', { name: 'Pending 1' })).toBeVisible();
-    await statuses.getByRole('button', { name: 'Pending 1' }).click();
+    await expect(statuses.getByRole('button', { name: 'Pending 2' })).toBeVisible();
+    await statuses.getByRole('button', { name: 'Not sent yet 1' }).click();
     await methods.getByRole('button', { name: 'WhatsApp', exact: true }).click();
     await expect(page.getByText('Showing 1 · newest first')).toBeVisible();
     await expect(methods.getByRole('button', { name: 'WhatsApp', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
+    await expect(statuses.getByRole('button', { name: 'Not sent yet 1' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Showing 1 · newest first')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width < 768) {

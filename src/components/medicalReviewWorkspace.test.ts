@@ -4,6 +4,7 @@ import {
   outcomeOf,
   matchesWorkspaceSearch,
   workspaceCounts,
+  isNotSentYet,
   matchesReviewType,
 } from "./medicalReviewWorkspace";
 const row = (values: any = {}) =>
@@ -82,4 +83,23 @@ it("filters by recorded test type, including combined and populated artifact rec
   expect(matchesReviewType(row({ documentType: "psych screening" }), "psych")).toBe(true);
   expect(matchesReviewType(row({ requestType: "blood_pressure_review" }), "blood")).toBe(false);
   expect(matchesReviewType(row({ requestType: "general_clearance" }), "all")).toBe(true);
+});
+
+
+it("counts unsent reviews within pending and respects delivery, replies and reassignment", () => {
+  const cases = [
+    row(),
+    row({ status: "pending" }),
+    row({ advisorDeliveryStatus: "unsent", sentForReviewAt: "historical" }),
+    row({ advisorDeliveryStatus: "sent" }),
+    row({ status: "pending", sentForReviewAt: "legacy" }),
+    row({ whatsappStatus: "awaiting_response" }),
+    row({ whatsappSentAt: "sent" }),
+    row({ advisorAnswer: {} }),
+    row({ reviewDecision: "OK" }),
+    row({ reviewMethod: "direct" }),
+    row({ status: "approved" }),
+  ];
+  expect(cases.map(isNotSentYet)).toEqual([true, true, true, false, false, false, false, false, false, false, false]);
+  expect(workspaceCounts(cases).outcomes).toMatchObject({ all: 11, pending: 10, not_sent: 3, approved: 1 });
 });

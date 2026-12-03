@@ -115,6 +115,14 @@ export const displayTime = (value?: string | Date) =>
     : "—";
 export const sentTime = (r: MedicalReviewRequest) =>
   r.advisorSentAt || r.whatsappSentAt || r.sentForReviewAt;
+export const isNotSentYet = (r: MedicalReviewRequest) =>
+  (r.status === "not_sent" || r.status === "pending") &&
+  methodOf(r) !== "direct" &&
+  !r.reviewDecision && !r.advisorAnswer &&
+  r.advisorDeliveryStatus !== "sent" &&
+  !r.advisorSentAt && !r.whatsappSentAt &&
+  (r.whatsappStatus == null || r.whatsappStatus === "not_sent") &&
+  (r.advisorDeliveryStatus === "unsent" || !r.sentForReviewAt);
 export const matchesWorkspaceSearch = (
   r: MedicalReviewRequest,
   search: string,
@@ -143,6 +151,7 @@ export function workspaceCounts(rows: MedicalReviewRequest[]) {
   const outcomes: Record<string, number> = {
     all: rows.length,
     pending: 0,
+    not_sent: 0,
     approved: 0,
     info: 0,
     declined: 0,
@@ -151,6 +160,7 @@ export function workspaceCounts(rows: MedicalReviewRequest[]) {
   rows.forEach((r) => {
     methods[methodOf(r)]++;
     outcomes[outcomeOf(r)]++;
+    if (isNotSentYet(r)) outcomes.not_sent++;
   });
   return { methods, outcomes };
 }
