@@ -97,11 +97,11 @@ export const retreatLabel = (r: MedicalReviewRequest) =>
       r.retreatId.name ||
       "Unknown retreat"
     : "Unknown retreat";
-export const assigneeName = (r: MedicalReviewRequest) =>
+export const assigneeName = (r: MedicalReviewRequest): string =>
   typeof r.assignedToUserId === "object" && r.assignedToUserId
     ? [r.assignedToUserId.firstName, r.assignedToUserId.lastName]
         .filter(Boolean)
-        .join(" ") || r.assignedToUserId.email
+        .join(" ") || r.assignedToUserId.email || r.assignedTo || "Unassigned"
     : r.assignedTo || "Unassigned";
 export const displayTime = (value?: string | Date) =>
   value && Number.isFinite(+new Date(value))
@@ -113,6 +113,26 @@ export const displayTime = (value?: string | Date) =>
         year: "numeric",
       })
     : "—";
+/** Fixed compact order, preserving the browser-local timezone used by displayTime. */
+export const compactSentTime = (value?: string | Date) => {
+  if (!value || !Number.isFinite(+new Date(value))) return null;
+  const date = new Date(value);
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return {
+    date: `${pad(date.getMonth() + 1)}.${pad(date.getDate())}.${pad(date.getFullYear() % 100)}`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+    iso: date.toISOString(),
+  };
+};
+export const assigneeInitials = (r: MedicalReviewRequest) => {
+  const name = assigneeName(r).trim();
+  if (!name || name === "Unassigned") return "";
+  const parts = name.split(/\s+/).filter(Boolean);
+  // An email-only legacy assignment should still be distinguishable from unassigned.
+  if (name.includes("@")) return name.split("@")[0].split(/[._-]+/).filter(Boolean).slice(0, 2).map(p => Array.from(p)[0]).join("").toLocaleUpperCase();
+  return [parts[0], ...(parts.length > 1 ? [parts[parts.length - 1]] : [])]
+    .map(p => Array.from(p)[0]).join("").toLocaleUpperCase();
+};
 export const sentTime = (r: MedicalReviewRequest) =>
   r.advisorSentAt || r.whatsappSentAt || r.sentForReviewAt;
 export const isNotSentYet = (r: MedicalReviewRequest) =>

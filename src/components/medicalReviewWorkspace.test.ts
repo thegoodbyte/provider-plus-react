@@ -6,6 +6,8 @@ import {
   workspaceCounts,
   isNotSentYet,
   matchesReviewType,
+  assigneeInitials,
+  compactSentTime,
 } from "./medicalReviewWorkspace";
 const row = (values: any = {}) =>
   ({
@@ -21,6 +23,20 @@ const row = (values: any = {}) =>
     display_id: 1566,
     ...values,
   }) as any;
+it("keeps populated and legacy advisor identities compact without calling assigned users unassigned", () => {
+  expect(assigneeInitials(row({ assignedToUserId: { firstName: "Saeeda", lastName: "Lakhani" } }))).toBe("SL");
+  expect(assigneeInitials(row({ assignedToUserId: { firstName: "Martin", lastName: "Halla" } }))).toBe("MH");
+  expect(assigneeInitials(row({ assignedTo: "  Anna Maria Nováková  " }))).toBe("AN");
+  expect(assigneeInitials(row({ assignedToUserId: { email: "martin.halla@example.invalid" } }))).toBe("MH");
+  expect(assigneeInitials(row())).toBe("");
+});
+it("formats sent timestamps in fixed month.day.year order with local 24-hour time", () => {
+  const date = new Date(2026, 11, 2, 9, 3);
+  expect(compactSentTime(date)).toEqual({ date: "12.02.26", time: "09:03", iso: date.toISOString() });
+  expect(compactSentTime(new Date(2028, 1, 29, 23, 59))?.date).toBe("02.29.28");
+  expect(compactSentTime("invalid")).toBeNull();
+  expect(compactSentTime()).toBeNull();
+});
 it("does not invent a route from internal default, assignment or a generated token", () => {
   expect(methodOf(row())).toBe("not_routed");
   expect(
