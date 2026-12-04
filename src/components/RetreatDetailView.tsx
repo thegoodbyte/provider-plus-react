@@ -1,3 +1,4 @@
+import { retreatEmailLanguage } from '../utils/retreatEmailLanguage';
 import BalanceReminderButton from './BalanceReminderButton';
 import AppleButton from './AppleButton';
 import { Badge, Card, CardHeader } from './ui';
@@ -242,6 +243,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
   const translateCustomRetreatEmail = Form.useWatch('translateWithAi', retreatEmailForm) === true && !retreatEmailTemplateId;
   const retreatTranslationKey = JSON.stringify([retreatEmailSubject || '', retreatEmailBodyText || '']);
   const retreatTranslationsReady = retreatTranslations?.sourceKey === retreatTranslationKey;
+  const unknownRetreatRecipientLanguage = Form.useWatch('unknownRecipientLanguage', retreatEmailForm);
   const useRetreatRecipientLanguage = Form.useWatch('useRecipientLanguage', retreatEmailForm) !== false;
   const selectedRetreatEmailTemplate = retreatEmailTemplates.find((template) => template._id === retreatEmailTemplateId);
   const usesLocalizedRetreatTemplate = Boolean(retreatEmailTemplateId) && useRetreatRecipientLanguage;
@@ -363,7 +365,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
             ? `${booking.clientId.firstName || booking.clientId.fname || ''} ${booking.clientId.lastName || booking.clientId.lname || ''}`.trim()
             : 'Unknown Client',
           clientEmail: booking.clientId?.email || '',
-          clientLanguage: booking.clientId?.language || '',
+          clientLanguage: booking.clientId?.preferredLanguage || booking.clientId?.language || '',
           clientPhone: booking.clientId?.phone || '',
           clientProfilePictureUrl: booking.clientId?.profilePictureUrl || '',
           clientProfilePictureS3Key: booking.clientId?.profilePictureS3Key || '',
@@ -698,6 +700,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
     const retreatLabel = retreat?.code || retreat?.retreatCode || retreat?.name || 'retreat';
     retreatEmailForm.setFieldsValue({
       templateId: '',
+      unknownRecipientLanguage: undefined,
       translateWithAi: false,
       useRecipientLanguage: true,
       subject: `Information for ${retreatLabel}`,
@@ -806,7 +809,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
     } catch { /* Form validation shows which draft fields need input. */ }
   };
 
-  const handleRetreatEmailSend = async (values: { translateWithAi?: boolean; useRecipientLanguage?: boolean; templateId?: string; subject: string; bodyText: string; bodyHtml?: string; bookingFlowStepKey?: string; bookingFlowStatusOnSend?: string }) => {
+  const handleRetreatEmailSend = async (values: { unknownRecipientLanguage?: string; translateWithAi?: boolean; useRecipientLanguage?: boolean; templateId?: string; subject: string; bodyText: string; bodyHtml?: string; bookingFlowStepKey?: string; bookingFlowStatusOnSend?: string }) => {
     try {
       const translateWithAi = values.translateWithAi === true && !values.templateId;
       if (translateWithAi && (!retreatTranslations || retreatTranslations.sourceKey !== JSON.stringify([values.subject, values.bodyText]))) {
@@ -816,6 +819,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
       setRetreatEmailLoading(true);
       const response = await communicationsApi.sendRetreatEmail(retreatId, {
         templateId: values.templateId || undefined,
+        unknownRecipientLanguage: values.unknownRecipientLanguage || undefined,
         useRecipientLanguage: translateWithAi || (Boolean(values.templateId) && values.useRecipientLanguage !== false),
         ...(translateWithAi ? { languageVariants: retreatTranslations!.variants } : {}),
         plainTextOnly: translateWithAi || (!(Boolean(values.templateId) && values.useRecipientLanguage !== false) && !values.bodyHtml),
@@ -2059,7 +2063,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
               return <label key={client.clientId} className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-gray-50">
                 <Checkbox checked={included} onChange={(event) => setExcludedRetreatEmailClientIds((current) => event.target.checked ? current.filter((id) => id !== client.clientId) : [...current, client.clientId])} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-gray-900">{client.clientDisplayId ? `#${client.clientDisplayId} ` : ''}{client.clientName}</span><span className="block truncate text-xs text-gray-500">{client.clientEmail}</span></span>
-                {client.clientLanguage && <span className="rounded bg-gray-100 px-2 py-1 text-xs font-semibold uppercase text-gray-600">{client.clientLanguage}</span>}
+                <span className="rounded bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">{client.clientLanguage || 'Unspecified'} → {(usesLocalizedRetreatTemplate || translateCustomRetreatEmail) ? retreatEmailLanguage(client.clientLanguage) || unknownRetreatRecipientLanguage || 'Choose fallback' : 'Selected message'}</span>
               </label>;
             })}
           </div>
@@ -2072,6 +2076,9 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
           <Form.Item name="useRecipientLanguage" valuePropName="checked" initialValue={true} extra="Without a template, write a custom message for everyone. With a template selected and this option checked, each client receives the saved version of this template in their preferred language, with that version’s attachments. Clients without a language use the selected template language. Missing translations stop the entire send. Turn off to edit or send the selected message to everyone.">
             <Checkbox disabled={!retreatEmailTemplateId} onChange={(event) => { if (event.target.checked && retreatEmailTemplateId) handleRetreatEmailTemplateChange(retreatEmailTemplateId); else retreatEmailPreviewVersion.current += 1; }}>Use each recipient’s preferred language</Checkbox>
           </Form.Item>
+          {(usesLocalizedRetreatTemplate || translateCustomRetreatEmail) && retreatEmailRecipients.some(client => !excludedRetreatEmailClientIds.includes(client.clientId) && !retreatEmailLanguage(client.clientLanguage)) && <Form.Item name="unknownRecipientLanguage" label="Fallback for Other / unspecified recipients" rules={[{ required: true, message: 'Choose a language for the recipients marked Other or unspecified.' }]} extra="Only recipients without a specific saved language use this choice. Their profiles stay unchanged; known language preferences keep their matching translations.">
+            <Select aria-label="Fallback for Other / unspecified recipients" placeholder="Choose fallback language" options={[{value:'en',label:'English'},{value:'cz',label:'Czech'},{value:'pl',label:'Polish'}]} />
+          </Form.Item>}
           <Form.Item label="Template language">
             <Select
               value={retreatEmailTemplateLanguage}

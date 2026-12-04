@@ -950,6 +950,7 @@ export const communicationsApi = {
   }>('/communications/preview', data),
   translateRetreatMessage: (data: { subject: string; bodyText: string }) => api.post<{ languageVariants: Record<string, { subject: string; bodyText: string; bodyHtml: string }> }>('/communications/translate-retreat-message', data),
   sendRetreatEmail: (retreatId: string, data: {
+    unknownRecipientLanguage?: string;
     plainTextOnly?: boolean;
     useRecipientLanguage?: boolean;
     subject: string;

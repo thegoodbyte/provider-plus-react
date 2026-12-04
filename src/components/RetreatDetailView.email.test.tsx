@@ -8,7 +8,7 @@ import { communicationsApi, retreatsApi, bookingsApi, retreatExpensesApi, paymen
 jest.mock('../services/authService', () => ({ authService: { getUser: () => ({ role: 'admin' }) } }));
 jest.mock('../services/api', () => ({
   retreatsApi: { getOne: jest.fn(async () => ({ data: { _id: 'r1', name: 'Fixture retreat', code: 'FIXTURE', currency: 'EUR' } })), getAll: jest.fn(async () => ({ data: [] })) },
-  bookingsApi: { getByRetreatWithDetails: jest.fn(async () => ({ data: [{ _id: 'b1', clientId: { _id: 'c1', firstName: 'Alex', lastName: 'Fixture', email: 'alex@example.test' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] })) },
+  bookingsApi: { getByRetreatWithDetails: jest.fn(async () => ({ data: [{ _id: 'b1', clientId: { _id: 'c1', firstName: 'Alex', lastName: 'Fixture', language: 'en', email: 'alex@example.test' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] })) },
   retreatExpensesApi: { getRetreatSummary: jest.fn(async () => ({ data: { totalExpenses: 0, categories: [] } })) },
   paymentsApi: { getByBooking: jest.fn(async () => ({ data: [] })) },
   clientsApi: {},
@@ -68,7 +68,7 @@ describe('Retreat group email composing', () => {
     jest.clearAllMocks();
     (retreatsApi.getOne as jest.Mock).mockResolvedValue({ data: { _id: 'r1', name: 'Fixture retreat', code: 'FIXTURE', currency: 'EUR' } });
     (retreatsApi.getAll as jest.Mock).mockResolvedValue({ data: [] });
-    (bookingsApi.getByRetreatWithDetails as jest.Mock).mockResolvedValue({ data: [{ _id: 'b1', clientId: { _id: 'c1', firstName: 'Alex', lastName: 'Fixture', email: 'alex@example.test' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] });
+    (bookingsApi.getByRetreatWithDetails as jest.Mock).mockResolvedValue({ data: [{ _id: 'b1', clientId: { _id: 'c1', firstName: 'Alex', lastName: 'Fixture', language: 'en', email: 'alex@example.test' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] });
     (retreatExpensesApi.getRetreatSummary as jest.Mock).mockResolvedValue({ data: { totalExpenses: 0, categories: [] } });
     (paymentsApi.getByBooking as jest.Mock).mockResolvedValue({ data: [] });
     (bookingFlowApi.getTemplates as jest.Mock).mockResolvedValue({ data: [] });
@@ -77,6 +77,16 @@ describe('Retreat group email composing', () => {
     (communicationsApi.previewEmail as jest.Mock).mockResolvedValue({ data: { subject: 'Rendered subject', bodyText: 'Rendered message', bodyHtml: '<p>Rendered message</p>' } });
     (communicationsApi.sendRetreatEmail as jest.Mock).mockResolvedValue({ data: { sent: 1, failed: 0, skipped: 0 } });
   });
+  it('requires an explicit fallback for Other and previews the affected recipient', async () => {
+    (bookingsApi.getByRetreatWithDetails as jest.Mock).mockResolvedValue({ data: [{ _id: 'b1', clientId: { _id: 'c1', display_id: 1130, firstName: 'Alex', lastName: 'Fixture', email: 'alex@example.test', preferredLanguage: 'Other', language: 'pl' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] });
+    await openComposer(); await selectTemplate();
+    expect(await screen.findByRole('combobox', { name: 'Fallback for Other / unspecified recipients' })).toBeVisible();
+    expect(screen.getByText('Other → Choose fallback')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Send to 1/ }));
+    await screen.findByText('Choose a language for the recipients marked Other or unspecified.');
+    expect(communicationsApi.sendRetreatEmail).not.toHaveBeenCalled();
+  });
+
   it('edits and sends a custom subject/message without a template or recipient-language variants', async () => {
     const { subject, body } = await openComposer();
     expect(subject).not.toHaveAttribute('readonly');
