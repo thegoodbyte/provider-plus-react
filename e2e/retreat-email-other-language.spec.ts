@@ -18,6 +18,7 @@ for(const width of [1440,390]) test(`Other recipient requires explicit fallback 
   await page.getByRole('button',{name:'Email retreat clients (4)'}).click();
   const d=page.getByRole('dialog',{name:/Email retreat clients/});
   await d.getByLabel('Template',{exact:true}).fill('No Caffeine en');await page.getByText('No Caffeine en · EN',{exact:true}).click();
+  await expect(d.getByLabel('Subject',{exact:true})).toHaveValue('No caffeine en');
   await expect(d.getByText('Other → Choose fallback',{exact:true})).toBeVisible();
   await d.getByRole('button',{name:'Send to 4',exact:true}).click();
   await expect(d.getByText('Choose a language for the recipients marked Other or unspecified.')).toBeVisible();

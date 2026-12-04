@@ -930,6 +930,7 @@ export const communicationsApi = {
     return api.post<SentEmail>('/communications/send', data);
   },
   previewEmail: (data: {
+    useRecipientLanguage?: boolean;
     templateId?: string;
     bookingId?: string;
     clientId?: string;

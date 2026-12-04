@@ -80,6 +80,7 @@ describe('Retreat group email composing', () => {
   it('requires an explicit fallback for Other and previews the affected recipient', async () => {
     (bookingsApi.getByRetreatWithDetails as jest.Mock).mockResolvedValue({ data: [{ _id: 'b1', clientId: { _id: 'c1', display_id: 1130, firstName: 'Alex', lastName: 'Fixture', email: 'alex@example.test', preferredLanguage: 'Other', language: 'pl' }, status: 'confirmed', currency: 'EUR', totalAmount: 0 }] });
     await openComposer(); await selectTemplate();
+    await waitFor(() => expect(communicationsApi.previewEmail).toHaveBeenCalledWith(expect.objectContaining({templateId:'t1',useRecipientLanguage:false})));
     expect(await screen.findByRole('combobox', { name: 'Fallback for Other / unspecified recipients' })).toBeVisible();
     expect(screen.getByText('Other → Choose fallback')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Send to 1/ }));

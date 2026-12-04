@@ -748,6 +748,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
     try {
       const response = await communicationsApi.previewEmail({
         templateId,
+        useRecipientLanguage: false,
         bookingId: retreatEmailRecipients[0]?._id,
         retreatId,
         variables: {
