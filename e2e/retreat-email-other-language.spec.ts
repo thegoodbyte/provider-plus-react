@@ -25,7 +25,6 @@ for(const width of [1440,390]) test(`Other recipient requires explicit fallback 
   await d.getByRole('combobox',{name:'Fallback for Other / unspecified recipients',exact:true}).click();
   await page.locator('.ant-select-dropdown:visible').getByText('English',{exact:true}).click();
   await expect(d.getByText('Other → en',{exact:true})).toBeVisible();
-  await d.getByRole('combobox',{name:'Fallback for Other / unspecified recipients',exact:true}).press('Escape');
   await d.screenshot({path:info.outputPath('fallback-preview.png')});
   await d.getByRole('button',{name:'Send to 4',exact:true}).click();
   await expect(d).not.toBeVisible();
