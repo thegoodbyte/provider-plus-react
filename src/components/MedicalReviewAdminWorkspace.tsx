@@ -32,6 +32,8 @@ import {
   outcomeLabels,
   outcomeOf,
   isNotSentYet,
+  isAdvisorReplyAwaitingConfirmation,
+  advisorReplyStatusLabel,
   recordId,
   retreatLabel,
   sentTime,
@@ -39,9 +41,16 @@ import {
   reviewTypes,
   matchesReviewType,
   ReviewMethod,
-  ReviewOutcome,
 } from "./medicalReviewWorkspace";
 import "./MedicalReviewAdminWorkspace.css";
+const statusFilterLabels = {
+  ...outcomeLabels,
+  all: "All statuses",
+  not_sent: "Not sent yet",
+  advisor_replied: advisorReplyStatusLabel,
+  info: "More info",
+};
+
 const base = "/admin/medical-review-requests";
 export default function MedicalReviewAdminWorkspace() {
   const { user } = useAuth(),
@@ -164,7 +173,10 @@ export default function MedicalReviewAdminWorkspace() {
     .filter(
       (r) =>
         (method === "all" || methodOf(r) === method) &&
-        (outcome === "all" || (outcome === "not_sent" ? isNotSentYet(r) : outcomeOf(r) === outcome)),
+        (outcome === "all" ||
+          (outcome === "not_sent" ? isNotSentYet(r) :
+            outcome === "advisor_replied" ? isAdvisorReplyAwaitingConfirmation(r) :
+              outcomeOf(r) === outcome)),
     )
     .sort(
       (a, b) =>
@@ -198,7 +210,7 @@ export default function MedicalReviewAdminWorkspace() {
   };
   const Badge = ({ request }: { request: MedicalReviewRequest }) => (
     <span
-      className={`mr-badge mr-status-${request.status} ${request.advisorAnswer && outcomeOf(request) === "pending" ? "mr-confirm" : ""}`}
+      className={`mr-badge mr-status-${request.status} ${isAdvisorReplyAwaitingConfirmation(request) ? "mr-confirm" : ""}`}
     >
       {detailedStatus(request)}
     </span>
@@ -272,12 +284,12 @@ export default function MedicalReviewAdminWorkspace() {
             <div className="mr-filter-row" role="group" aria-label="Review outcomes">
               <span className="mr-filter-label">Status</span>
               <div className="mr-filter-pills">
-                {(["all", "not_sent", "pending", "approved", "info", "declined",
-                  ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<"all" | "not_sent" | ReviewOutcome>).map(key => (
+                {(["all", "not_sent", "pending", "advisor_replied", "approved", "info", "declined",
+                  ...(counts.outcomes.other || outcome === "other" ? ["other"] : [])] as Array<keyof typeof statusFilterLabels>).map(key => (
                   <AppleButton variant="ghost" type="button" key={key} aria-pressed={outcome === key}
                     onClick={() => update("outcome", key === "all" ? "" : key)}>
                     <i aria-hidden="true" className={`mr-filter-dot mr-filter-dot-${key}`} />
-                    {key === "all" ? "All statuses" : key === "not_sent" ? "Not sent yet" : key === "info" ? "More info" : outcomeLabels[key as ReviewOutcome]}
+                    {statusFilterLabels[key]}
                     <span className="mr-filter-count">{outcomeCounts[key]}</span>
                   </AppleButton>
                 ))}

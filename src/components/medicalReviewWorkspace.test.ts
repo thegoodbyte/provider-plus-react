@@ -60,6 +60,18 @@ it("pending advisor answer is distinct from final clearance, caution and more-in
   expect(outcomeOf(row({ status: "wont_do" }))).toBe("declined");
   expect(outcomeOf(row({ status: "cancelled" }))).toBe("other");
 });
+it("counts only advisor replies still awaiting confirmation", () => {
+  const reply = { advisorAnswer: { decision: "OK" } };
+  const rows = [
+    row({ status: "pending", ...reply }),
+    row({ status: "pending" }),
+    row({ status: "approved", ...reply }),
+    row({ status: "pending", reviewDecision: "approved", ...reply }),
+    row({ status: "pending", reviewMethod: "direct", ...reply }),
+  ];
+  expect(workspaceCounts(rows).outcomes).toMatchObject({ advisor_replied: 1, pending: 4 });
+  expect(rows.filter(r => detailedStatus(r) === "Advisor replied · confirm")).toEqual([rows[0]]);
+});
 it("method counts partition all sibling records before pagination and combined filtering can distinguish WhatsApp from links", () => {
   const rows = Array.from({ length: 60 }, (_, i) =>
     row({
