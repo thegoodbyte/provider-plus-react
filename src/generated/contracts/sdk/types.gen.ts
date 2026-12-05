@@ -875,6 +875,10 @@ export type SendRetreatEmailDto = {
     replyTo?: string;
     subject: string;
     templateId?: string;
+    /**
+     * Explicit fallback for recipients whose saved preference is Other/unknown.
+     */
+    unknownRecipientLanguage?: 'en' | 'cz' | 'pl';
     useRecipientLanguage?: boolean;
     variables?: {
         [key: string]: unknown;

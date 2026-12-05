@@ -2722,6 +2722,15 @@
           "templateId": {
             "type": "string"
           },
+          "unknownRecipientLanguage": {
+            "description": "Explicit fallback for recipients whose saved preference is Other/unknown.",
+            "enum": [
+              "en",
+              "cz",
+              "pl"
+            ],
+            "type": "string"
+          },
           "useRecipientLanguage": {
             "type": "boolean"
           },
