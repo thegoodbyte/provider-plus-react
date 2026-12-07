@@ -268,6 +268,8 @@ const ClientEditPage: React.FC = () => {
         gender: normalizeOptionalValue(formData.gender) as Client['gender'],
         emergencyContact: formData.emergencyContact,
         emergencyContactPhone: formData.emergencyContactPhone,
+        emergencyContactEmail: formData.emergencyContactEmail,
+        emergencyContactRelationship: formData.emergencyContactRelationship,
         medicalConditions: formData.medicalConditions,
         dietaryRestrictions: formData.dietaryRestrictions,
         notes: formData.notes,
@@ -680,6 +682,24 @@ const ClientEditPage: React.FC = () => {
                 type="tel"
                 value={formData.emergencyContactPhone || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactPhone: value }))}
+              />
+            </div>
+
+            <div>
+              <AppleInput
+                label="Emergency Contact Email"
+                type="email"
+                value={formData.emergencyContactEmail || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactEmail: value }))}
+              />
+            </div>
+
+            <div>
+              <AppleInput
+                label="Emergency Contact Relationship"
+                type="text"
+                value={formData.emergencyContactRelationship || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactRelationship: value }))}
               />
             </div>
             </div>

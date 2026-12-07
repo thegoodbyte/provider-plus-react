@@ -583,7 +583,13 @@
           "emergencyContact": {
             "type": "string"
           },
+          "emergencyContactEmail": {
+            "type": "string"
+          },
           "emergencyContactPhone": {
+            "type": "string"
+          },
+          "emergencyContactRelationship": {
             "type": "string"
           },
           "firstName": {

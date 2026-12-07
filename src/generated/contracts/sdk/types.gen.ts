@@ -215,7 +215,9 @@ export type CreateClientDto = {
     display_id?: number;
     email?: string;
     emergencyContact?: string;
+    emergencyContactEmail?: string;
     emergencyContactPhone?: string;
+    emergencyContactRelationship?: string;
     firstName: string;
     gender?: string;
     height?: string;

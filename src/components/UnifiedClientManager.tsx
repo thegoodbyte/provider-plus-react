@@ -362,7 +362,7 @@ const UnifiedClientManager: React.FC = () => {
       const allowedFields = [
         'firstName', 'lastName', 'email', 'loginPin', 'phone', 'address',
         'city', 'state', 'zipCode', 'country', 'dateOfBirth', 'emergencyContact',
-        'emergencyContactPhone', 'medicalConditions', 'dietaryRestrictions', 'status',
+        'emergencyContactPhone', 'emergencyContactEmail', 'emergencyContactRelationship', 'medicalConditions', 'dietaryRestrictions', 'status',
         'notes', 'preferredName', 'occupation', 'gender', 'height', 'weight', 'source',
         'display_id', 'signupDate', 'workflowStatus', 'language', 'referralId',
         'referralPersonType', 'referralClientId', 'referralPersonName', 'referralCommissionPercentage'
@@ -469,7 +469,7 @@ const UnifiedClientManager: React.FC = () => {
     const allowedFields = [
       'firstName', 'lastName', 'email', 'loginPin', 'phone', 'address',
       'city', 'state', 'zipCode', 'country', 'dateOfBirth', 'emergencyContact',
-      'emergencyContactPhone', 'medicalConditions', 'dietaryRestrictions', 'status',
+      'emergencyContactPhone', 'emergencyContactEmail', 'emergencyContactRelationship', 'medicalConditions', 'dietaryRestrictions', 'status',
       'notes', 'preferredName', 'occupation', 'gender', 'height', 'weight', 'source',
       'display_id', 'signupDate', 'workflowStatus', 'language', 'referralId',
       'referralPersonType', 'referralClientId', 'referralPersonName', 'referralCommissionPercentage'

@@ -71,4 +71,31 @@ describe('ClientEditPage (PPVC-1003)', () => {
     // The rejected edit stays visible for correction, not silently discarded.
     expect(email).toHaveValue('new@example.invalid');
   });
+
+  // PPVC-1132
+  it('edits the emergency contact email and relationship and saves them alongside the existing name/phone', async () => {
+    renderPage();
+    const emContactEmail = await screen.findByLabelText(/^Emergency Contact Email/);
+    const relationship = screen.getByLabelText(/^Emergency Contact Relationship/);
+    fireEvent.change(emContactEmail, { target: { value: 'jan.nowak@example.com' } });
+    fireEvent.change(relationship, { target: { value: 'Spouse' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(clientsApi.update).toHaveBeenCalledWith(
+      'c1',
+      expect.objectContaining({ emergencyContactEmail: 'jan.nowak@example.com', emergencyContactRelationship: 'Spouse' }),
+      expect.anything(),
+    ));
+  });
+
+  it('pre-fills the emergency contact fields from the loaded client, including the new email/relationship', async () => {
+    (clientsApi.getOne as jest.Mock).mockResolvedValue({ data: {
+      ...client,
+      emergencyContact: 'Jan Nowak', emergencyContactPhone: '+48123456789',
+      emergencyContactEmail: 'jan.nowak@example.com', emergencyContactRelationship: 'Spouse',
+    } });
+    renderPage();
+    expect(await screen.findByLabelText(/^Emergency Contact Name/)).toHaveValue('Jan Nowak');
+    expect(screen.getByLabelText(/^Emergency Contact Email/)).toHaveValue('jan.nowak@example.com');
+    expect(screen.getByLabelText(/^Emergency Contact Relationship/)).toHaveValue('Spouse');
+  });
 });
