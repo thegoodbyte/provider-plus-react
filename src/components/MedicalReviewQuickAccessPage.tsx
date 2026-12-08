@@ -265,10 +265,10 @@ const QuickAccessReview: React.FC<{
           <ul className="space-y-2">
             {queue.map(row => (
               <li key={row.displayId}>
-                <button type="button" className="w-full rounded-xl border border-gray-200 bg-white p-4 text-left hover:bg-gray-50" onClick={() => selectReview(row.displayId)}>
+                <AppleButton variant="secondary" type="button" className="w-full !flex-col !items-start !whitespace-normal rounded-xl border border-gray-200 bg-white p-4 text-left hover:bg-gray-50" onClick={() => selectReview(row.displayId)}>
                   <span className="block font-semibold text-gray-900">MRR #{row.displayId} · {row.clientName || 'Client'}</span>
                   <span className="block text-sm text-gray-600">{getRequestTypeLabel(row.requestType)}</span>
-                </button>
+                </AppleButton>
               </li>
             ))}
           </ul>
@@ -413,12 +413,12 @@ const QuickAccessReview: React.FC<{
               const Icon = option.icon;
               const selected = decision === option.value;
               return (
-                <button
+                <AppleButton variant="secondary"
                   key={option.value}
                   type="button"
                   onClick={() => selectDecision(option.value)}
                   aria-pressed={selected}
-                  className={`flex min-h-[64px] items-center gap-3 rounded-xl border-2 p-4 text-left md:flex-col md:items-center md:gap-2 md:p-3 md:text-center lg:flex-row lg:items-center lg:gap-3 lg:text-left ${selected ? option.selectedClass : option.idleClass}`}
+                  className={`!justify-start !whitespace-normal flex min-h-[64px] items-center gap-3 rounded-xl border-2 p-4 text-left md:flex-col md:items-center md:gap-2 md:p-3 md:text-center lg:flex-row lg:items-center lg:gap-3 lg:text-left ${selected ? option.selectedClass : option.idleClass}`}
                 >
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${option.iconClass}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -433,7 +433,7 @@ const QuickAccessReview: React.FC<{
                   >
                     {selected && <span className="h-2 w-2 rounded-full bg-white" />}
                   </span>
-                </button>
+                </AppleButton>
               );
             })}
           </div>
@@ -511,14 +511,14 @@ const QuickAccessReview: React.FC<{
               </AppleButton>
             )}
           </div>
-          <button
+          <AppleButton variant="primary"
             type="button"
             onClick={handleFooterClick}
             disabled={Boolean(decision) && (!canSubmit || submitting)}
-            className="min-h-[52px] shrink-0 rounded-xl bg-gray-900 px-5 text-base font-bold text-white disabled:opacity-40"
+            className="min-h-[52px] shrink-0 rounded-xl px-5 text-base font-bold disabled:opacity-40"
           >
             {decision ? (submitting ? 'Submitting…' : 'Submit review') : 'Choose a decision'}
-          </button>
+          </AppleButton>
         </div>
       </div>
       )}
