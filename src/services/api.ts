@@ -1611,16 +1611,20 @@ export const medicalReviewRequestsApi = {
   // PPVC-1069: strictly single-record "mrr-<displayId>" quick-access links -
   // unauthenticated, never issues a session. The timezone header lets the
   // server's audit trail record the reviewer's own local time alongside IP.
-  getQuickAccess: (displayId: string | number, token: string) => api.get<{ request: MedicalReviewRequest; artifacts: MedicalArtifact[] }>(
-    `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}`,
+  listQuickAccessPending: (displayId: string, token: string) => api.get<Array<{ displayId: number; requestType?: string; clientName: string }>>(
+    `/medical-review-quick-access/mrr-${encodeURIComponent(displayId)}/${encodeURIComponent(token)}/pending`,
+    { publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
+  ),
+  getQuickAccess: (displayId: string | number, token: string, targetId?: number) => api.get<{ request: MedicalReviewRequest; artifacts: MedicalArtifact[] }>(
+    `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}${targetId === undefined ? '' : `/pending/${targetId}`}`,
     { headers: { 'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone }, publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
   ),
   // PPVC-1088: WONT_DO ("pass to another advisor") carries the same
   // wontDoReason/wontDoNote shape the authenticated desktop admin path uses
   // (QuickAccessDecisionDto already validates it identically - reason
   // required, note required only when reason is "other").
-  submitQuickAccessDecision: (displayId: string | number, token: string, data: { reviewDecision: string; medicalStaffNotes?: string; overallNotes?: string; reviewNotes?: string; wontDoReason?: string; wontDoNote?: string }) => api.post<MedicalReviewRequest>(
-    `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}/decision`,
+  submitQuickAccessDecision: (displayId: string | number, token: string, data: { reviewDecision: string; medicalStaffNotes?: string; overallNotes?: string; reviewNotes?: string; wontDoReason?: string; wontDoNote?: string }, targetId?: number) => api.post<MedicalReviewRequest>(
+    `/medical-review-quick-access/mrr-${encodeURIComponent(String(displayId))}/${encodeURIComponent(token)}${targetId === undefined ? '' : `/pending/${targetId}`}/decision`,
     data,
     { headers: { 'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone }, publicQuickAccess: true, suppressAuthRedirect: true, suppressGlobalError: true } as any,
   ),
