@@ -19548,6 +19548,201 @@
         ]
       }
     },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_listPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_openPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/decision": {
+      "post": {
+        "operationId": "MedicalReviewQuickAccessController_submitPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAccessDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalReviewRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/files/{artifactId}/{fileIndex}": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_openPendingFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "artifactId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileIndex",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
     "/medical-review-requests": {
       "get": {
         "operationId": "MedicalReviewRequestsController_findAll",
