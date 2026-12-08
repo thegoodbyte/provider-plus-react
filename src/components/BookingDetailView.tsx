@@ -20,6 +20,7 @@ import BookingRequirementsPanel from './BookingRequirementsPanel';
 import BookingMedicalOverviewPanel from './BookingMedicalOverviewPanel';
 import BookingCeremoniesPanel from './BookingCeremoniesPanel';
 import BookingTasksPanel from './BookingTasksPanel';
+import BookingLogisticsPanel from './BookingLogisticsPanel';
 import IntegrationCalls from './IntegrationCalls';
 import SubmissionNotificationsPage from './SubmissionNotificationsPage';
 import BookingRescheduleDialog from './BookingRescheduleDialog';
@@ -412,6 +413,15 @@ const BookingDetailView: React.FC<BookingDetailViewProps> = ({ bookingId, onBack
         )}
 
         {activeTab === 'integration' && ['admin', 'facilitator'].includes(user?.role || '') && <IntegrationCalls clientId={clientId} bookingId={bookingId} retreatId={retreatId} />}
+
+        {activeTab === 'logistics' && (
+          <BookingLogisticsPanel
+            bookingId={bookingId}
+            arrivalLogistics={booking.arrivalLogistics}
+            departureLogistics={booking.departureLogistics}
+            onSaved={handleBookingRelatedUpdate}
+          />
+        )}
 
         {activeTab === 'notes' && (
           <>

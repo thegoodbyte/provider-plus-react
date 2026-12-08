@@ -421,8 +421,31 @@ export interface RetreatClient {
   specialRequests?: string;
   notes?: string;
   bookingConfirmationHistory?: BookingConfirmationHistoryEntry[];
+  arrivalLogistics?: BookingArrivalLogistics;
+  departureLogistics?: BookingDepartureLogistics;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface BookingArrivalLogistics {
+  transportMethod?: 'car' | 'train' | 'airplane';
+  needsPickup?: boolean;
+  pickupTime?: string | Date;
+  pickupLocation?: string;
+  pickupDriver?: string;
+  pickupCostAmount?: number;
+  pickupCostCurrency?: 'EUR' | 'USD' | 'CZK' | 'PLN' | 'GBP';
+  clientPaysForPickup?: boolean;
+  clientPickupPaymentAmount?: number;
+  clientPickupPaymentCurrency?: 'EUR' | 'USD' | 'CZK' | 'PLN' | 'GBP';
+  notes?: string;
+}
+
+export interface BookingDepartureLogistics {
+  dropOffWho?: string;
+  dropOffTime?: string | Date;
+  dropOffLocation?: string;
+  notes?: string;
 }
 
 export interface BookingConfirmationHistoryEntry {
