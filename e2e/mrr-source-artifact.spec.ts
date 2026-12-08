@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const width of [1440, 390]) {
   test(`opens the source artifact from the MRR at ${width}px`, async ({ page }, info) => {
-    const artifact = { _id: 'artifact-a', title: 'Synthetic liver panel', artifactType: 'liver_panel', files: [], status: 'received' };
+    const artifact = { _id: 'artifact-a', display_id: 1402, title: 'Synthetic liver panel', artifactType: 'liver_panel', files: [], status: 'received' };
     const review = { _id: 'review-a', display_id: 1401, requestType: 'liver_panel_review', status: 'pending', artifactIds: [artifact] };
     await page.setViewportSize({ width, height: 900 });
     await page.route('**/*', route => {
@@ -22,7 +22,7 @@ for (const width of [1440, 390]) {
     await source.screenshot({ path: info.outputPath('source-link.png') });
     await source.click();
     await expect(page).toHaveURL(/\/admin\/medical-artifacts\/artifact-a$/);
-    await expect(page.getByRole('heading', { name: 'Synthetic liver panel', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Medical Artifact #1402', exact: true })).toBeVisible();
     await page.goBack();
     await expect(source).toBeVisible();
 
