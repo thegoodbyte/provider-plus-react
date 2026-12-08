@@ -145,6 +145,15 @@ export default function MedicalReviewAdminDetail({
     .filter((e) => e.at)
     .sort((a, b) => +new Date(a.at!) - +new Date(b.at!));
   const canDecide = ["admin", "medical_staff"].includes(role);
+  const sourceArtifacts = new Map<string, string>();
+  if (canDecide) {
+    for (const artifact of [request.medicalArtifactId, ...(request.artifactIds || [])]) {
+      const id = recordId(artifact);
+      if (id) {
+        sourceArtifacts.set(id, (typeof artifact === "object" && artifact?.title) || sourceArtifacts.get(id) || "");
+      }
+    }
+  }
   return (
     <article
       className="mr-review-detail"
@@ -190,6 +199,18 @@ export default function MedicalReviewAdminDetail({
           )}{" "}
           · {retreatLabel(request)}
         </p>
+        {canDecide && (sourceArtifacts.size ? (
+          <ul aria-label="Original artifacts" className="flex flex-wrap gap-x-4 gap-y-2">
+            {Array.from(sourceArtifacts, ([id, title], index) => (
+              <li key={id} className="min-w-0 break-words">
+                <Link className="underline" to={`/admin/medical-artifacts/${encodeURIComponent(id)}`}>
+                  {sourceArtifacts.size === 1 ? "Original artifact" : `Original artifact ${index + 1}`}
+                  {title && ` · ${title}`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p>No original artifact linked.</p>)}
       </header>
       <Card className="mr-card mr-metadata">
         <div>
