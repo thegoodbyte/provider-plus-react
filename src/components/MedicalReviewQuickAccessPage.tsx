@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AlertTriangle, Ban, CheckCircle2, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { medicalReviewRequestsApi } from '../services/api';
+import { API_BASE_URL } from '../config/api.config';
 import { MedicalArtifact, MedicalReviewRequest } from '../types';
 import { getMedicalReviewStatusPresentation } from './medicalReviewStatus';
 import LoadingSpinner from './LoadingSpinner';
@@ -99,9 +100,17 @@ const getRetreatLabel = (retreatId: any) => {
   return retreatId.code || retreatId.retreatCode || retreatId.name || '';
 };
 
-const MedicalReviewQuickAccessPage: React.FC = () => {
-  const { reviewLabel = '', token = '' } = useParams();
-  const displayId = /^mrr-(\d+)$/.exec(reviewLabel)?.[1] || '';
+type PendingReview = Awaited<ReturnType<typeof medicalReviewRequestsApi.listQuickAccessPending>>['data'][number];
+
+const QuickAccessReview: React.FC<{
+  displayId: string;
+  token: string;
+  targetId?: number;
+  onSelect: (id?: number) => void;
+}> = ({ displayId, token, targetId, onSelect }) => {
+  const [showQueue, setShowQueue] = useState(false);
+  const [queue, setQueue] = useState<PendingReview[] | null>(null);
+  const [queueError, setQueueError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState<MedicalReviewRequest | null>(null);
   const [artifacts, setArtifacts] = useState<MedicalArtifact[]>([]);
@@ -122,10 +131,19 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
     const load = async () => {
       try {
         setLoading(true);
-        const response = await medicalReviewRequestsApi.getQuickAccess(displayId, token);
+        const response = targetId === undefined
+          ? await medicalReviewRequestsApi.getQuickAccess(displayId, token)
+          : await medicalReviewRequestsApi.getQuickAccess(displayId, token, targetId);
         if (!active) return;
         setRequest(response.data.request);
-        setArtifacts(response.data.artifacts || []);
+        const files = response.data.artifacts || [];
+        setArtifacts(targetId === undefined ? files : files.map(artifact => ({
+          ...artifact,
+          files: artifact.files?.map(file => ({
+            ...file,
+            url: file.url?.startsWith('/medical-review-quick-access/') ? `${API_BASE_URL}${file.url}` : file.url,
+          })),
+        })));
       } catch (err: any) {
         if (!active) return;
         setError(err?.response?.data?.message || 'This medical review link is invalid or expired.');
@@ -135,7 +153,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
     };
     load();
     return () => { active = false; };
-  }, [displayId, token]);
+  }, [displayId, token, targetId]);
 
   const isWontDo = decision === 'WONT_DO';
   const wontDoValid = isWontDo ? Boolean(wontDoReason) && (wontDoReason !== 'other' || wontDoNote.trim().length >= 2) : true;
@@ -155,7 +173,11 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
         payload.wontDoReason = wontDoReason;
         if (wontDoNote.trim()) payload.wontDoNote = wontDoNote.trim();
       }
-      await medicalReviewRequestsApi.submitQuickAccessDecision(displayId, token, payload);
+      if (targetId === undefined) {
+        await medicalReviewRequestsApi.submitQuickAccessDecision(displayId, token, payload);
+      } else {
+        await medicalReviewRequestsApi.submitQuickAccessDecision(displayId, token, payload, targetId);
+      }
       setSubmitted(true);
     } catch (err: any) {
       if (err?.response?.status === 403) {
@@ -198,6 +220,63 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
     setNote('');
   };
 
+  const openQueue = async () => {
+    setQueue(null);
+    setQueueError(false);
+    setShowQueue(true);
+    window.scrollTo(0, 0);
+    try {
+      const response = await medicalReviewRequestsApi.listQuickAccessPending(displayId, token);
+      setQueue(response.data);
+    } catch {
+      setQueueError(true);
+    }
+  };
+
+  const selectReview = (id: number) => {
+    if (id === (targetId ?? Number(displayId))) {
+      setShowQueue(false);
+      return;
+    }
+    if (!submitted && (decision || note || wontDoReason || wontDoNote) &&
+      !window.confirm('Discard your unsaved review and open a different one?')) return;
+    onSelect(id === Number(displayId) ? undefined : id);
+    window.scrollTo(0, 0);
+  };
+
+  const queueButton = (
+    <AppleButton variant="secondary" type="button" className="min-h-11" disabled={submitting} onClick={() => void openQueue()}>
+      All pending reviews
+    </AppleButton>
+  );
+
+  if (showQueue) {
+    return (
+      <main className="mx-auto min-h-screen w-full max-w-3xl px-4 py-6 sm:px-6">
+        <AppleButton variant="ghost" type="button" className="min-h-11" onClick={() => setShowQueue(false)}>Back to review</AppleButton>
+        <h1 className="my-4 text-2xl font-bold text-gray-900">Pending medical reviews</h1>
+        {queueError ? (
+          <p role="alert">Couldn’t open your pending reviews. Ask the administrator to confirm your link is still active.</p>
+        ) : !queue ? (
+          <LoadingSpinner message="Loading pending reviews..." />
+        ) : !queue.length ? (
+          <p>No pending medical reviews with active links.</p>
+        ) : (
+          <ul className="space-y-2">
+            {queue.map(row => (
+              <li key={row.displayId}>
+                <button type="button" className="w-full rounded-xl border border-gray-200 bg-white p-4 text-left hover:bg-gray-50" onClick={() => selectReview(row.displayId)}>
+                  <span className="block font-semibold text-gray-900">MRR #{row.displayId} · {row.clientName || 'Client'}</span>
+                  <span className="block text-sm text-gray-600">{getRequestTypeLabel(row.requestType)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    );
+  }
+
   if (loading) return <LoadingSpinner message="Loading medical review..." />;
 
   if (error || !request) {
@@ -208,6 +287,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           <h1 className="text-xl font-semibold text-gray-900">This link can't be opened</h1>
           <p className="mt-3 text-base text-gray-600">{error || 'Medical review request not found.'}</p>
           <p className="mt-4 text-sm text-gray-500">Ask the Provider Plus admin to send you a new review link.</p>
+          {targetId !== undefined && queueButton}
         </div>
       </div>
     );
@@ -220,7 +300,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">✓</div>
           <h1 className="text-2xl font-semibold text-gray-900">Thank you</h1>
           <p className="mt-3 text-lg text-gray-700">Your answer has been recorded for administrator confirmation.</p>
-          <p className="mt-2 text-sm text-gray-500">You can close this page now.</p>
+          <div className="mt-4">{queueButton}</div>
         </div>
       </div>
     );
@@ -266,6 +346,7 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
                 {retreatLabel && <span className="rounded-full border border-gray-200 px-3 py-1 text-sm font-semibold text-gray-700">Retreat {retreatLabel}</span>}
               </div>
             </div>
+            <div className="mt-3">{queueButton}</div>
             <span className={`mt-3 hidden items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-semibold md:inline-flex lg:mt-2 ${statusPresentation.badgeClass}`}>
               <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
               {statusLabel}
@@ -443,6 +524,18 @@ const MedicalReviewQuickAccessPage: React.FC = () => {
       )}
     </div>
   );
+};
+
+const MedicalReviewQuickAccessPage: React.FC = () => {
+  const { reviewLabel = '', token = '' } = useParams();
+  const displayId = /^mrr-(\d+)$/.exec(reviewLabel)?.[1] || '';
+  const sessionKey = `${displayId}/${token}`;
+  return <QuickAccessSession key={sessionKey} displayId={displayId} token={token} />;
+};
+
+const QuickAccessSession: React.FC<{ displayId: string; token: string }> = ({ displayId, token }) => {
+  const [targetId, setTargetId] = useState<number>();
+  return <QuickAccessReview key={targetId ?? displayId} displayId={displayId} token={token} targetId={targetId} onSelect={setTargetId} />;
 };
 
 export default MedicalReviewQuickAccessPage;

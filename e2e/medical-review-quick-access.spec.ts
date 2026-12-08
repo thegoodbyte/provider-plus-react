@@ -51,3 +51,48 @@ for(const width of [390,834,1194,1440])test(`single-record medical quick review 
   await page.goto(`/medical-reviews/liver/mrr-${seed.beta.display_id}/${seed.token}`);await expect(page.getByRole('heading',{name:"This link can't be opened"})).toBeVisible();await expect(page.getByText('Synthetic Client',{exact:true})).toHaveCount(0);
  }finally{await page.unrouteAll({behavior:'wait'})}
 });
+
+for (const width of [390, 834, 1440]) {
+ test(`advisor opens and submits a sibling from the pending list at ${width}px`, async ({page, request}, info) => {
+  const seed = await (await request.post(fixture.url + '/fixture/pending-queue-seed')).json();
+  await page.setViewportSize({width, height: 780});
+  await page.route('**/*', async route => {
+   const req = route.request();
+   if (!['xhr', 'fetch'].includes(req.resourceType())) return route.continue();
+   const path = new URL(req.url()).pathname;
+   if (!path.startsWith('/medical-review-quick-access/')) return route.fulfill({json: []});
+   expect(req.headers().authorization).toBeUndefined();
+   return route.fulfill({response: await request.fetch(fixture.url + path, {method: req.method(), headers: req.headers(), data: req.postData() || undefined})});
+  });
+  const url = `/medical-reviews/liver/mrr-${seed.alpha.display_id}/${seed.token}`;
+  await page.goto(url);
+  const pending = page.getByRole('button', {name: 'All pending reviews'});
+  await page.getByLabel('Notes', {exact: true}).fill('Unsaved entry review');
+  await pending.click();
+  await expect(page.getByRole('heading', {name: 'Pending medical reviews'})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const sibling = page.getByRole('button', {name: new RegExp(`MRR #${seed.beta.display_id}`)});
+  await expect(sibling).toBeVisible();
+  await page.screenshot({path: info.outputPath('pending-reviews.png')});
+  page.once('dialog', dialog => dialog.dismiss());
+  await sibling.click();
+  await page.getByRole('button', {name: 'Back to review'}).click();
+  await expect(page.getByLabel('Notes', {exact: true})).toHaveValue('Unsaved entry review');
+  await pending.click();
+  page.once('dialog', dialog => dialog.accept());
+  await sibling.click();
+  await expect(page.getByLabel('Notes', {exact: true})).toHaveValue('');
+  await expect(page.getByText(`MRR #${seed.beta.display_id}`, {exact: true}).filter({visible: true})).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(url);
+  await page.getByRole('button', {name: 'OK Approved — clear to proceed', exact: true}).click();
+  await page.getByLabel('Notes', {exact: true}).fill('Synthetic sibling answer');
+  await page.getByRole('button', {name: 'Submit review', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Thank you'})).toBeVisible();
+  await pending.click();
+  await expect(sibling).toHaveCount(0);
+  await expect(page.getByRole('button', {name: new RegExp(`MRR #${seed.alpha.display_id}`)})).toBeVisible();
+  const state = await (await request.get(fixture.url + '/fixture/quick-state')).json();
+  expect(state.reviews.find((row: any) => row._id === seed.beta._id).advisorAnswer.notes).toBe('Synthetic sibling answer');
+  expect(state.reviews.find((row: any) => row._id === seed.alpha._id).advisorAnswer).toBeUndefined();
+ });
+}

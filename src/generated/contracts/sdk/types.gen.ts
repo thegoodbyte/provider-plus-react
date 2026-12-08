@@ -9974,6 +9974,77 @@ export type MedicalReviewQuickAccessControllerSubmitDecisionResponses = {
 
 export type MedicalReviewQuickAccessControllerSubmitDecisionResponse = MedicalReviewQuickAccessControllerSubmitDecisionResponses[keyof MedicalReviewQuickAccessControllerSubmitDecisionResponses];
 
+export type MedicalReviewQuickAccessControllerListPendingData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending';
+};
+
+export type MedicalReviewQuickAccessControllerListPendingResponses = {
+    200: unknown;
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}';
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingResponse = MedicalReviewQuickAccessControllerOpenPendingResponses[keyof MedicalReviewQuickAccessControllerOpenPendingResponses];
+
+export type MedicalReviewQuickAccessControllerSubmitPendingData = {
+    body: QuickAccessDecisionDto;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/decision';
+};
+
+export type MedicalReviewQuickAccessControllerSubmitPendingResponses = {
+    201: MedicalReviewRequest;
+};
+
+export type MedicalReviewQuickAccessControllerSubmitPendingResponse = MedicalReviewQuickAccessControllerSubmitPendingResponses[keyof MedicalReviewQuickAccessControllerSubmitPendingResponses];
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+        artifactId: string;
+        fileIndex: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/files/{artifactId}/{fileIndex}';
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileResponse = MedicalReviewQuickAccessControllerOpenPendingFileResponses[keyof MedicalReviewQuickAccessControllerOpenPendingFileResponses];
+
 export type MedicalReviewRequestsControllerFindAllData = {
     body?: never;
     path?: never;
