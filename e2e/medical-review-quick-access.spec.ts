@@ -71,8 +71,9 @@ for (const width of [390, 834, 1440]) {
   await pending.click();
   await expect(page.getByRole('heading', {name: 'Pending medical reviews'})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({path: info.outputPath('pending-reviews.png')});
   const sibling = page.getByRole('button', {name: new RegExp(`MRR #${seed.beta.display_id}`)});
+  await expect(sibling).toBeVisible();
+  await page.screenshot({path: info.outputPath('pending-reviews.png')});
   page.once('dialog', dialog => dialog.dismiss());
   await sibling.click();
   await page.getByRole('button', {name: 'Back to review'}).click();
