@@ -92,3 +92,20 @@ it("does not save a changed routing selection or a clinical decision until expli
 });
 
 it("does not expose client message writes to medical staff", () => { mount(base, jest.fn(), "medical_staff"); expect(screen.queryByRole("region", { name: "Message to client" })).not.toBeInTheDocument(); });
+
+it("links each unique source artifact and resolves populated and legacy references", () => {
+  mount({ ...base, medicalArtifactId: "source-a", artifactIds: [
+    { _id: "source-a", title: "Liver panel" }, "source-b",
+  ] }, jest.fn(), "medical_staff");
+  expect(screen.getByRole("link", { name: "Original artifact 1 · Liver panel" })).toHaveAttribute("href", "/admin/medical-artifacts/source-a");
+  expect(screen.getByRole("link", { name: "Original artifact 2" })).toHaveAttribute("href", "/admin/medical-artifacts/source-b");
+  expect(screen.getAllByRole("link", { name: /Original artifact/ })).toHaveLength(2);
+});
+
+it("shows missing-source information to staff and keeps artifact navigation out of advisor detail", () => {
+  const view = mount();
+  expect(screen.getByText("No original artifact linked.")).toBeVisible();
+  view.unmount();
+  mount({ ...base, artifactIds: ["source-a"] }, jest.fn(), "medical_advisor");
+  expect(screen.queryByRole("link", { name: /Original artifact/ })).not.toBeInTheDocument();
+});
