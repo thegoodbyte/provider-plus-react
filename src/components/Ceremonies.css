@@ -1,0 +1,5 @@
+.ceremony-calendar-event[data-re-button] { display:block;white-space:normal;min-height:44px;text-align:left;padding:4px;font-size:11px;line-height:1.2; }
+.ceremony-calendar-event[data-re-button] strong { display:block;white-space:nowrap;font-size:10px; }
+.ceremony-calendar-event[data-re-button][data-status="completed"] { background:var(--re-colors-successSoft);color:var(--re-colors-success);border-color:var(--re-colors-success); }
+.ceremony-calendar-event[data-re-button][data-status="scheduled"],.ceremony-calendar-event[data-re-button][data-status="in_progress"] { background:var(--re-colors-infoSoft);color:var(--re-colors-info);border-color:var(--re-colors-info); }
+@media (max-width:640px) { .ceremony-calendar-event[data-re-button] { padding:2px; } }

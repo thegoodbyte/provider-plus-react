@@ -9,12 +9,17 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ParticipantTracker from './ParticipantTracker';
 import CeremonyReadyChecklist from './CeremonyReadyChecklist';
 import CeremonyMedicalGuidance from './CeremonyMedicalGuidance';
+import CeremonyCalendar from './CeremonyCalendar';
+import CeremonyNumberingPanel from './CeremonyNumberingPanel';
+import { newRequestId } from '../utils/requestId';
 
 dayjs.extend(customParseFormat);
 
 interface CeremoniesGridProps {
   retreatId?: string;
   retreats?: Retreat[];
+  standaloneOnly?: boolean;
+  viewMode?: 'list' | 'calendar';
 }
 
 type CeremonyFullTab = 'ready' | 'guidance' | 'med_prep' | 'spiritual' | 'spoons' | 'post' | 'report';
@@ -38,7 +43,7 @@ const emptyReportState: CeremonyReportState = {
 };
 
 const getRetreatCode = (retreat?: Retreat | null) => {
-  if (!retreat) return 'No retreat linked';
+  if (!retreat) return 'Standalone';
   return retreat.code || retreat.retreatCode || retreat.name || 'Retreat';
 };
 
@@ -51,7 +56,10 @@ const getObjectId = (value: unknown): string => {
   return '';
 };
 
-const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [] }) => {
+const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [], standaloneOnly = false, viewMode = 'list' }) => {
+  const [operationId, setOperationId] = useState('');
+  const [savingCeremony, setSavingCeremony] = useState(false);
+  const [registryBusy, setRegistryBusy] = useState(false);
   const [ceremonies, setCeremonies] = useState<Ceremony[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -89,7 +97,7 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
 
   useEffect(() => {
     loadCeremonies();
-  }, [retreatId]);
+  }, [retreatId, standaloneOnly]);
 
   const loadCeremonies = async () => {
     try {
@@ -97,9 +105,10 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
       const response = retreatId
         ? await ceremoniesApi.getByRetreat(retreatId)
         : await ceremoniesApi.getAll();
-      setCeremonies(response.data);
+      setCeremonies(standaloneOnly ? response.data.filter(c => !getObjectId(c.retreatId)) : response.data);
     } catch (error) {
-      message.error('Failed to load ceremonies');
+      setCeremonies([]);
+      message.error(apiErrorMessage(error, 'Failed to load ceremonies'));
       console.error('Error loading ceremonies:', error);
     } finally {
       setLoading(false);
@@ -108,16 +117,9 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
 
   const handleAdd = async () => {
     form.resetFields();
+    setOperationId(newRequestId());
     setEditingCeremony(null);
-    let allCeremonies = ceremonies;
-    try {
-      const response = await ceremoniesApi.getAll();
-      allCeremonies = response.data;
-    } catch (error) {
-      console.error('Error loading all ceremonies for next ceremony number:', error);
-    }
-    const nextCeremonyNumber = allCeremonies.reduce((max, ceremony) => Math.max(max, Number(ceremony.ceremonyNumber) || 0), 0) + 1;
-    form.setFieldsValue({ ceremonyNumber: nextCeremonyNumber, retreatId: retreatId || undefined });
+    form.setFieldsValue({ ceremonyNumber: undefined, retreatId: retreatId || undefined, status: 'scheduled' });
     setModalVisible(true);
   };
 
@@ -136,6 +138,7 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
   };
 
   const handleEdit = (ceremony: Ceremony) => {
+    setOperationId(newRequestId());
     setEditingCeremony(ceremony);
     form.setFieldsValue({
       ...ceremony,
@@ -161,9 +164,12 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
   };
 
   const handleSubmit = async (values: any) => {
+    if (savingCeremony) return;
+    setSavingCeremony(true);
     try {
       const ceremonyData = {
         ...values,
+        operationId,
         retreatId: values.retreatId || null,
         date: values.date?.format('YYYY-MM-DD'),
         startTime: values.startTime?.format('HH:mm'),
@@ -185,6 +191,8 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
     } catch (error: any) {
       message.error(apiErrorMessage(error, 'Failed to save ceremony'));
       console.error('Error saving ceremony:', error);
+    } finally {
+      setSavingCeremony(false);
     }
   };
 
@@ -415,11 +423,14 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
   }
 
   return (
-    <div style={{ height: 500 }}>
+    <div style={{ minHeight: 500 }}>
+      <CeremonyNumberingPanel ceremonies={ceremonies} onReload={loadCeremonies} onBusyChange={setRegistryBusy} />
+      <p className="mb-3 text-sm text-slate-600">{ceremonies.length} ceremonies recorded · {ceremonies.filter(c => c.status === 'completed').length} completed. Ceremony numbers are global, not the position within a retreat.</p>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h3>Ceremonies</h3>
         <button
           onClick={handleAdd}
+          disabled={registryBusy}
           style={{
             background: 'transparent',
             border: '1px solid #d9d9d9',
@@ -443,11 +454,11 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
           }}
           title="Add Ceremony"
         >
-          <PlusOutlined />
+          <PlusOutlined /><span className="ml-2">{standaloneOnly ? 'Add standalone ceremony' : 'Add ceremony'}</span>
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+      {viewMode === 'calendar' ? <CeremonyCalendar ceremonies={ceremonies} retreats={retreats} onEdit={handleEdit} /> : <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
@@ -582,13 +593,15 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       <Modal
         title={editingCeremony ? 'Edit Ceremony' : 'Add New Ceremony'}
         open={modalVisible}
-        onCancel={() => setModalVisible(false)}
+        onCancel={() => { if (!savingCeremony) setModalVisible(false); }}
         onOk={() => form.submit()}
+        confirmLoading={savingCeremony}
+        cancelButtonProps={{ disabled: savingCeremony }}
         width={600}
       >
         <Form
@@ -598,20 +611,22 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
         >
           <Form.Item
             name="ceremonyNumber"
-            label="Internal Ceremony Number"
-            rules={[{ required: true, message: 'Please enter ceremony number' }]}
+            label="Global ceremony number"
+            extra="Leave blank on a new ceremony to get the next available number. Reassign numbers uses a preview across the whole registry."
+            rules={[{ required: !!editingCeremony, message: 'Please enter ceremony number' }]}
           >
-            <Input type="number" min={1} placeholder="1st, 2nd, 3rd..." />
+            <Input type="number" min={1} step={1} placeholder="Automatic next available" />
           </Form.Item>
+          {!!editingCeremony?.numberHistory?.length && <p className="mb-3 text-xs text-slate-600">Previous numbers: {editingCeremony.numberHistory.map(h => `#${h.from} → #${h.to}`).join('; ')}. Clinical records and documents retain their original history.</p>}
 
           <Form.Item
             name="retreatId"
-            label="Retreat"
+            label="Retreat (optional)"
           >
             <Select
               allowClear
               showSearch
-              placeholder="Link this ceremony to a retreat"
+              placeholder="Standalone — no retreat"
               optionFilterProp="label"
               options={retreats.map((retreat) => ({
                 value: retreat._id!,

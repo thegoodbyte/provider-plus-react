@@ -1860,7 +1860,22 @@
             "minimum": 0,
             "type": "number"
           },
+          "ceremonyDays": {
+            "items": {
+              "minimum": 1,
+              "type": "number"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
           "code": {
+            "type": "string"
+          },
+          "createDefaultCeremonies": {
+            "type": "boolean"
+          },
+          "creationRequestId": {
+            "format": "uuid",
             "type": "string"
           },
           "currentOccupancy": {
@@ -7869,6 +7884,85 @@
                 }
               }
             },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ceremonies"
+        ]
+      }
+    },
+    "/ceremonies/numbering/apply": {
+      "post": {
+        "operationId": "CeremoniesController_applyNumbers",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ceremonies"
+        ]
+      }
+    },
+    "/ceremonies/numbering/preview": {
+      "post": {
+        "operationId": "CeremoniesController_previewNumbers",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ceremonies"
+        ]
+      }
+    },
+    "/ceremonies/numbering/resume/{operationId}": {
+      "post": {
+        "operationId": "CeremoniesController_resumeNumbers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Ceremonies"
+        ]
+      }
+    },
+    "/ceremonies/numbering/state": {
+      "get": {
+        "operationId": "CeremoniesController_numberingState",
+        "parameters": [],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -19548,6 +19642,201 @@
         ]
       }
     },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_listPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_openPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/decision": {
+      "post": {
+        "operationId": "MedicalReviewQuickAccessController_submitPending",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAccessDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalReviewRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
+    "/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/files/{artifactId}/{fileIndex}": {
+      "get": {
+        "operationId": "MedicalReviewQuickAccessController_openPendingFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "displayId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "artifactId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileIndex",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "MedicalReviewQuickAccess"
+        ]
+      }
+    },
     "/medical-review-requests": {
       "get": {
         "operationId": "MedicalReviewRequestsController_findAll",
@@ -26686,6 +26975,36 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Retreat"
+        ]
+      }
+    },
+    "/retreats/{id}/initialize-ceremonies": {
+      "post": {
+        "operationId": "RetreatController_initializeCeremonies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Retreat"
                 }
               }
             },

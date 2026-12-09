@@ -1064,10 +1064,14 @@ export const clientRequirementsApi = {
 };
 
 export const ceremoniesApi = {
+  numberingState: () => api.get('/ceremonies/numbering/state', { suppressGlobalError: true } as ReadOptions),
+  previewNumbers: (data: { fromId: string; startNumber?: number }) => api.post('/ceremonies/numbering/preview', data),
+  applyNumbers: (data: { fromId: string; startNumber: number; snapshotHash: string; operationId: string }) => api.post('/ceremonies/numbering/apply', data),
+  resumeNumbering: (operationId: string) => api.post(`/ceremonies/numbering/resume/${encodeURIComponent(operationId)}`, {}),
   getAll: () => api.get<Ceremony[]>('/ceremonies'),
   getOne: (id: string) => api.get<Ceremony>(`/ceremonies/${id}`),
   getByRetreat: (retreatId: string) => api.get<Ceremony[]>(`/ceremonies/retreat/${retreatId}`),
-  create: (data: Omit<Ceremony, '_id'>) => api.post<Ceremony>('/ceremonies', data),
+  create: (data: Partial<Ceremony> & { date: Date | string; operationId?: string }) => api.post<Ceremony>('/ceremonies', data),
   update: (id: string, data: Partial<Ceremony>) => api.patch<Ceremony>(`/ceremonies/${id}`, data),
   updateStatus: (id: string, status: string) => api.patch<Ceremony>(`/ceremonies/${id}/status`, { status }),
   updateMedicalApproval: (id: string, approvalData: any) => api.patch<Ceremony>(`/ceremonies/${id}/medical-approval`, approvalData),

@@ -6,6 +6,12 @@ import type { BookingType, EventType, EventTypeConfig } from './event-types';
 export type { EventTypeConfig };
 
 export interface Retreat {
+  creationRequestId?: string;
+  createDefaultCeremonies?: boolean;
+  ceremonyDays?: number[];
+  ceremonyDefaultDates?: string[];
+  ceremonyInitializationState?: 'pending' | 'complete';
+  ceremonyInitializationWarning?: string;
   _id?: string;
   name: string;
   code?: string;
@@ -954,6 +960,8 @@ export interface Ceremony {
   _id?: string;
   retreatId?: string | Retreat | null;
   ceremonyNumber: number; // 1st, 2nd, 3rd ceremony etc.
+  operationId?: string;
+  numberHistory?: Array<{ from: number; to: number; at: string; actor: string; operationId: string }>;
   date: Date | string;
   startTime: string; // HH:MM format
   endTime: string; // HH:MM format

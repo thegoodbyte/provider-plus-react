@@ -569,7 +569,10 @@ export type CreateRetreatDto = {
     backgroundColor?: string;
     capacity: number;
     ceremonyCount?: number;
+    ceremonyDays?: Array<number>;
     code?: string;
+    createDefaultCeremonies?: boolean;
+    creationRequestId?: string;
     currentOccupancy?: number;
     description?: string;
     endDate: string;
@@ -3297,6 +3300,60 @@ export type CeremoniesControllerGetClientParticipationsResponses = {
 };
 
 export type CeremoniesControllerGetClientParticipationsResponse = CeremoniesControllerGetClientParticipationsResponses[keyof CeremoniesControllerGetClientParticipationsResponses];
+
+export type CeremoniesControllerApplyNumbersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ceremonies/numbering/apply';
+};
+
+export type CeremoniesControllerApplyNumbersResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type CeremoniesControllerApplyNumbersResponse = CeremoniesControllerApplyNumbersResponses[keyof CeremoniesControllerApplyNumbersResponses];
+
+export type CeremoniesControllerPreviewNumbersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ceremonies/numbering/preview';
+};
+
+export type CeremoniesControllerPreviewNumbersResponses = {
+    201: unknown;
+};
+
+export type CeremoniesControllerResumeNumbersData = {
+    body?: never;
+    path: {
+        operationId: string;
+    };
+    query?: never;
+    url: '/ceremonies/numbering/resume/{operationId}';
+};
+
+export type CeremoniesControllerResumeNumbersResponses = {
+    201: {
+        [key: string]: unknown;
+    };
+};
+
+export type CeremoniesControllerResumeNumbersResponse = CeremoniesControllerResumeNumbersResponses[keyof CeremoniesControllerResumeNumbersResponses];
+
+export type CeremoniesControllerNumberingStateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ceremonies/numbering/state';
+};
+
+export type CeremoniesControllerNumberingStateResponses = {
+    200: unknown;
+};
 
 export type CeremoniesControllerAddParticipantData = {
     body?: never;
@@ -9974,6 +10031,77 @@ export type MedicalReviewQuickAccessControllerSubmitDecisionResponses = {
 
 export type MedicalReviewQuickAccessControllerSubmitDecisionResponse = MedicalReviewQuickAccessControllerSubmitDecisionResponses[keyof MedicalReviewQuickAccessControllerSubmitDecisionResponses];
 
+export type MedicalReviewQuickAccessControllerListPendingData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending';
+};
+
+export type MedicalReviewQuickAccessControllerListPendingResponses = {
+    200: unknown;
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}';
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingResponse = MedicalReviewQuickAccessControllerOpenPendingResponses[keyof MedicalReviewQuickAccessControllerOpenPendingResponses];
+
+export type MedicalReviewQuickAccessControllerSubmitPendingData = {
+    body: QuickAccessDecisionDto;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/decision';
+};
+
+export type MedicalReviewQuickAccessControllerSubmitPendingResponses = {
+    201: MedicalReviewRequest;
+};
+
+export type MedicalReviewQuickAccessControllerSubmitPendingResponse = MedicalReviewQuickAccessControllerSubmitPendingResponses[keyof MedicalReviewQuickAccessControllerSubmitPendingResponses];
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileData = {
+    body?: never;
+    path: {
+        displayId: string;
+        token: string;
+        targetId: string;
+        artifactId: string;
+        fileIndex: string;
+    };
+    query?: never;
+    url: '/medical-review-quick-access/mrr-{displayId}/{token}/pending/{targetId}/files/{artifactId}/{fileIndex}';
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type MedicalReviewQuickAccessControllerOpenPendingFileResponse = MedicalReviewQuickAccessControllerOpenPendingFileResponses[keyof MedicalReviewQuickAccessControllerOpenPendingFileResponses];
+
 export type MedicalReviewRequestsControllerFindAllData = {
     body?: never;
     path?: never;
@@ -13874,6 +14002,21 @@ export type RetreatControllerGetHeroImageUrlResponses = {
 };
 
 export type RetreatControllerGetHeroImageUrlResponse = RetreatControllerGetHeroImageUrlResponses[keyof RetreatControllerGetHeroImageUrlResponses];
+
+export type RetreatControllerInitializeCeremoniesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/retreats/{id}/initialize-ceremonies';
+};
+
+export type RetreatControllerInitializeCeremoniesResponses = {
+    201: Retreat;
+};
+
+export type RetreatControllerInitializeCeremoniesResponse = RetreatControllerInitializeCeremoniesResponses[keyof RetreatControllerInitializeCeremoniesResponses];
 
 export type RoomAllocationControllerGetData = {
     body?: never;
