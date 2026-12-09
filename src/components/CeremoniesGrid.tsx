@@ -11,6 +11,7 @@ import CeremonyReadyChecklist from './CeremonyReadyChecklist';
 import CeremonyMedicalGuidance from './CeremonyMedicalGuidance';
 import CeremonyCalendar from './CeremonyCalendar';
 import CeremonyNumberingPanel from './CeremonyNumberingPanel';
+import { ceremonySaveWasRejected } from '../utils/ceremonySaveRetry';
 import { newRequestId } from '../utils/requestId';
 
 dayjs.extend(customParseFormat);
@@ -189,6 +190,7 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
       setModalVisible(false);
       loadCeremonies();
     } catch (error: any) {
+      if (ceremonySaveWasRejected(error)) setOperationId(newRequestId());
       message.error(apiErrorMessage(error, 'Failed to save ceremony'));
       console.error('Error saving ceremony:', error);
     } finally {
