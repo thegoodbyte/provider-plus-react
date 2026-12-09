@@ -119,7 +119,11 @@ const JointPaymentEditorPage: React.FC = () => {
     if (!row.clientId || !allocationRetreatId || !(Number(row.bookingPrice) > 0)) { setError('Select a retreat booking, the participant, and the agreed price first.'); return; }
     sessionStorage.setItem(draftKey, JSON.stringify({ allocations, operationKey, revision: receipt?.allocationRevision || 0 }));
     const returnTo = `/admin/payments/joint/new?${new URLSearchParams({ receiptId, allocationRow: String(index) })}`;
-    const query = new URLSearchParams({ clientId: row.clientId, retreatId: allocationRetreatId, totalAmount: row.bookingPrice!, currency: form.currency, paymentPlanEnabled: 'false', returnTo });
+    // PPVC-1143: don't force the payment plan off -- syncBookingPaymentPlan
+    // already refuses to create a balance request before the first payment
+    // is paid, so this never protected anything and just left these
+    // bookings permanently stuck with no automatic balance request.
+    const query = new URLSearchParams({ clientId: row.clientId, retreatId: allocationRetreatId, totalAmount: row.bookingPrice!, currency: form.currency, returnTo });
     if (parentRequest?.bookingType) query.set('bookingType',parentRequest.bookingType);
     navigate(`/admin/bookings/new?${query}`);
   };

@@ -169,6 +169,24 @@ const BookingPaymentManagement: React.FC<BookingPaymentManagementProps> = ({
     finally { setPaymentPlanSaving(false); }
   };
 
+  // PPVC-1143: cancelling one balance request must not also permanently stop
+  // the booking from ever getting another one auto-created -- it previously
+  // went through savePaymentPlan(false), which sets paymentPlanEnabled:false
+  // on the booking itself (sticky, booking-level) instead of just cancelling
+  // that one invoice. Cancel it directly, then resync so a fresh correct
+  // request takes its place if the booking still owes a balance.
+  const cancelBalanceRequest = async (requestId: string) => {
+    try {
+      setPaymentPlanSaving(true);
+      await paymentRequestsApi.cancel(requestId, 'Cancelled by staff');
+      await paymentsApi.syncBookingPlan(bookingId);
+      await syncPaymentPlan();
+      onPaymentUpdate?.();
+      showSuccess('Payment request cancelled.');
+    } catch (error: any) { showError(apiErrorMessage(error, 'Unable to cancel the payment request.')); }
+    finally { setPaymentPlanSaving(false); }
+  };
+
   const sendPaymentRequest = async (request: PaymentRequest) => {
     if (!request._id) return;
     const verb = request.sentToClient || request.status === 'sent' ? 'Resend' : 'Send';
@@ -805,7 +823,7 @@ const BookingPaymentManagement: React.FC<BookingPaymentManagementProps> = ({
                 {canAct && <button type="button" disabled={paymentPlanSaving} onClick={() => sendPaymentRequest(request)}>{request.sentToClient || request.status === 'sent' ? 'Resend' : 'Send'}</button>}
                 {request.publicHash && <button type="button" onClick={() => copyPaymentRequestLink(request)}>Copy IR link</button>}
                 {request._id === paymentPlan?._id && canAct && <button type="button" disabled={paymentPlanSaving} onClick={() => savePaymentPlan(true)}>Update due date</button>}
-                {request._id === paymentPlan?._id && canAct && <button type="button" className="cancel-request" disabled={paymentPlanSaving} onClick={() => window.confirm('Cancel this payment request?') && savePaymentPlan(false)}>Cancel request</button>}
+                {request._id === paymentPlan?._id && canAct && <button type="button" className="cancel-request" disabled={paymentPlanSaving} onClick={() => { if (window.confirm('Cancel this payment request?')) void cancelBalanceRequest(request._id!); }}>Cancel request</button>}
               </div></details>
             </div>
           </article>;

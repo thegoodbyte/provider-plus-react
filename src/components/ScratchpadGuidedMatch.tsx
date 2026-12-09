@@ -59,7 +59,9 @@ export default function ScratchpadGuidedMatch({receipt,initialMode,onSaved,onCom
     const request=selected?.type==='request'?selected.row:null;
     if(!request?.retreatId?._id||request.bookingId||request.context==='standalone_service'||!(Number(bookingPrice)>0))return;
     await saveAssociation();
-    const params=new URLSearchParams({clientId:id(request.clientId),retreatId:id(request.retreatId),paymentRequestId:id(request),currency:request.currency,totalAmount:bookingPrice,paymentPlanEnabled:'false',returnTo:`/admin/payments/scratchpad/${receipt._id}?match=1`});
+    // PPVC-1143: don't force the payment plan off here either -- see
+    // PaymentEditorPage.tsx/JointPaymentEditorPage.tsx for why.
+    const params=new URLSearchParams({clientId:id(request.clientId),retreatId:id(request.retreatId),paymentRequestId:id(request),currency:request.currency,totalAmount:bookingPrice,returnTo:`/admin/payments/scratchpad/${receipt._id}?match=1`});
     if(request.bookingType)params.set('bookingType',request.bookingType);
     navigate('/admin/bookings/new?'+params);
   });

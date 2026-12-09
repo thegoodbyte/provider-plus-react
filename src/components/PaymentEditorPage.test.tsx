@@ -126,11 +126,16 @@ test('shows a client-filtered booking picker even for a new client-only payment'
  expect(screen.getByLabelText('Amount')).toHaveValue(150);expect(screen.getByLabelText('Currency')).toHaveValue('EUR');
  expect(screen.getByRole('checkbox',{name:'Client payment (no booking yet)'})).not.toBeChecked();
 });
+// PPVC-1143: inline-created bookings used to force paymentPlanEnabled:false
+// and nothing ever re-enabled it, so these bookings never got an automatic
+// balance request. The prefill no longer sets the field at all (left
+// undefined), so the booking gets the schema default (enabled) -- the
+// "Booking prefill: c1 / undefined" assertions below are what proves that.
 test('inline booking creation selects the saved booking without submitting or losing the payment draft',async()=>{
  view();await screen.findByLabelText('Amount');
  fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'3800'}});fireEvent.change(screen.getByLabelText('Currency'),{target:{value:'PLN'}});fireEvent.change(screen.getByLabelText('Purpose *'),{target:{value:'Deposit original receipt'}});
  fireEvent.click(screen.getByRole('button',{name:'Create booking for this client'}));
- expect(await screen.findByText('Booking prefill: c1 / false')).toBeInTheDocument();
+ expect(await screen.findByText('Booking prefill: c1 / undefined')).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Create synthetic booking'}));
  await screen.findByText(/Booking #920 created and selected/);
  expect(screen.getByLabelText('Booking')).toHaveValue('new-booking');expect(screen.getByLabelText('Amount')).toHaveValue(3800);expect(screen.getByLabelText('Currency')).toHaveValue('PLN');
@@ -140,7 +145,7 @@ test('inline booking creation selects the saved booking without submitting or lo
 });
 test('cancelling inline booking creation leaves the original payment draft unchanged',async()=>{
  view();await screen.findByLabelText('Amount');fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'155'}});
- fireEvent.click(screen.getByRole('button',{name:'Create booking for this client'}));await screen.findByText('Booking prefill: c1 / false');fireEvent.click(screen.getByRole('button',{name:'Cancel synthetic booking'}));
+ fireEvent.click(screen.getByRole('button',{name:'Create booking for this client'}));await screen.findByText('Booking prefill: c1 / undefined');fireEvent.click(screen.getByRole('button',{name:'Cancel synthetic booking'}));
  expect(screen.getByLabelText('Amount')).toHaveValue(155);expect(screen.getByLabelText('Booking')).toHaveValue('');expect(paymentsApi.create).not.toHaveBeenCalled();
 });
 
