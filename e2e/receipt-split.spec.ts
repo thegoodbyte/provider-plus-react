@@ -135,7 +135,8 @@ test("booking shortcut preloads the participant and price and returns to the sav
       expect(body.retreatId).toBe(f.ids.retreat);
       expect(body.totalAmount).toBe(9500);
       expect(body.paymentRequestId).toBeUndefined();
-      expect(body.paymentPlanEnabled).toBe(false);
+      // PPVC-1143: leave the canonical enabled plan default intact.
+      expect(body).not.toHaveProperty("paymentPlanEnabled");
     }
     if (
       u.pathname.startsWith("/payments") ||
