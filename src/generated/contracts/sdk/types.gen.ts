@@ -15353,6 +15353,48 @@ export type WaitingListControllerUpdateResponses = {
 
 export type WaitingListControllerUpdateResponse = WaitingListControllerUpdateResponses[keyof WaitingListControllerUpdateResponses];
 
+export type WhatsAppWebhookControllerVerifyWebhookData = {
+    body?: never;
+    path?: never;
+    query: {
+        'hub.mode': string;
+        'hub.verify_token': string;
+        'hub.challenge': string;
+    };
+    url: '/webhooks/whatsapp';
+};
+
+export type WhatsAppWebhookControllerVerifyWebhookResponses = {
+    200: string;
+};
+
+export type WhatsAppWebhookControllerVerifyWebhookResponse = WhatsAppWebhookControllerVerifyWebhookResponses[keyof WhatsAppWebhookControllerVerifyWebhookResponses];
+
+export type WhatsAppWebhookControllerReceiveWebhookData = {
+    body?: never;
+    headers: {
+        'x-hub-signature-256': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/webhooks/whatsapp';
+};
+
+export type WhatsAppWebhookControllerReceiveWebhookResponses = {
+    200: unknown;
+};
+
+export type WhatsAppControllerGetStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/whatsapp/status';
+};
+
+export type WhatsAppControllerGetStatusResponses = {
+    200: unknown;
+};
+
 export type WorkModesControllerContextData = {
     body?: never;
     path?: never;

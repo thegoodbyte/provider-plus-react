@@ -7,6 +7,7 @@
             "type": "boolean"
           },
           "clientPickupPaymentAmount": {
+            "minimum": 0,
             "type": "number"
           },
           "clientPickupPaymentCurrency": {
@@ -19,6 +20,7 @@
             "type": "string"
           },
           "pickupCostAmount": {
+            "minimum": 0,
             "type": "number"
           },
           "pickupCostCurrency": {
@@ -29411,6 +29413,90 @@
         },
         "tags": [
           "WaitingList"
+        ]
+      }
+    },
+    "/webhooks/whatsapp": {
+      "get": {
+        "operationId": "WhatsAppWebhookController_verifyWebhook",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub.mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.verify_token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Meta WhatsApp Webhook Challenge Verification (GET /webhooks/whatsapp)",
+        "tags": [
+          "WhatsAppWebhook"
+        ]
+      },
+      "post": {
+        "operationId": "WhatsAppWebhookController_receiveWebhook",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-hub-signature-256",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Meta WhatsApp Webhook Event Receiver (POST /webhooks/whatsapp)",
+        "tags": [
+          "WhatsAppWebhook"
+        ]
+      }
+    },
+    "/whatsapp/status": {
+      "get": {
+        "operationId": "WhatsAppController_getStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Configuration and health status check (GET /whatsapp/status)",
+        "tags": [
+          "WhatsApp"
         ]
       }
     },
