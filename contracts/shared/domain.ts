@@ -259,6 +259,8 @@ export interface Client {
   dateOfBirth?: Date | string;
   emergencyContact?: string;
   emergencyContactPhone?: string;
+  emergencyContactEmail?: string;
+  emergencyContactRelationship?: string;
   medicalConditions?: string;
   dietaryRestrictions?: string;
   status?: 'active' | 'inactive' | 'suspended';

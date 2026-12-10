@@ -444,6 +444,29 @@ const BookingDetailView: React.FC<BookingDetailViewProps> = ({ bookingId, onBack
                 <p className="text-sm text-gray-500">No notes or special requests recorded.</p>
               </div>
             )}
+
+            {/* PPVC-1132: emergency contact lives on the Client record, not the
+                booking -- a person has one, not a different one per retreat.
+                Shown here read-only since this is where staff actually look
+                for it; edit it from the client's own profile. */}
+            <div className="detail-section pdf-section">
+              <h3 className="pdf-section-title">Emergency Contact</h3>
+              {(client?.emergencyContact || client?.emergencyContactPhone || client?.emergencyContactEmail || client?.emergencyContactRelationship) ? (
+                <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                  <div><dt className="font-medium text-gray-500">Name</dt><dd>{client?.emergencyContact || '—'}</dd></div>
+                  <div><dt className="font-medium text-gray-500">Phone</dt><dd>{client?.emergencyContactPhone || '—'}</dd></div>
+                  <div><dt className="font-medium text-gray-500">Email</dt><dd>{client?.emergencyContactEmail || '—'}</dd></div>
+                  <div><dt className="font-medium text-gray-500">Relationship</dt><dd>{client?.emergencyContactRelationship || '—'}</dd></div>
+                </dl>
+              ) : (
+                <p className="text-sm text-gray-500">No emergency contact on file.</p>
+              )}
+              {client?._id && (
+                <Link to={`${routePrefix}/clients/${client._id}/edit`} className="mt-2 inline-block text-sm text-blue-700 underline">
+                  Edit on client profile
+                </Link>
+              )}
+            </div>
           </>
         )}
       </div>
