@@ -4,6 +4,20 @@ export type ClientOptions = {
     baseURL: string;
 };
 
+export type ArrivalLogisticsDto = {
+    clientPaysForPickup?: boolean;
+    clientPickupPaymentAmount?: number;
+    clientPickupPaymentCurrency?: string;
+    needsPickup?: boolean;
+    notes?: string;
+    pickupCostAmount?: number;
+    pickupCostCurrency?: string;
+    pickupDriver?: string;
+    pickupLocation?: string;
+    pickupTime?: string;
+    transportMethod?: string;
+};
+
 export type BookingDocument = {
     [key: string]: unknown;
 };
@@ -123,6 +137,7 @@ export type CreateBookingDto = {
     accommodationKey?: string;
     accommodationLabel?: string;
     amountPaid?: number;
+    arrivalLogistics?: ArrivalLogisticsDto;
     bookingNumber?: number;
     bookingType?: string;
     ceremonyId?: string;
@@ -132,6 +147,7 @@ export type CreateBookingDto = {
     clientId: string;
     contractGateOverride?: boolean | null;
     currency?: string;
+    departureLogistics?: DepartureLogisticsDto;
     finalPaymentDueDate?: string;
     notes?: string;
     paymentPlanEnabled?: boolean;
@@ -662,6 +678,13 @@ export type CreateTaskSprintDto = {
 
 export type DeleteBookingDocumentDto = {
     reason: string;
+};
+
+export type DepartureLogisticsDto = {
+    dropOffLocation?: string;
+    dropOffTime?: string;
+    dropOffWho?: string;
+    notes?: string;
 };
 
 export type ExpenseType = {

@@ -4,9 +4,9 @@ import RoomTypeBadge from './RoomTypeBadge';
 import { BookingConfirmationLanguage } from './bookingConfirmationWorkflow';
 import NotificationCountBadge, { useNotificationCount } from './NotificationCountBadge';
 
-export type BookingDetailTab = 'overview' | 'activity' | 'payments' | 'requirements' | 'medical' | 'ceremonies' | 'documents' | 'emails' | 'notifications' | 'tasks' | 'workflow' | 'notes' | 'integration';
+export type BookingDetailTab = 'overview' | 'activity' | 'payments' | 'requirements' | 'medical' | 'ceremonies' | 'documents' | 'emails' | 'notifications' | 'tasks' | 'workflow' | 'notes' | 'logistics' | 'integration';
 export const bookingDetailTabs: { key: BookingDetailTab; label: string }[] = [
-  ['overview', 'Overview'], ['activity', 'Activity'], ['payments', 'Payments'], ['requirements', 'Requirements'], ['medical', 'Medical'], ['ceremonies', 'Ceremonies'], ['documents', 'Documents'], ['emails', 'Emails'], ['notifications', 'Notifications'], ['tasks', 'Tasks'], ['workflow', 'Workflow'], ['notes', 'Notes'],
+  ['overview', 'Overview'], ['activity', 'Activity'], ['payments', 'Payments'], ['requirements', 'Requirements'], ['medical', 'Medical'], ['ceremonies', 'Ceremonies'], ['documents', 'Documents'], ['emails', 'Emails'], ['notifications', 'Notifications'], ['tasks', 'Tasks'], ['workflow', 'Workflow'], ['notes', 'Notes'], ['logistics', 'Logistics'],
 ].map(([key, label]) => ({ key: key as BookingDetailTab, label }));
 const Icon: React.FC<{ component: any }> = ({ component: Component }) => <Component />;
 

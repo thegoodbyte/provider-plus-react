@@ -1,6 +1,44 @@
 {
   "components": {
     "schemas": {
+      "ArrivalLogisticsDto": {
+        "properties": {
+          "clientPaysForPickup": {
+            "type": "boolean"
+          },
+          "clientPickupPaymentAmount": {
+            "type": "number"
+          },
+          "clientPickupPaymentCurrency": {
+            "type": "string"
+          },
+          "needsPickup": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "pickupCostAmount": {
+            "type": "number"
+          },
+          "pickupCostCurrency": {
+            "type": "string"
+          },
+          "pickupDriver": {
+            "type": "string"
+          },
+          "pickupLocation": {
+            "type": "string"
+          },
+          "pickupTime": {
+            "type": "string"
+          },
+          "transportMethod": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BookingDocument": {
         "properties": {},
         "type": "object"
@@ -281,6 +319,9 @@
           "amountPaid": {
             "type": "number"
           },
+          "arrivalLogistics": {
+            "$ref": "#/components/schemas/ArrivalLogisticsDto"
+          },
           "bookingNumber": {
             "type": "number"
           },
@@ -308,6 +349,9 @@
           },
           "currency": {
             "type": "string"
+          },
+          "departureLogistics": {
+            "$ref": "#/components/schemas/DepartureLogisticsDto"
           },
           "finalPaymentDueDate": {
             "type": "string"
@@ -2207,6 +2251,23 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "DepartureLogisticsDto": {
+        "properties": {
+          "dropOffLocation": {
+            "type": "string"
+          },
+          "dropOffTime": {
+            "type": "string"
+          },
+          "dropOffWho": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ExpenseType": {

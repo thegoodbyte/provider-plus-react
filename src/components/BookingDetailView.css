@@ -1481,6 +1481,49 @@
   border: none;
 }
 
+.logistics-group {
+  margin-bottom: 24px;
+}
+
+.logistics-group h4 {
+  margin: 0 0 12px;
+}
+
+.logistics-group label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.logistics-group label.logistics-checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.logistics-group input[type="text"],
+.logistics-group input[type="number"],
+.logistics-group input[type="datetime-local"],
+.logistics-group select,
+.logistics-group textarea {
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.logistics-amount {
+  display: flex;
+  gap: 8px;
+}
+
+.logistics-amount input {
+  flex: 1;
+}
+
 .edit-btn {
   padding: 8px 16px;
   background: #4CAF50;
