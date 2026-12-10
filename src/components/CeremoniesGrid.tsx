@@ -603,6 +603,8 @@ const CeremoniesGrid: React.FC<CeremoniesGridProps> = ({ retreatId, retreats = [
         onCancel={() => { if (!savingCeremony) setModalVisible(false); }}
         onOk={() => form.submit()}
         confirmLoading={savingCeremony}
+        okText="Save ceremony"
+        okButtonProps={{ 'aria-label': 'Save ceremony' }}
         cancelButtonProps={{ disabled: savingCeremony }}
         width={600}
       >
