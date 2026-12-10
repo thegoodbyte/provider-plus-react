@@ -6,10 +6,10 @@ import { configSummaryApi, paymentRequestsApi, paymentsApi } from '../services/a
 jest.mock('../services/api', () => ({
   paymentsApi: {
     getFinancialSummary: jest.fn(), getBookingPlan: jest.fn(), getByBooking: jest.fn(), getByBookingHash: jest.fn(),
-    getTypes: jest.fn(), convertToUsd: jest.fn(), updateBookingPlan: jest.fn(),
+    getTypes: jest.fn(), convertToUsd: jest.fn(), updateBookingPlan: jest.fn(), syncBookingPlan: jest.fn(),
     updateBookingPrice: jest.fn(), getByClient: jest.fn(), getUnlinkedCandidatesByBooking: jest.fn(), update: jest.fn(),
   },
-  paymentRequestsApi: { getByBooking: jest.fn() },
+  paymentRequestsApi: { getByBooking: jest.fn(), cancel: jest.fn() },
   configSummaryApi: { get: jest.fn().mockResolvedValue({ data: {} }) },
 }));
 
@@ -164,6 +164,49 @@ test('an existing issued manual balance is reviewed instead of offering another 
  (paymentRequestsApi.getByBooking as jest.Mock).mockResolvedValue({data:[{_id:'balance',display_id:1402,invoiceNumber:'1402',requestType:'balance',requestedAmount:4500,currency:'PLN',status:'sent',dueDate:'2026-12-01'}]});
  (paymentsApi.getByBookingHash as jest.Mock).mockResolvedValue({data:[]});(paymentsApi.getByBooking as jest.Mock).mockResolvedValue({data:[]});(paymentsApi.getTypes as jest.Mock).mockResolvedValue({data:[]});
  renderPage();expect(await screen.findByRole('link',{name:'Review existing balance request #1402'})).toHaveAttribute('href','/admin/payment-requests/balance');expect(screen.queryByRole('button',{name:'Create balance request'})).not.toBeInTheDocument();expect(paymentsApi.updateBookingPlan).not.toHaveBeenCalled();
+});
+
+// PPVC-1143: "Cancel request" used to go through updateBookingPlan({enabled:
+// false}), which set paymentPlanEnabled:false on the booking itself --
+// permanently stopping any future automatic balance request, not just
+// cancelling the one invoice. It must now cancel just that request and
+// resync, so a fresh correct one can still be auto-created later.
+test('cancelling an automatic balance request cancels only that invoice, not the whole payment plan', async () => {
+  (configSummaryApi.get as jest.Mock).mockResolvedValue({ data: {} });
+  (paymentsApi.getFinancialSummary as jest.Mock).mockResolvedValue({ data: { price: 7500, currency: 'PLN', netPaid: 3000, balance: 4500, paidInFull: false, sourceState: 'verified_ledger' } });
+  (paymentsApi.getBookingPlan as jest.Mock).mockResolvedValue({ data: { _id: 'balance-auto', display_id: 1500, dueDate: '2026-12-01' } });
+  (paymentRequestsApi.getByBooking as jest.Mock).mockResolvedValue({ data: [{ _id: 'balance-auto', display_id: 1500, invoiceNumber: '1500', requestType: 'balance', requestedAmount: 4500, currency: 'PLN', status: 'sent', dueDate: '2026-12-01' }] });
+  (paymentsApi.getByBookingHash as jest.Mock).mockResolvedValue({ data: [] });
+  (paymentsApi.getByBooking as jest.Mock).mockResolvedValue({ data: [] });
+  (paymentsApi.getTypes as jest.Mock).mockResolvedValue({ data: [] });
+  (paymentRequestsApi.cancel as jest.Mock).mockResolvedValue({ data: {} });
+  (paymentsApi.syncBookingPlan as jest.Mock).mockResolvedValue({ data: {} });
+  window.confirm = jest.fn(() => true);
+
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
+
+  await waitFor(() => expect(paymentRequestsApi.cancel).toHaveBeenCalledWith('balance-auto', 'Cancelled by staff'));
+  expect(paymentsApi.syncBookingPlan).toHaveBeenCalledWith('booking-1');
+  expect(paymentsApi.updateBookingPlan).not.toHaveBeenCalled();
+  expect(await screen.findByText('Payment request cancelled.')).toBeInTheDocument();
+});
+
+test('does not cancel if the confirmation is declined', async () => {
+  (configSummaryApi.get as jest.Mock).mockResolvedValue({ data: {} });
+  (paymentsApi.getFinancialSummary as jest.Mock).mockResolvedValue({ data: { price: 7500, currency: 'PLN', netPaid: 3000, balance: 4500, paidInFull: false, sourceState: 'verified_ledger' } });
+  (paymentsApi.getBookingPlan as jest.Mock).mockResolvedValue({ data: { _id: 'balance-auto', display_id: 1500, dueDate: '2026-12-01' } });
+  (paymentRequestsApi.getByBooking as jest.Mock).mockResolvedValue({ data: [{ _id: 'balance-auto', display_id: 1500, invoiceNumber: '1500', requestType: 'balance', requestedAmount: 4500, currency: 'PLN', status: 'sent', dueDate: '2026-12-01' }] });
+  (paymentsApi.getByBookingHash as jest.Mock).mockResolvedValue({ data: [] });
+  (paymentsApi.getByBooking as jest.Mock).mockResolvedValue({ data: [] });
+  (paymentsApi.getTypes as jest.Mock).mockResolvedValue({ data: [] });
+  window.confirm = jest.fn(() => false);
+
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
+
+  expect(paymentRequestsApi.cancel).not.toHaveBeenCalled();
+  expect(paymentsApi.updateBookingPlan).not.toHaveBeenCalled();
 });
 
 describe('PPVC-989 request versus transaction clarity', () => {

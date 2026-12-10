@@ -244,7 +244,13 @@ const PaymentEditorPage: React.FC = () => {
 
   const openBookingCreation = () => {
     if (!formData.clientId) { setFormError('Select a client before creating a booking.'); return; }
-    setNewBookingContext({ clientId: formData.clientId, retreatId: formData.retreatId || undefined, currency: formData.currency, totalAmount: Number(selectedPaymentRequest?.fullPriceQuote ?? selectedPaymentRequest?.fullPrice) || 0, paymentPlanEnabled: false });
+    // PPVC-1143: PPVC-920 disabled the payment plan here to avoid a premature
+    // balance invoice against this provisional price, but nothing re-enabled
+    // it afterward -- bookings created this way never got a balance request,
+    // ever. syncBookingPaymentPlan already refuses to create one before the
+    // first payment is actually paid, so this override was redundant for its
+    // original purpose and only caused the orphaned-deposit backlog.
+    setNewBookingContext({ clientId: formData.clientId, retreatId: formData.retreatId || undefined, currency: formData.currency, totalAmount: Number(selectedPaymentRequest?.fullPriceQuote ?? selectedPaymentRequest?.fullPrice) || 0 });
   };
   const bookingCreated = (booking: any) => {
     if (!booking?._id || resolveId(booking.clientId) !== formData.clientId) {
