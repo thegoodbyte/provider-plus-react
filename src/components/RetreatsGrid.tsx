@@ -13,6 +13,8 @@ import './RetreatsListRedesign.css';
 import RetreatHolisticView from './RetreatHolisticView';
 import RetreatReferralsHolisticView from './RetreatReferralsHolisticView';
 import { isCancelledBookingStatus } from './retreatClientVisibility';
+import { newRequestId } from '../utils/requestId';
+import { getEventCapabilities } from '../generated/contracts/shared/event-types';
 
 // Simple wrapper to fix TypeScript icon issues
 const Icon: React.FC<{ icon: any; className?: string }> = ({ icon: IconComponent, className }) => {
@@ -38,6 +40,13 @@ const RetreatsGrid: React.FC = () => {
   const [editSaveError, setEditSaveError] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [createSaving, setCreateSaving] = useState(false);
+  const [creationRequestId, setCreationRequestId] = useState(newRequestId);
+  const [createDefaultCeremonies, setCreateDefaultCeremonies] = useState(true);
+  const [ceremonyDaysText, setCeremonyDaysText] = useState('2, 5');
+  const [ceremonySetupNotice, setCeremonySetupNotice] = useState('');
+  useEffect(() => {
+    if (isAddModalOpen) setCeremonyDaysText(Array.from({ length: Math.max(1, Number(formData.ceremonyCount || 2)) }, (_, i) => 2 + i * 3).join(', '));
+  }, [isAddModalOpen, formData.ceremonyCount]);
   const [pastRetreatsOpen, setPastRetreatsOpen] = useState(false);
   const [cancelledRetreatsOpen, setCancelledRetreatsOpen] = useState(false);
   const [retreatSearch, setRetreatSearch] = useState('');
@@ -509,8 +518,11 @@ const RetreatsGrid: React.FC = () => {
                 endTime: '21:00'
               });
               setEditSaveError('');
+              setCreationRequestId(newRequestId());
+              setCreateDefaultCeremonies(true);
               setIsAddModalOpen(true);
             }}
+            aria-label="Add retreat"
             className="retreat-register-add"
           >
             <Icon icon={Plus} className="w-4 h-4 mr-1" />
@@ -768,6 +780,7 @@ const RetreatsGrid: React.FC = () => {
         </div>
       </div>
 
+      {ceremonySetupNotice && <p role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 p-3">{ceremonySetupNotice} Open Ceremonies to review or finish setup.</p>}
       {/* Add Retreat Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-white md:bg-black/50 md:items-center">
@@ -843,6 +856,17 @@ const RetreatsGrid: React.FC = () => {
                 </div>
               )}
 
+              {getEventCapabilities(formData.type || EventType.REGULAR).hasCeremonies && <fieldset className="rounded border border-slate-200 p-3">
+                <legend className="px-1 font-semibold">Ceremony schedule</legend>
+                <label className="flex gap-2"><input type="checkbox" checked={createDefaultCeremonies} onChange={e => setCreateDefaultCeremonies(e.target.checked)} />Create scheduled ceremonies with this retreat</label>
+                {createDefaultCeremonies && <label className="mt-3 block">Retreat days for ceremonies<input aria-label="Retreat days for ceremonies" className="mt-1 w-full rounded border p-2" value={ceremonyDaysText} onChange={e => setCeremonyDaysText(e.target.value)}/><span className="mt-1 block text-sm text-slate-600">Start date is day 1. Default days 2 and 5; enter one day per ceremony, separated by commas. You can edit the ceremonies afterwards.</span></label>}
+                {createDefaultCeremonies && formData.startDate && <p className="mt-2 text-sm text-slate-700" aria-live="polite">Planned dates: {ceremonyDaysText.split(',').map(d => Number(d.trim())).filter(d => Number.isSafeInteger(d) && d > 0 && d < 10000).map(d => {
+                  const day = new Date(String(formData.startDate).slice(0, 10) + 'T00:00:00Z');
+                  day.setUTCDate(day.getUTCDate() + d - 1);
+                  return Number.isFinite(day.getTime()) ? `day ${d}: ${day.toISOString().slice(0, 10)}` : '';
+                }).join(' · ') || 'Enter retreat days above.'}</p>}
+              </fieldset>}
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -869,7 +893,7 @@ const RetreatsGrid: React.FC = () => {
                       setFormData({
                         ...formData,
                         type: newType,
-                        ceremonyCount: isNoCeremony ? 0 : (formData.ceremonyCount && formData.ceremonyCount > 0 ? formData.ceremonyCount : 2),
+                        ceremonyCount: isNoCeremony ? 0 : getEventCapabilities(newType || EventType.REGULAR).defaultCeremonyCount,
                       });
                     }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -982,6 +1006,9 @@ const RetreatsGrid: React.FC = () => {
                     setCreateSaving(true);
 
                     const retreatData = {
+                      creationRequestId,
+                      createDefaultCeremonies,
+                      ...(createDefaultCeremonies && getEventCapabilities(formData.type || EventType.REGULAR).hasCeremonies ? { ceremonyDays: ceremonyDaysText.split(',').map(d => Number(d.trim())) } : {}),
                       name: formData.name!,
                       code: formData.code?.trim() || formData.retreatCode?.trim() || undefined,
                       retreatCode: formData.code?.trim() || formData.retreatCode?.trim() || undefined,
@@ -1001,7 +1028,8 @@ const RetreatsGrid: React.FC = () => {
                       backgroundColor: formData.backgroundColor,
                       textColor: formData.textColor
                     };
-                    await retreatsApi.create(retreatData);
+                    const created = await retreatsApi.create(retreatData);
+                    setCeremonySetupNotice(created.data.ceremonyInitializationWarning || (created.data.ceremonyInitializationState === 'pending' ? 'Retreat saved; default ceremonies still need to finish.' : ''));
                     fetchRetreats();
                     setIsAddModalOpen(false);
                     setFormData({});
