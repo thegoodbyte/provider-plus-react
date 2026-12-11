@@ -15,7 +15,15 @@ for(const viewport of [{width:1440,height:900},{width:834,height:1194},{width:44
   // The fixture wires canonical single-booking writers/readers; list-page
   // collaborators are outside this editor journey. Supply its persisted rows.
   if(u.pathname==='/bookings'&&q.method()==='GET'){const state=await snapshot();return route.fulfill({json:state.bookings.map((b:any)=>({...b,clientId:client,retreatId:retreats.find(r=>r._id===b.retreatId)}))});}
-  if(u.pathname==='/bookings'||/^\/bookings\/[a-f0-9]{24}$/.test(u.pathname)||['/bookings/next-booking-number','/bookings/booking-number-available'].includes(u.pathname)||u.pathname==='/payment-requests'||/^\/payment-requests\/[a-f0-9]{24}$/.test(u.pathname)){const response=await route.fetch({url:f.url+u.pathname+u.search});if(response.status()>=400)console.warn('EDITOR_FIXTURE_HTTP_ERROR',q.method(),u.pathname,response.status());if(q.failure()?.errorText==='net::ERR_ABORTED'||page.isClosed())return;return route.fulfill({response});}
+  if(u.pathname==='/bookings'||/^\/bookings\/[a-f0-9]{24}$/.test(u.pathname)||['/bookings/next-booking-number','/bookings/booking-number-available'].includes(u.pathname)||u.pathname==='/payment-requests'||/^\/payment-requests\/[a-f0-9]{24}$/.test(u.pathname)){const response=await route.fetch({url:f.url+u.pathname+u.search});if(response.status()>=400)console.warn('EDITOR_FIXTURE_HTTP_ERROR',q.method(),u.pathname,response.status());if(q.failure()?.errorText==='net::ERR_ABORTED'||page.isClosed())return;
+    try { return await route.fulfill({response}); }
+    catch (error) {
+      // Navigation can cancel the browser request after the fixture response arrives.
+      // Accept only a proven cancellation; real API/routing failures still fail.
+      if (!(error instanceof Error) || !error.message.includes('Route is already handled')) throw error;
+      await expect.poll(() => q.failure()?.errorText).toBe('net::ERR_ABORTED');
+    }
+}
   if(q.method()!=='GET')return route.abort();
   if(u.pathname==='/clients'||u.pathname==='/clients/booking-options')return route.fulfill({json:[client]});
   if(u.pathname.startsWith('/clients/'))return route.fulfill({json:client});
