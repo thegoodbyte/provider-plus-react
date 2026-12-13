@@ -1,5 +1,5 @@
 import AppleButton from './AppleButton';
-import BookingEditorChoices from './BookingEditorChoices';
+import BookingEditorChoices from './ui/editor/EditorChoices';
 import React, { useEffect, useId, useState } from "react";
 import {
   AccommodationOption,

@@ -38,3 +38,21 @@ stylesheets and reject unresolved design-token references. Named Tasks selection
 action adapters use the primary tone without altering their routing or state logic.
 
 Release integration note (PPVC-1071/1077): the PaymentRequestsGrid inventory includes the 22 native buttons already present in production commit 5949429 (including deployed PPVC-1072 filters). This reconciles the independently branched foundation with deployed controls; no new release buttons are added to that inventory. PPVC-1077 new actions use AppleButton.
+
+## Full-page editors (PPVC-1150)
+
+Use `EditorPage` from `components/ui/editor/Editor` for a dedicated create or edit route. Keep navigation, data, permissions, validation and submission with the caller. Place one native form inside the page. A single submit button moves from the desktop summary to the compact action bar below 1200px. Below 600px, stack choices. The booking green and pale canvas are scoped to this editor.
+
+```tsx
+<EditorPage title="Edit record" busy={saving} onCancel={goBack}>
+  <form className="booking-editor-form" onSubmit={save}>
+    <EditorLayout summaryLabel="Record summary" summary={details}
+      compactLabel="Selected" compactValue={name}
+      submitLabel={saving ? 'Saving…' : 'Save changes'} disabled={saving}>
+      <EditorSection number={1} title="Identity">{fields}</EditorSection>
+    </EditorLayout>
+  </form>
+</EditorPage>
+```
+
+Derive both summaries from the same draft. Use SelectedRecord for a resolved identity and provide an explicit Change action when allowed. EditorChoices groups related radios under a visible legend. EditorDialog reuses the shared Modal for a compact review with Escape and focus return. Use labelled controls, keep errors visible and reachable, and keep every required action available even when the desktop summary is hidden. See BookingEditorForm and PaymentRequestForm for working examples.

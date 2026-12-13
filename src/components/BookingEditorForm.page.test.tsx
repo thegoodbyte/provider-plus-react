@@ -53,7 +53,7 @@ it('allows only one write while a save is pending, then permits a retry after fa
  await waitFor(()=>expect(bookingsApi.create).toHaveBeenCalledTimes(1));
  fireEvent.submit(container.querySelector('form')!);
  expect(bookingsApi.create).toHaveBeenCalledTimes(1);
- expect(screen.getAllByRole('button',{name:'Saving…'})).toHaveLength(2);
+ expect(screen.getByRole('button',{name:'Saving…'})).toBeDisabled();
  await act(async()=>rejectSave(new Error('Synthetic save failure')));
  await screen.findByText('Error creating booking.');
  fireEvent.submit(container.querySelector('form')!);

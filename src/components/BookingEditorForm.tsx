@@ -1,6 +1,7 @@
 import './BookingEditorForm.css';
-import BookingEditorSection from './BookingEditorSection';
-import BookingEditorChoices from './BookingEditorChoices';
+import { EditorLayout, SelectedRecord } from './ui/editor/Editor';
+import EditorSection from './ui/editor/EditorSection';
+import EditorChoices from './ui/editor/EditorChoices';
 import {bookingEditorPreview,bookingEditorMoney,bookingEditorDate,bookingEditorShortDate,bookingNights} from './bookingEditorPreview';
 import {CalendarDays, CreditCard, ArrowRight, AlertTriangle} from 'lucide-react';
 import useBookingHouse from './useBookingHouse';
@@ -675,7 +676,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               {!pageLayout&&<label className="mb-1 block text-sm font-medium text-gray-700">Booking type</label>}
-{pageLayout ? <BookingEditorChoices collapseAfter={2} label="Booking type" value={formData.bookingType} options={[
+{pageLayout ? <EditorChoices collapseAfter={2} label="Booking type" value={formData.bookingType} options={[
  {value:BookingType.FULL_RETREAT,label:'Full 7-day retreat',description:'Whole stay, all ceremonies'},
  {value:BookingType.BOOSTER,label:'Booster',description:'Joins only the ceremony they pick'},
  {value:BookingType.LEARNING_WEEKEND,label:'Bwiti Learning Weekend'},
@@ -786,7 +787,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
 <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Client</label>
-            {pageLayout && selectedClient && !changeClient ? <div className="booking-selection"><span className="booking-avatar" aria-hidden="true">{clientInitials}</span><div><strong>{clientName}</strong><small>Client #{selectedClient.display_id || '—'}</small></div>{!lockedClientId&&<AppleButton variant="ghost" aria-label="Change client" onClick={()=>setChangeClient(true)}>Change</AppleButton>}</div> : (<>{lockedClientId ? <p className="rounded border bg-gray-50 px-3 py-2" aria-label="Booking client">{(() => { const client = clients.find(item => item._id === lockedClientId); return client ? `${client.firstName} ${client.lastName || ''}`.trim() : lockedClientId; })()}</p> : <SearchableClientSelect
+            {pageLayout && selectedClient && !changeClient ? <SelectedRecord icon={clientInitials} title={<>{clientName}</>} detail={<>Client #{selectedClient.display_id || '—'}</>}>{!lockedClientId&&<AppleButton variant="ghost" aria-label="Change client" onClick={()=>setChangeClient(true)}>Change</AppleButton>}</SelectedRecord> : (<>{lockedClientId ? <p className="rounded border bg-gray-50 px-3 py-2" aria-label="Booking client">{(() => { const client = clients.find(item => item._id === lockedClientId); return client ? `${client.firstName} ${client.lastName || ''}`.trim() : lockedClientId; })()}</p> : <SearchableClientSelect
               clients={clients}
               selectedClientId={formData.clientId}
               onClientSelect={id=>{handleClientSelect(id);setChangeClient(false);}}
@@ -796,7 +797,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">{retreatFieldLabel}</label>
-            {pageLayout && selectedRetreat && !changeRetreat ? <><div className="booking-selection"><span className="booking-avatar" aria-hidden="true"><CalendarDays/></span><div><strong>{retreatName}</strong><small>{retreatDateLabel}</small></div>{mode==='create'&&<AppleButton variant="ghost" aria-label="Change retreat" onClick={()=>setChangeRetreat(true)}>Change</AppleButton>}</div>{mode==='edit'&&<p className="text-sm text-amber-800">To move this booking, close Edit and use <strong>Reschedule booking</strong>. That also moves deadlines, documents, medical reviews, and payment planning.</p>}</> : (<>{mode === 'edit' ? <>
+            {pageLayout && selectedRetreat && !changeRetreat ? <><SelectedRecord icon={<CalendarDays/>} title={<>{retreatName}</>} detail={<>{retreatDateLabel}</>}>{mode==='create'&&<AppleButton variant="ghost" aria-label="Change retreat" onClick={()=>setChangeRetreat(true)}>Change</AppleButton>}</SelectedRecord>{mode==='edit'&&<p className="text-sm text-amber-800">To move this booking, close Edit and use <strong>Reschedule booking</strong>. That also moves deadlines, documents, medical reviews, and payment planning.</p>}</> : (<>{mode === 'edit' ? <>
               <div className="rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{(() => { const selected = retreats.find((item) => item._id === formData.retreatId); return selected ? `${selected.name}${selected.location ? ` — ${selected.location}` : ''}` : 'Current retreat'; })()}</div>
               <p className="mt-1.5 text-xs font-medium text-amber-800">To move this booking, close Edit and use <strong>Reschedule booking</strong>. That also moves deadlines, documents, medical reviews, and payment planning.</p>
             </> : <SearchableRetreatSelect
@@ -828,7 +829,7 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
   const requestFields = <>
 {!deferPaymentLinking && <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">Payment request</label>
-{pageLayout && selectedRequest && !changeRequest ? <div className="booking-selection"><span className="booking-avatar booking-payment-icon" aria-hidden="true"><CreditCard/></span><div><strong>#{selectedRequest.display_id || selectedRequest.invoiceNumber || '—'} · {clientName || 'Payment request'}</strong><small>{selectedRequest.lineItems?.[0]?.description || 'Payment request'} · {bookingEditorMoney(Number(selectedRequest.requestedAmount || 0),selectedRequest.currency || formData.currency)}</small></div><AppleButton variant="secondary" aria-label="Change request" onClick={()=>setChangeRequest(true)}>Change</AppleButton></div> : (<>          <SearchablePaymentRequestSelect
+{pageLayout && selectedRequest && !changeRequest ? <SelectedRecord icon={<CreditCard/>} iconClass="booking-payment-icon" title={<>#{selectedRequest.display_id || selectedRequest.invoiceNumber || '—'} · {clientName || 'Payment request'}</>} detail={<>{selectedRequest.lineItems?.[0]?.description || 'Payment request'} · {bookingEditorMoney(Number(selectedRequest.requestedAmount || 0),selectedRequest.currency || formData.currency)}</>}><AppleButton variant="secondary" aria-label="Change request" onClick={()=>setChangeRequest(true)}>Change</AppleButton></SelectedRecord> : (<>          <SearchablePaymentRequestSelect
             selectedPaymentRequestId={formData.paymentRequestId}
             onPaymentRequestSelect={(id,item)=>{handlePaymentRequestSelect(id,item);setChangeRequest(false);}}
             placeholder="Search invoice, client, or retreat"
@@ -955,15 +956,20 @@ const BookingEditorForm: React.FC<BookingEditorFormProps> = ({
     <div className="w-full">
       <Toast toast={toast} onDismiss={dismissToast} />
       <form onSubmit={handleSubmit} className={pageLayout ? "booking-editor-form" : "space-y-5"}>
-{pageLayout ? <div className="booking-editor-layout"><div className="booking-editor-main">
- <BookingEditorSection number={1} title="Client & retreat">{identityFields}{typeFields}</BookingEditorSection>
- <BookingEditorSection number={2} title="Stay"><div className="booking-stay-summary"><div><small>Arrival</small><strong>{bookingEditorDate(formData.checkInDate)}</strong></div><ArrowRight aria-hidden="true"/><div><small>Departure</small><strong>{bookingEditorDate(formData.checkOutDate)}</strong></div>{nights!==null&&<span className="booking-nights">{nights} {nights===1?'night':'nights'}</span>}<AppleButton variant="secondary" aria-expanded={changeDates || !formData.checkInDate || !formData.checkOutDate} onClick={()=>setChangeDates(!changeDates)}>Change dates</AppleButton></div>
- <div hidden={!changeDates && Boolean(formData.checkInDate && formData.checkOutDate)}>{datesFields}</div>{roomsFields}</BookingEditorSection>
- <BookingEditorSection number={3} title="Price & payment">{requestFields}{priceFields}{statusFields}{!preview.known&&<p role="status">Paid amounts are in {preview.paidCurrency}. The balance will be recalculated from the payment ledger on save.</p>}{cancellationFields}<p>A booking can be created without a payment request for cash or offline payment flows.</p></BookingEditorSection>
- <BookingEditorSection number={4} title="Booking settings">{numbersFields}{contractFields}{referralFields}</BookingEditorSection>
- </div><aside className="booking-editor-summary" aria-label="Booking summary"><div className="booking-summary-details"><h2>Summary</h2><dl><div><dt>Client</dt><dd>{clientName || 'Select client'}</dd></div><div><dt>Retreat</dt><dd>{selectedRetreat?.retreatCode || selectedRetreat?.code || selectedRetreat?.name || 'Select retreat'}</dd></div><div><dt>Dates</dt><dd>{bookingEditorShortDate(formData.checkInDate)} → {bookingEditorShortDate(formData.checkOutDate)}{nights!==null&&` · ${nights} nights`}</dd></div><div><dt>Type</dt><dd>{typeLabel}</dd></div><div><dt>Room</dt><dd>{roomLabel} · {formData.roomNumber || 'assign later'}</dd></div><div><dt>Payment request</dt><dd>{selectedRequest?`#${selectedRequest.display_id || selectedRequest.invoiceNumber || '—'}`:'Not linked'}</dd></div></dl><div className="booking-summary-finance"><dl><div><dt>Agreed price</dt><dd>{bookingEditorMoney(formData.totalAmount,formData.currency)}</dd></div><div><dt>Paid so far</dt><dd>{bookingEditorMoney(preview.paid,preview.paidCurrency)}</dd></div><div className="booking-summary-balance"><dt>{balanceLabel}</dt><dd>{balanceText}</dd></div></dl></div><BookingEditorChoices label="Status" value={formData.status} options={[{value:'pending',label:'Pending'},{value:'confirmed',label:'Confirmed'}]} onChange={status=>setFormData(prev=>({...prev,status:status as BookingFormData['status']}))}/>{!['pending','confirmed'].includes(formData.status)&&<p>Current status: <strong>{String(formData.status || 'pending').replace(/-/g,' ')}</strong></p>}</div><AppleButton type="submit" disabled={saving} className="booking-editor-submit">{saving?'Saving…':submitLabel || (mode==='edit'?'Save changes':'Add booking')}</AppleButton></aside>
- <div className="booking-editor-bottom"><div><small>{balanceLabel}</small><strong>{balanceText}</strong></div><AppleButton type="submit" disabled={saving} className="booking-editor-submit">{saving?'Saving…':submitLabel || (mode==='edit'?'Save changes':'Add booking')}</AppleButton></div>
- </div> : <>{referralFields}{numbersFields}{typeFields}{contractFields}{roomsFields}{identityFields}{datesFields}{requestFields}{priceFields}{statusFields}{cancellationFields}{actionsFields}</> }
+{pageLayout ? <EditorLayout
+  summaryLabel="Booking summary"
+  compactLabel={balanceLabel}
+  compactValue={balanceText}
+  disabled={saving}
+  submitLabel={saving ? 'Saving…' : submitLabel || (mode === 'edit' ? 'Save changes' : 'Add booking')}
+  summary={<><dl><div><dt>Client</dt><dd>{clientName || 'Select client'}</dd></div><div><dt>Retreat</dt><dd>{selectedRetreat?.retreatCode || selectedRetreat?.code || selectedRetreat?.name || 'Select retreat'}</dd></div><div><dt>Dates</dt><dd>{bookingEditorShortDate(formData.checkInDate)} → {bookingEditorShortDate(formData.checkOutDate)}{nights!==null&&` · ${nights} nights`}</dd></div><div><dt>Type</dt><dd>{typeLabel}</dd></div><div><dt>Room</dt><dd>{roomLabel} · {formData.roomNumber || 'assign later'}</dd></div><div><dt>Payment request</dt><dd>{selectedRequest?`#${selectedRequest.display_id || selectedRequest.invoiceNumber || '—'}`:'Not linked'}</dd></div></dl><div className="booking-summary-finance"><dl><div><dt>Agreed price</dt><dd>{bookingEditorMoney(formData.totalAmount,formData.currency)}</dd></div><div><dt>Paid so far</dt><dd>{bookingEditorMoney(preview.paid,preview.paidCurrency)}</dd></div><div className="booking-summary-balance"><dt>{balanceLabel}</dt><dd>{balanceText}</dd></div></dl></div><EditorChoices label="Status" value={formData.status} options={[{value:'pending',label:'Pending'},{value:'confirmed',label:'Confirmed'}]} onChange={status=>setFormData(prev=>({...prev,status:status as BookingFormData['status']}))}/>{!['pending','confirmed'].includes(formData.status)&&<p>Current status: <strong>{String(formData.status || 'pending').replace(/-/g,' ')}</strong></p>}</>}
+>
+ <EditorSection number={1} title="Client & retreat">{identityFields}{typeFields}</EditorSection>
+ <EditorSection number={2} title="Stay"><div className="booking-stay-summary"><div><small>Arrival</small><strong>{bookingEditorDate(formData.checkInDate)}</strong></div><ArrowRight aria-hidden="true"/><div><small>Departure</small><strong>{bookingEditorDate(formData.checkOutDate)}</strong></div>{nights!==null&&<span className="booking-nights">{nights} {nights===1?'night':'nights'}</span>}<AppleButton variant="secondary" aria-expanded={changeDates || !formData.checkInDate || !formData.checkOutDate} onClick={()=>setChangeDates(!changeDates)}>Change dates</AppleButton></div>
+ <div hidden={!changeDates && Boolean(formData.checkInDate && formData.checkOutDate)}>{datesFields}</div>{roomsFields}</EditorSection>
+ <EditorSection number={3} title="Price & payment">{requestFields}{priceFields}{statusFields}{!preview.known&&<p role="status">Paid amounts are in {preview.paidCurrency}. The balance will be recalculated from the payment ledger on save.</p>}{cancellationFields}<p>A booking can be created without a payment request for cash or offline payment flows.</p></EditorSection>
+ <EditorSection number={4} title="Booking settings">{numbersFields}{contractFields}{referralFields}</EditorSection>
+</EditorLayout> : <>{referralFields}{numbersFields}{typeFields}{contractFields}{roomsFields}{identityFields}{datesFields}{requestFields}{priceFields}{statusFields}{cancellationFields}{actionsFields}</> }
       </form>
     </div>
   );

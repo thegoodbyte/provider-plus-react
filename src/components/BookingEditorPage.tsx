@@ -1,11 +1,8 @@
 import { BookingType } from '../constants/eventTypes';
 import React from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import AppleButton from './AppleButton';
-import { ArrowLeft } from 'lucide-react';
+import { EditorPage } from './ui/editor/Editor';
 import BookingEditorForm from './BookingEditorForm';
-
-const Icon: React.FC<{ icon: any; className?: string }> = ({ icon: IconComponent, className }) => <IconComponent className={className} />;
 
 interface Props {
   mode: 'create' | 'edit';
@@ -57,9 +54,7 @@ const BookingEditorPage: React.FC<Props> = ({ mode }) => {
   }, [location.pathname]);
 
   return (
-    <div className="booking-editor-page">
-      <header className="booking-editor-header"><AppleButton variant="ghost" type="button" disabled={saving} aria-label="Back" onClick={()=>navigate(-1)}><ArrowLeft size={24}/></AppleButton><h1>{mode==='edit'?'Edit booking':'Add booking'}</h1><AppleButton variant="ghost" type="button" disabled={saving} onClick={()=>navigate(-1)}>Cancel</AppleButton></header>
-      <div className="booking-editor-page-body">
+    <EditorPage title={mode === 'edit' ? 'Edit booking' : 'Add booking'} busy={saving} onCancel={() => navigate(-1)}>
         <BookingEditorForm
           mode={mode}
           presentation="page"
@@ -75,8 +70,7 @@ const BookingEditorPage: React.FC<Props> = ({ mode }) => {
             navigate(routePrefix ? `${routePrefix}/bookings` : '/bookings');
           }}
         />
-      </div>
-    </div>
+    </EditorPage>
   );
 };
 

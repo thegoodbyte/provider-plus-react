@@ -107,7 +107,7 @@
   .workspace-header-tools { grid-column:2; grid-row:1; gap:8px; }
   .workspace-search { grid-column:1 / -1; grid-row:2; width:100%; max-width:none; margin:0; }
   .workspace-content { padding:16px 12px; scrollbar-gutter:auto; }
-  .workspace-page > div:not(.module-launcher-page) { padding:18px 14px; border-radius:14px; }
+  .workspace-page > div:not(.module-launcher-page, .booking-editor-page) { padding:18px 14px; border-radius:14px; }
   .workspace-page h1 { font-size:25px; }
   .workspace-page .retreat-register-page { padding:0!important; }
   .workspace-page .retreat-register-header { padding:20px 16px 14px; gap:12px; }
