@@ -77,3 +77,17 @@ describe('SearchableRetreatSelect', () => {
     expect(screen.queryByText('Poland Autumn (POL-1)')).not.toBeInTheDocument();
   });
 });
+
+it('accepts a keyboard selection and lets Escape dismiss the list without changing it', () => {
+  const onSelect = jest.fn();
+  render(<SearchableRetreatSelect retreats={retreats} selectedRetreatId="" onRetreatSelect={onSelect} ariaLabel="Retreat" />);
+  const input = screen.getByLabelText('Retreat');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: 'Brno' } });
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).toHaveBeenCalledWith('r3');
+});

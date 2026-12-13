@@ -175,6 +175,7 @@ const SearchableClientSelect: React.FC<SearchableClientSelectProps> = ({
           {selectedClient && !isOpen && (
             <button
               type="button"
+              aria-label="Clear client"
               onClick={clearSelection}
               className="p-1 text-gray-400 hover:text-gray-600 focus:outline-none"
             >
@@ -185,6 +186,7 @@ const SearchableClientSelect: React.FC<SearchableClientSelectProps> = ({
           {!isOpen && (
             <button
               type="button"
+              aria-label="Show client options"
               onClick={() => {
                 setIsOpen(true);
                 setHighlightedIndex(0);

@@ -1,0 +1,65 @@
+.payment-request-editor .request-fields > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.payment-request-editor .request-fields :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--booking-green);
+  flex-shrink: 0;
+}
+.payment-request-editor .booking-summary-finance dl > div {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.payment-request-editor .booking-summary-finance dd {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.payment-request-editor .booking-summary-balance dd {
+  font-size: 22px;
+}
+.payment-request-editor .request-fields input[readonly] {
+  background: #f4f6f5;
+}
+.payment-request-editor .request-fields select {
+  width: 100%;
+}
+.payment-request-editor .request-fields textarea {
+  resize: vertical;
+}
+.payment-request-editor [role='alert']:focus {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.payment-request-editor .request-selection {
+  position: relative;
+}
+.payment-request-editor .request-selection > .booking-avatar {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+}
+.payment-request-editor .request-fields .request-selection input[type='text'] {
+  min-height: 64px;
+  padding-inline: 60px 66px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.payment-request-editor .booking-editor-bottom .request-review[data-re-button] {
+  padding: 0;
+  min-height: 32px;
+  max-width: 100%;
+  font-size: inherit;
+  color: var(--booking-green);
+  white-space: normal;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.payment-request-editor .booking-editor-summary.request-review-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

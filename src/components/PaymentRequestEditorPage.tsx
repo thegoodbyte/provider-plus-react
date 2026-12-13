@@ -490,8 +490,6 @@ const PaymentRequestEditorPage: React.FC = () => {
   }
 
   return (
-    <>
-    {duplicateFrom && <p role="status" className="mx-auto max-w-5xl rounded-md bg-teal-50 p-4">New unpaid request copied from another request. Review the recipient, booking, items and new due date before saving. Nothing has been sent.</p>}
     <PaymentRequestForm
       paymentRequest={paymentRequest}
       onSave={handleSave}
@@ -499,7 +497,6 @@ const PaymentRequestEditorPage: React.FC = () => {
       isEdit={Boolean(id)}
       isDuplicate={Boolean(duplicateFrom)}
     />
-    </>
   );
 };
 

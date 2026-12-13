@@ -4,7 +4,7 @@ const file=process.env.REQUEST_BOOKING_STATE_FIXTURE;
 const fixture=file?JSON.parse(fs.readFileSync(file,'utf8')):null;
 test.skip(!fixture,'Requires isolated real request-booking API/Mongo fixture');
 test.describe.configure({mode:'serial'});
-for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 1333 and reload at ${width}px`,async({page,request},info)=>{
+for(const width of [1440,834,390]) test(`correct unbooked balance client 1311 to 1333 and reload at ${width}px`,async({page,request},info)=>{
   const reset=await request.post(fixture.url+'/fixture/unbooked-client-reset');expect(reset.ok()).toBe(true);
   const {ids}=await reset.json();
   const snapshot=async()=>(await request.get(fixture.url+'/fixture/edit-snapshot')).json();
@@ -32,6 +32,21 @@ for(const width of [1440,390]) test(`correct unbooked balance client 1311 to 133
     const client=page.getByPlaceholder('Search client by display number, name, or email');
     await expect(client).toHaveValue(/1311/);await client.fill('1333');await client.press('ArrowDown');await client.press('Enter');
     await expect(client).toHaveValue(/1333/);
+    const save = page.getByRole('button', {name:'Update Request',exact:true});
+    await expect(save).toBeInViewport();
+    await expect(page.getByRole('region', {name:'Client & booking'})).toBeVisible();
+    if (width < 1200) {
+      const review = page.getByRole('button', {name:'Review request summary'});
+      await review.focus();
+      await review.press('Enter');
+      await expect(page.getByRole('dialog')).toContainText(original.currency);
+      await page.keyboard.press('Escape');
+      await expect(review).toBeFocused();
+    } else {
+      await expect(page.getByRole('complementary', {name:'Payment request summary'})).toContainText(original.currency);
+    }
+    await expect(page.locator('.booking-editor-layout')).toHaveJSProperty('scrollLeft', 0);
+    await page.screenshot({path:info.outputPath('payment-request-editor.png')});
     await page.getByRole('button',{name:'Update Request',exact:true}).click();
     await expect(page).toHaveURL(/\/admin\/payment-requests$/);
     await page.waitForLoadState('networkidle');
