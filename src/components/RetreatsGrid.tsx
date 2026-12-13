@@ -218,11 +218,11 @@ const RetreatsGrid: React.FC = () => {
   };
 
   const visibilityButton = (retreat: Retreat) => authService.getUser()?.role === 'admin' && (
-    <button type="button" className="retreat-visibility-action" disabled={!!changingId}
+    <AppleButton variant="ghost" size="sm" type="button" className="retreat-visibility-action" disabled={!!changingId}
       aria-label={`${retreat.disabled ? 'Enable' : 'Disable'} ${getRetreatCodeValue(retreat) || retreat.name}`}
       onClick={() => toggleDisabled(retreat)}>
       {changingId === retreat._id ? 'Saving…' : retreat.disabled ? 'Enable' : 'Disable'}
-    </button>
+    </AppleButton>
   );
 
   const displayedRetreats = operationalRetreats.filter((retreat) => {
