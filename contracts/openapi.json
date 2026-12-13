@@ -1170,9 +1170,9 @@
           },
           "contextType": {
             "enum": [
+              "client",
               "ceremony",
-              "booking",
-              "client"
+              "booking"
             ],
             "type": "string"
           },
@@ -2142,9 +2142,9 @@
           },
           "type": {
             "enum": [
+              "client",
               "booking",
               "retreat",
-              "client",
               "generic"
             ],
             "type": "string"
@@ -2179,6 +2179,35 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateWebsiteContentDto": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 150,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "key",
+          "published"
         ],
         "type": "object"
       },
@@ -2464,6 +2493,25 @@
         "required": [
           "formId",
           "expectedVersion"
+        ],
+        "type": "object"
+      },
+      "PublishedTextDto": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 150,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
         ],
         "type": "object"
       },
@@ -3447,6 +3495,29 @@
         "properties": {},
         "type": "object"
       },
+      "UpdateWebsiteContentDto": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 150,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "published"
+        ],
+        "type": "object"
+      },
       "UpsertBoosterOfferDto": {
         "properties": {
           "arrivalAt": {
@@ -3497,6 +3568,43 @@
           "arrivalAt",
           "departureAt",
           "capacity"
+        ],
+        "type": "object"
+      },
+      "WebsiteContentDto": {
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "body": {
+            "maxLength": 4000,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "site": {
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 150,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "_id",
+          "site",
+          "key",
+          "published"
         ],
         "type": "object"
       },
@@ -25161,6 +25269,44 @@
         ]
       }
     },
+    "/public/website-content/{site}/{key}": {
+      "get": {
+        "operationId": "PublishedContentController_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedTextDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "PublishedContent"
+        ]
+      }
+    },
     "/referral-portal/auth/login": {
       "post": {
         "operationId": "ReferralPortalController_login",
@@ -29220,6 +29366,181 @@
         },
         "tags": [
           "WaitingList"
+        ]
+      }
+    },
+    "/website-content/{site}": {
+      "get": {
+        "operationId": "WebsiteContentController_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WebsiteContentDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "WebsiteContent"
+        ]
+      },
+      "post": {
+        "operationId": "WebsiteContentController_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebsiteContentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteContentDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "WebsiteContent"
+        ]
+      }
+    },
+    "/website-content/{site}/{id}": {
+      "delete": {
+        "operationId": "WebsiteContentController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteContentDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "WebsiteContent"
+        ]
+      },
+      "put": {
+        "operationId": "WebsiteContentController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebsiteContentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteContentDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "WebsiteContent"
         ]
       }
     },

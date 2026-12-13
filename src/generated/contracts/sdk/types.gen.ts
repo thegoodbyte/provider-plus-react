@@ -393,7 +393,7 @@ export type CreateMedicalArtifactDto = {
     ceremonyNumber?: number;
     clientDisplayId?: number;
     clientId: string;
-    contextType?: 'ceremony' | 'booking' | 'client';
+    contextType?: 'client' | 'ceremony' | 'booking';
     data?: {
         [key: string]: unknown;
     };
@@ -648,13 +648,20 @@ export type CreateTaskDto = {
     sourceType?: string;
     status?: 'cancelled' | 'pending' | 'completed' | 'in_progress' | 'on_hold';
     tags?: Array<string>;
-    type: 'booking' | 'retreat' | 'client' | 'generic';
+    type: 'client' | 'booking' | 'retreat' | 'generic';
     urgency: 'high' | 'low' | 'medium' | 'urgent';
     visibleToClient?: boolean;
 };
 
 export type CreateTaskSprintDto = {
     name: string;
+};
+
+export type CreateWebsiteContentDto = {
+    body: string;
+    key: string;
+    published: boolean;
+    title: string;
 };
 
 export type DeleteBookingDocumentDto = {
@@ -786,6 +793,11 @@ export type PaymentRequestType = {
 export type PreviousFoodFormDto = {
     expectedVersion: number;
     formId: string | null;
+};
+
+export type PublishedTextDto = {
+    body: string;
+    title: string;
 };
 
 export type QuickAccessDecisionDto = {
@@ -1138,6 +1150,12 @@ export type UpdateTaskDto = {
     [key: string]: unknown;
 };
 
+export type UpdateWebsiteContentDto = {
+    body: string;
+    published: boolean;
+    title: string;
+};
+
 export type UpsertBoosterOfferDto = {
     arrivalAt: string;
     capacity: number;
@@ -1149,6 +1167,15 @@ export type UpsertBoosterOfferDto = {
     publicNotes?: string;
     published?: boolean;
     retreatId: string;
+};
+
+export type WebsiteContentDto = {
+    _id: string;
+    body: string;
+    key: string;
+    published: boolean;
+    site: string;
+    title: string;
 };
 
 export type WorkContextDto = {
@@ -12979,6 +13006,22 @@ export type PublicSupportAccessControllerVerifyResponses = {
     201: unknown;
 };
 
+export type PublishedContentControllerReadData = {
+    body?: never;
+    path: {
+        site: string;
+        key: string;
+    };
+    query?: never;
+    url: '/public/website-content/{site}/{key}';
+};
+
+export type PublishedContentControllerReadResponses = {
+    200: PublishedTextDto;
+};
+
+export type PublishedContentControllerReadResponse = PublishedContentControllerReadResponses[keyof PublishedContentControllerReadResponses];
+
 export type ReferralPortalControllerLoginData = {
     body?: never;
     path?: never;
@@ -15255,6 +15298,68 @@ export type WaitingListControllerUpdateResponses = {
 };
 
 export type WaitingListControllerUpdateResponse = WaitingListControllerUpdateResponses[keyof WaitingListControllerUpdateResponses];
+
+export type WebsiteContentControllerListData = {
+    body?: never;
+    path: {
+        site: string;
+    };
+    query?: never;
+    url: '/website-content/{site}';
+};
+
+export type WebsiteContentControllerListResponses = {
+    200: Array<WebsiteContentDto>;
+};
+
+export type WebsiteContentControllerListResponse = WebsiteContentControllerListResponses[keyof WebsiteContentControllerListResponses];
+
+export type WebsiteContentControllerCreateData = {
+    body: CreateWebsiteContentDto;
+    path: {
+        site: string;
+    };
+    query?: never;
+    url: '/website-content/{site}';
+};
+
+export type WebsiteContentControllerCreateResponses = {
+    201: WebsiteContentDto;
+};
+
+export type WebsiteContentControllerCreateResponse = WebsiteContentControllerCreateResponses[keyof WebsiteContentControllerCreateResponses];
+
+export type WebsiteContentControllerRemoveData = {
+    body?: never;
+    path: {
+        site: string;
+        id: string;
+    };
+    query?: never;
+    url: '/website-content/{site}/{id}';
+};
+
+export type WebsiteContentControllerRemoveResponses = {
+    200: WebsiteContentDto;
+};
+
+export type WebsiteContentControllerRemoveResponse = WebsiteContentControllerRemoveResponses[keyof WebsiteContentControllerRemoveResponses];
+
+export type WebsiteContentControllerUpdateData = {
+    body: UpdateWebsiteContentDto;
+    path: {
+        site: string;
+        id: string;
+    };
+    query?: never;
+    url: '/website-content/{site}/{id}';
+};
+
+export type WebsiteContentControllerUpdateResponses = {
+    200: WebsiteContentDto;
+};
+
+export type WebsiteContentControllerUpdateResponse = WebsiteContentControllerUpdateResponses[keyof WebsiteContentControllerUpdateResponses];
 
 export type WorkModesControllerContextData = {
     body?: never;

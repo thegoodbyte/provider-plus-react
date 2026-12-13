@@ -224,6 +224,7 @@ function SiteContent({ site }: { site: Site }) {
             <label>
               Message
               <Input.TextArea
+                aria-label="Message"
                 rows={6}
                 maxLength={4000}
                 value={draft.body}
