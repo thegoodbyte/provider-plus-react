@@ -13,6 +13,7 @@ export const NAVIGATION: Record<string, { label: string; description: string; se
   'booking-document-types': { label: 'Document Types & Libraries', description: 'Configure library placement, document categories and booking-step links.', setup: true },
   requirements: { label: 'Requirements', description: 'Configure reusable retreat requirements.', setup: true },
   houses: { label: 'Houses', description: 'Manage retreat locations and accommodation.', setup: true },
+  'website-crm': { label: 'Website CRM', description: 'Manage published website content for EN, CZ and PL.', setup: true },
   announcements: { label: 'Announcement Schedule', description: 'Configure reusable emails before and after retreats.', setup: true },
   'payment-requests': { label: 'Payment Requests', description: 'Create and track amounts requested from clients.', aliases: 'Invoices' },
   payments: { label: 'Payments', description: 'Record and review money received.' },

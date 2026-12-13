@@ -95,6 +95,7 @@ const ModuleLauncherPage: React.FC = () => {
           { id: 'bookings', label: 'Bookings', subtitle: 'Retreat seats', route: 'bookings', icon: ClipboardPaste, tone: 'blue' },
           { id: 'retreat-flow', label: NAVIGATION['retreat-flow'].label, subtitle: 'Per-retreat steps', route: 'retreat-flow', icon: LayoutGrid, tone: 'blue' },
           { id: 'retreat-flow-library', label: NAVIGATION['retreat-flow-library'].label, subtitle: 'Master steps', route: 'retreat-flow-library', icon: BookOpen, tone: 'blue' },
+          { id: 'website-crm', label: NAVIGATION['website-crm'].label, subtitle: 'Edit EN, CZ and PL website content', route: 'website-crm', icon: BookOpen, tone: 'blue' },
           { id: 'announcements', label: NAVIGATION['announcements'].label, subtitle: 'Before and after retreat emails', route: 'announcements', icon: BookOpen, tone: 'blue' },
           { id: 'booking-flow', label: NAVIGATION['booking-flow'].label, subtitle: 'Per booking', route: 'booking-flow', icon: ListTodo, tone: 'blue' },
           { id: 'booking-step-deadlines', label: 'Step Deadlines', subtitle: 'Across retreats', route: 'booking-step-deadlines', icon: CalendarDays, tone: 'blue' },

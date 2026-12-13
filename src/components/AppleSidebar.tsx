@@ -69,6 +69,7 @@ const FULL_MENU_SECTIONS: MenuSection[] = [
       { id: 'booking-flow', label: NAVIGATION['booking-flow'].label, Icon: FiCheckSquare },
       { id: 'booking-step-deadlines', label: 'Step Deadlines', Icon: FiCalendar },
       { id: 'scheduled-reminders', label: 'Scheduled Reminders', Icon: FiBell },
+      { id: 'website-crm', label: NAVIGATION['website-crm'].label, Icon: FiGlobe },
       { id: 'announcements', label: NAVIGATION['announcements'].label, Icon: FiMail },
       { id: 'reserve-lists', label: 'Reserve Lists', Icon: FiBookmark },
       { id: 'booking-documents', label: 'Document Library', Icon: FiFileText },
