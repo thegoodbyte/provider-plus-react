@@ -24,6 +24,7 @@ import { APP_MODE_STORAGE_KEY, readStoredAppMode, StoredAppMode } from '../utils
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import RouteContentBoundary from './RouteContentBoundary';
 
+const WebsiteCRM = lazy(() => import('./WebsiteCRM'));
 const AnnouncementsPage = lazy(() => import('./AnnouncementsPage'));
 const MedicalGrid = lazy(() => import('./MedicalGrid'));
 const MedicalTrackingNew = lazy(() => import('./MedicalTrackingNew'));
@@ -237,6 +238,7 @@ const AppleLayout: React.FC = () => {
     if (route === 'client') return 'medical';
     if (route === 'workflow') return 'workflow';
     if (route === 'retreat-flow') return 'retreat-flow';
+    if (route === 'website-crm') return 'website-crm';
     if (route === 'announcements') return 'announcements';
     if (route === 'retreat-flow-library') return 'retreat-flow-library';
     if (route === 'booking-flow') return 'booking-flow';
@@ -813,6 +815,7 @@ const AppleLayout: React.FC = () => {
                       <Route path="retreat-flow" element={<RetreatFlowPage />} />
                       <Route path="retreat-flow/:retreatId" element={<RetreatFlowPage />} />
                       <Route path="retreat-flow-library" element={<RetreatFlowLibraryPage />} />
+                      <Route path="website-crm" element={<ProtectedRoute requiredRole={['admin']}><WebsiteCRM /></ProtectedRoute>} />
                       <Route path="announcements" element={<ProtectedRoute requiredRole={['admin']}><AnnouncementsPage /></ProtectedRoute>} />
                       <Route path="integration" element={<IntegrationRetreatsPage />} />
                       <Route path="integration/:retreatId" element={<IntegrationRetreatDetailPage />} />
@@ -938,6 +941,7 @@ const AppleLayout: React.FC = () => {
                         <Route path="retreat-flow" element={<RetreatFlowPage />} />
                         <Route path="retreat-flow/:retreatId" element={<RetreatFlowPage />} />
                         <Route path="retreat-flow-library" element={<RetreatFlowLibraryPage />} />
+                      <Route path="website-crm" element={<ProtectedRoute requiredRole={['admin']}><WebsiteCRM /></ProtectedRoute>} />
                       <Route path="announcements" element={<ProtectedRoute requiredRole={['admin']}><AnnouncementsPage /></ProtectedRoute>} />
                         <Route path="scheduled-reminders" element={<ScheduledRemindersPage />} />
                         <Route path="booking-step-deadlines" element={<BookingStepDeadlinesPage />} />
