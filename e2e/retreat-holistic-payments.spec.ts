@@ -6,7 +6,7 @@ for (const width of [1440, 390]) {
     const second = { ...first, _id: '000000000000000000000099', name: 'February call retreat', code: 'CALL-FEB', retreatCode: 'CALL-FEB', capacity: 1, startDate: '2099-02-01', endDate: '2099-02-08' };
     const bookings = [...retreatRead.bookings, { ...retreatRead.bookings[0], _id: '000000000000000000000098', retreatId: second }];
     await page.setViewportSize({ width, height: 1000 });
-    await page.route(url => url.pathname.endsWith('/retreats'), route => route.fulfill({ json: [first, second] }));
+    await page.route(url => ['/retreats', '/api/retreats'].includes(url.pathname), route => route.fulfill({ json: [first, second] }));
     await page.route('**/bookings', route => route.fulfill({ json: bookings }));
     await page.route('**/bookings/client/*', route => route.fulfill({ json: [retreatRead.bookings[0]] }));
     await page.route('**/room-inventory/payment-accommodation/*', route => route.fulfill({ json: {
