@@ -8,6 +8,7 @@ jest.mock('../services/api', () => ({
   retreatsApi: {
     getAll: jest.fn(),
     delete: jest.fn(),
+    setDisabled: jest.fn(),
   },
   housesApi: {
     getAll: jest.fn(),
@@ -40,6 +41,28 @@ describe('RetreatsGrid header', () => {
       <RetreatsGrid />
     </BrowserRouter>
   );
+
+  it('keeps disabled retreats manageable without counting open places', async () => {
+    localStorage.setItem('user', JSON.stringify({ role: 'admin' }));
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      (retreatsApi.getAll as jest.Mock).mockResolvedValue({ data: [
+        { _id: 'one', name: 'Spring', capacity: 8, startDate: '2099-01-01', endDate: '2099-01-08' },
+      ] });
+      (retreatsApi.setDisabled as jest.Mock).mockResolvedValue({});
+      renderGrid();
+      fireEvent.click(await screen.findByRole('button', { name: 'Disable Spring' }));
+      expect(await screen.findByText('Bookings closed')).toBeInTheDocument();
+      expect(screen.getByText(/0 upcoming · 0 places still open/)).toBeInTheDocument();
+      expect(retreatsApi.setDisabled).toHaveBeenCalledWith('one', true);
+      fireEvent.click(screen.getByRole('button', { name: 'Enable Spring' }));
+      expect(await screen.findByText(/1 upcoming · 8 places still open/)).toBeInTheDocument();
+      expect(retreatsApi.setDisabled).toHaveBeenCalledWith('one', false);
+    } finally {
+      localStorage.removeItem('user');
+      confirm.mockRestore();
+    }
+  });
 
   it('renders title and subtitle', async () => {
     renderGrid();

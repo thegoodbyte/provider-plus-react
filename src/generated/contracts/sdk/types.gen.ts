@@ -13899,6 +13899,23 @@ export type RetreatControllerUpdateResponses = {
 
 export type RetreatControllerUpdateResponse = RetreatControllerUpdateResponses[keyof RetreatControllerUpdateResponses];
 
+export type RetreatControllerSetDisabledData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/retreats/{id}/disabled';
+};
+
+export type RetreatControllerSetDisabledResponses = {
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type RetreatControllerSetDisabledResponse = RetreatControllerSetDisabledResponses[keyof RetreatControllerSetDisabledResponses];
+
 export type RetreatControllerClearHeroImageData = {
     body?: never;
     path: {

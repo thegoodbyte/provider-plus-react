@@ -26811,6 +26811,36 @@
         ]
       }
     },
+    "/retreats/{id}/disabled": {
+      "patch": {
+        "operationId": "RetreatController_setDisabled",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "Retreat"
+        ]
+      }
+    },
     "/retreats/{id}/hero-image": {
       "delete": {
         "operationId": "RetreatController_clearHeroImage",

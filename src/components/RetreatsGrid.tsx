@@ -1,3 +1,4 @@
+import { authService } from '../services/authService';
 import { Edit2, Eye, List as ListIcon, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { countOccupyingRetreatBookings } from './RetreatsGrid.helpers';
 import React, { useMemo, useState, useEffect } from 'react';
@@ -38,6 +39,8 @@ const RetreatsGrid: React.FC = () => {
   const [editSaveError, setEditSaveError] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [createSaving, setCreateSaving] = useState(false);
+  const [changingId, setChangingId] = useState('');
+  const [visibilityError, setVisibilityError] = useState('');
   const [pastRetreatsOpen, setPastRetreatsOpen] = useState(false);
   const [cancelledRetreatsOpen, setCancelledRetreatsOpen] = useState(false);
   const [retreatSearch, setRetreatSearch] = useState('');
@@ -57,7 +60,7 @@ const RetreatsGrid: React.FC = () => {
     try {
       setIsLoading(true);
       const [retreatsResponse, bookingsResponse, referralsResponse] = await Promise.all([
-        retreatsApi.getAll(),
+        retreatsApi.getAll({ params: { includeDisabled: true }, suppressGlobalError: true }),
         bookingsApi.getAll(),
         referralsApi.getAll(),
       ]);
@@ -184,12 +187,41 @@ const RetreatsGrid: React.FC = () => {
       .sort((a, b) => Number(a.bookingNumber || 0) - Number(b.bookingNumber || 0));
   };
 
+  const enabledRetreats = operationalRetreats.filter(retreat => !retreat.disabled);
+  const openPlaces = (retreat: Retreat) => retreat.disabled ? 0 :
+    Math.max(0, Number(retreat.capacity || 0) - countOccupyingRetreatBookings(getRetreatBookings(retreat)));
+
+  const toggleDisabled = async (retreat: Retreat) => {
+    if (!retreat._id || changingId) return;
+    const disabled = !retreat.disabled;
+    const name = getRetreatCodeValue(retreat) || retreat.name;
+    if (disabled && !window.confirm(`Disable ${name}? It will be hidden from public listings and closed to new bookings. Existing bookings will stay in place.`)) return;
+    setChangingId(retreat._id);
+    setVisibilityError('');
+    try {
+      await retreatsApi.setDisabled(retreat._id, disabled);
+      setRetreats(rows => rows.map(row => row._id === retreat._id ? { ...row, disabled } : row));
+    } catch (error) {
+      setVisibilityError(apiErrorMessage(error, `Could not change visibility for ${name}.`));
+    } finally {
+      setChangingId('');
+    }
+  };
+
+  const visibilityButton = (retreat: Retreat) => authService.getUser()?.role === 'admin' && (
+    <button type="button" className="retreat-visibility-action" disabled={!!changingId}
+      aria-label={`${retreat.disabled ? 'Enable' : 'Disable'} ${getRetreatCodeValue(retreat) || retreat.name}`}
+      onClick={() => toggleDisabled(retreat)}>
+      {changingId === retreat._id ? 'Saving…' : retreat.disabled ? 'Enable' : 'Disable'}
+    </button>
+  );
+
   const displayedRetreats = operationalRetreats.filter((retreat) => {
     const search = retreatSearch.trim().toLowerCase();
     const occupied = countOccupyingRetreatBookings(getRetreatBookings(retreat));
     const capacity = Number(retreat.capacity || 0);
-    const visualStatus = capacity > 0 && occupied >= capacity ? 'full' : occupied > 0 ? 'filling' : 'upcoming';
-    const matchesStatus = retreatStatusFilter === 'all' || visualStatus === retreatStatusFilter || retreat.status === retreatStatusFilter;
+    const visualStatus = retreat.disabled ? 'disabled' : capacity > 0 && occupied >= capacity ? 'full' : occupied > 0 ? 'filling' : 'upcoming';
+    const matchesStatus = retreatStatusFilter === 'all' || visualStatus === retreatStatusFilter || (!retreat.disabled && retreat.status === retreatStatusFilter);
     const matchesSearch = !search || [getRetreatCodeValue(retreat), retreat.name, getRetreatTown(retreat)].filter(Boolean).join(' ').toLowerCase().includes(search);
     return matchesStatus && matchesSearch;
   });
@@ -425,7 +457,7 @@ const RetreatsGrid: React.FC = () => {
       <div className="retreat-register-header">
         <div className="retreat-register-heading">
           <h1>Retreats</h1>
-          <p>{operationalRetreats.length} upcoming · {operationalRetreats.reduce((sum, retreat) => sum + Math.max(0, Number(retreat.capacity || 0) - countOccupyingRetreatBookings(getRetreatBookings(retreat))), 0)} places still open{operationalRetreats[0]?.startDate ? ` · next one starts in ${Math.max(0, Math.ceil((new Date(operationalRetreats[0].startDate).getTime() - Date.now()) / 86400000))} days` : ''}</p>
+          <p>{enabledRetreats.length} upcoming · {operationalRetreats.reduce((sum, retreat) => sum + openPlaces(retreat), 0)} places still open{enabledRetreats[0]?.startDate ? ` · next one starts in ${Math.max(0, Math.ceil((new Date(enabledRetreats[0].startDate).getTime() - Date.now()) / 86400000))} days` : ''}</p>
         </div>
         <div className="retreat-register-tabs">
           <button
@@ -479,7 +511,7 @@ const RetreatsGrid: React.FC = () => {
               aria-label="Filter retreats by status"
               className="retreat-register-status-select"
             >
-              <option value="all">All statuses</option><option value="full">Full</option><option value="filling">Filling</option><option value="upcoming">Upcoming</option><option value="active">Active</option>
+              <option value="all">All statuses</option><option value="disabled">Disabled</option><option value="full">Full</option><option value="filling">Filling</option><option value="upcoming">Upcoming</option><option value="active">Active</option>
             </select>
           </>
         )}
@@ -581,7 +613,7 @@ const RetreatsGrid: React.FC = () => {
                 >
                   <div>
                     <div className="text-2xl font-bold tracking-wide">
-                      {retreatCode}
+                      {retreatCode}{retreat.disabled && ' · Disabled'}
                     </div>
                     <div className="mt-1 text-sm font-medium opacity-80">
                       {formatDate(retreat.startDate)} to {formatDate(retreat.endDate)} · {getRetreatTown(retreat) || 'No location'}
@@ -687,22 +719,26 @@ const RetreatsGrid: React.FC = () => {
         </div>}</>
       ) : (
       <div className="retreat-register-list">
+        {visibilityError && <p role="alert" className="p-3 text-red-700">{visibilityError}</p>}
         {groupedRetreats.map((group) => <section className="retreat-month" key={group.key}>
-          <header><h2>{group.label}</h2><span>{group.retreats.length} retreat{group.retreats.length === 1 ? '' : 's'} · {group.retreats.reduce((sum, retreat) => sum + Math.max(0, Number(retreat.capacity || 0) - countOccupyingRetreatBookings(getRetreatBookings(retreat))), 0)} places open</span></header>
+          <header><h2>{group.label}</h2><span>{group.retreats.length} retreat{group.retreats.length === 1 ? '' : 's'} · {group.retreats.reduce((sum, retreat) => sum + openPlaces(retreat), 0)} places open</span></header>
           {group.retreats.map((retreat) => {
             const occupied = countOccupyingRetreatBookings(getRetreatBookings(retreat));
             const capacity = Number(retreat.capacity || 0);
             const places = Math.max(0, capacity - occupied);
             const percent = capacity ? Math.min(100, occupied / capacity * 100) : 0;
             const daysAway = retreat.startDate ? Math.max(0, Math.ceil((new Date(retreat.startDate).getTime() - Date.now()) / 86400000)) : null;
-            const visualStatus = capacity && occupied >= capacity ? 'full' : occupied > 0 ? 'filling' : 'upcoming';
+            const visualStatus = retreat.disabled ? 'disabled' : capacity && occupied >= capacity ? 'full' : occupied > 0 ? 'filling' : 'upcoming';
             const accent = retreat.backgroundColor || ['#3b82f6', '#aab98d', '#ef8749', '#65d70a', '#6366f1'][displayedRetreats.indexOf(retreat) % 5];
             const edit = () => navigate(`/${routePrefix}/retreats/${retreat._id}/edit`);
             return <article className="retreat-register-card" style={{ '--retreat-accent': accent } as React.CSSProperties} key={retreat._id}>
               <button className="retreat-register-code" type="button" onClick={() => handleViewRetreat(retreat._id!)}>{getRetreatCodeValue(retreat) || retreat.name}</button>
               <div className="retreat-register-details"><strong>{formatRetreatCalendarDate(retreat.startDate, { month: 'short', day: 'numeric' })} – {formatRetreatCalendarDate(retreat.endDate, { month: 'short', day: 'numeric', year: 'numeric' })}</strong><span>{getRetreatTown(retreat) || 'No location'} · {retreat.type || 'Regular'}</span></div>
-              <span className={`retreat-register-status is-${visualStatus}`}>{visualStatus}</span>
-              <div className="retreat-register-capacity"><strong>{occupied}<small>/{capacity || '—'}</small></strong><span>{places === 0 ? 'no places left' : `${places} place${places === 1 ? '' : 's'} open`}</span></div>
+              <div className="retreat-visibility">
+                <span className={`retreat-register-status is-${visualStatus}`}>{retreat.disabled ? 'Disabled' : visualStatus}</span>
+                {visibilityButton(retreat)}
+              </div>
+              <div className="retreat-register-capacity"><strong>{occupied}<small>/{capacity || '—'}</small></strong><span>{retreat.disabled ? 'Bookings closed' : places === 0 ? 'no places left' : `${places} place${places === 1 ? '' : 's'} open`}</span></div>
               <div className="retreat-register-progress"><div><i style={{ width: `${percent}%` }} /></div><span>{daysAway === null ? 'Date not set' : `${daysAway} days away`}</span></div>
               <div className="retreat-register-actions">
                 <button onClick={() => handleViewRetreat(retreat._id!)} title="View retreat"><Icon icon={Eye} /><span>View</span></button>
@@ -726,11 +762,11 @@ const RetreatsGrid: React.FC = () => {
           {pastRetreatsOpen && (
             <div className="divide-y divide-gray-100 border-t border-gray-200">
               {pastRetreats.map((retreat) => (
-                <button key={retreat._id} type="button" onClick={() => handleViewRetreat(retreat._id!)} className="grid w-full grid-cols-1 gap-1 px-5 py-3 text-left hover:bg-gray-50 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6">
-                  <strong>{getRetreatCodeValue(retreat) || retreat.name}</strong>
+                <div key={retreat._id} className="flex items-center pr-4"><button type="button" onClick={() => handleViewRetreat(retreat._id!)} className="flex-1 grid w-full grid-cols-1 gap-1 px-5 py-3 text-left hover:bg-gray-50 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6">
+                  <strong>{getRetreatCodeValue(retreat) || retreat.name}{retreat.disabled && ' · Disabled'}</strong>
                   <span className="text-sm text-gray-500">{formatDate(retreat.startDate)} – {formatDate(retreat.endDate)}</span>
                   <span className="text-sm text-gray-500">{getRetreatTown(retreat) || 'No location'}</span>
-                </button>
+                </button>{retreat.disabled && visibilityButton(retreat)}</div>
               ))}
             </div>
           )}
@@ -744,9 +780,9 @@ const RetreatsGrid: React.FC = () => {
             <span aria-hidden="true">{cancelledRetreatsOpen ? '▲' : '▼'}</span>
           </button>
           {cancelledRetreatsOpen && cancelledRetreats.map((retreat) => (
-            <button key={retreat._id} type="button" onClick={() => handleViewRetreat(retreat._id!)} className="flex w-full justify-between border-t border-gray-100 px-5 py-3 text-left text-sm text-gray-500 hover:bg-gray-50">
-              <span>{getRetreatCodeValue(retreat) || retreat.name}</span><span>{formatDate(retreat.startDate)}</span>
-            </button>
+            <div key={retreat._id} className="flex items-center pr-4"><button type="button" onClick={() => handleViewRetreat(retreat._id!)} className="flex w-full justify-between border-t border-gray-100 px-5 py-3 text-left text-sm text-gray-500 hover:bg-gray-50">
+              <span>{getRetreatCodeValue(retreat) || retreat.name}{retreat.disabled && ' · Disabled'}</span><span>{formatDate(retreat.startDate)}</span>
+            </button>{retreat.disabled && visibilityButton(retreat)}</div>
           ))}
         </div>
       )}

@@ -33,6 +33,7 @@ export interface Retreat {
   heroImageFileName?: string;
   heroImageMimeType?: string;
   heroImageSource?: 'retreat' | 'house';
+  disabled?: boolean;
   showOnSite?: boolean;
   websitePricing?: Record<string, any>;
   websiteContent?: Record<string, any>;
