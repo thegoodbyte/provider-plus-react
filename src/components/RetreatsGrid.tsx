@@ -793,10 +793,10 @@ const RetreatsGrid: React.FC = () => {
         </div>
         <div className="hidden items-center gap-4 md:flex">
           <div className="text-sm text-gray-700">
-            Upcoming: {retreats.filter(r => r.status === 'upcoming').length}
+            Upcoming: {enabledRetreats.filter(r => r.status === 'upcoming').length}
           </div>
           <div className="text-sm text-gray-700">
-            Active: {retreats.filter(r => r.status === 'active').length}
+            Active: {enabledRetreats.filter(r => r.status === 'active').length}
           </div>
           <div className="text-sm text-gray-700">
             Completed: {retreats.filter(r => r.status === 'completed').length}
