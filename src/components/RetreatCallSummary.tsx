@@ -19,10 +19,10 @@ export default function RetreatCallSummary({ retreat, retreatId, bookings, route
   return <div className="holistic-call-summary">
     <div className="holistic-call-actions">
       <div>
-        <strong>{places === null ? 'Capacity not configured' : places === 0 ? 'Full · no places open' : `${places} ${places === 1 ? 'place' : 'places'} open`}</strong>
+        <strong>{retreat.disabled ? 'Disabled · bookings closed' : places === null ? 'Capacity not configured' : places === 0 ? 'Full · no places open' : `${places} ${places === 1 ? 'place' : 'places'} open`}</strong>
         <span>{occupied} occupying bookings{knownCapacity ? ` / ${capacity} places` : ''}</span>
       </div>
-      {canManageRequests && <Link className="holistic-create-request" to={`/${routePrefix}/payment-requests/new?retreatId=${encodeURIComponent(retreatId)}`}>Create payment request</Link>}
+      {canManageRequests && !retreat.disabled && <Link className="holistic-create-request" to={`/${routePrefix}/payment-requests/new?retreatId=${encodeURIComponent(retreatId)}`}>Create payment request</Link>}
     </div>
     {canManageRequests && <>
       <p className="holistic-call-note">Payment requests do not reserve places. Open a request to check its outstanding balance.</p>

@@ -59,3 +59,12 @@ test.each(['facilitator', 'client', 'helper'])('does not fetch or expose financi
   expect(reads).not.toHaveBeenCalled();
   expect(group('CALL-1')).toHaveTextContent('3 places open');
 });
+
+test('disabled retreats keep existing requests visible without advertising places', async () => {
+  const retreats = [{ ...props.retreats[0], disabled: true }];
+  render(<MemoryRouter><RetreatHolisticView {...props} retreats={retreats} /></MemoryRouter>);
+  expect(await screen.findByRole('link', { name: 'PR #111' })).toBeVisible();
+  expect(group('CALL-1')).toHaveTextContent('Disabled · bookings closed');
+  expect(group('CALL-1')).not.toHaveTextContent('places open');
+  expect(screen.queryByRole('link', { name: 'Create payment request' })).not.toBeInTheDocument();
+});

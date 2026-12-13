@@ -122,6 +122,11 @@ export const retreatsApi = {
   getWebsiteContentDefaults: () => api.get<{ includedItems: Record<string, string[]> }>('/retreats/website-content-defaults'),
   updateWebsiteContentDefaults: (includedItems: Record<string, string[]>) => api.patch('/retreats/website-content-defaults', { includedItems }),
   getAll: (options?: ReadOptions) => readGet<Retreat[]>('retreats:all', '/retreats', options),
+  setDisabled: async (id: string, disabled: boolean) => {
+    const response = await api.patch<Retreat>(`/retreats/${id}/disabled`, { disabled });
+    cacheService.clearPattern('retreats:');
+    return response;
+  },
   getUpcomingRetreats: () => cachedGet<any>('retreats:upcoming', () => api.get<any>('/retreats?status=upcoming'), 30000),
   getOne: (id: string) => cachedGet<Retreat>(`retreats:${id}`, () => api.get<Retreat>(`/retreats/${id}`)),
   create: (data: Omit<Retreat, '_id'>) => {
