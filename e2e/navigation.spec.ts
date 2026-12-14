@@ -51,6 +51,20 @@ test("main menu moves between clients, retreats and payments", async ({
     ).toBeVisible();
   }
 });
+test("Simple view opens Referral partners from Payments", async ({ page }) => {
+  await page.addInitScript(() => {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    localStorage.setItem("user", JSON.stringify({ ...user, navPreference: "simple" }));
+  });
+  await page.goto("/admin/launcher");
+  await menu(page);
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await nav.getByRole("button", { name: "Payments", exact: true }).first().click();
+  await nav.getByRole("button", { name: "Referrals", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/referrals$/);
+  await expect(page.getByRole("heading", { name: "Referral partners" })).toBeVisible();
+});
+
 test("navigation opens and closes accessibly at this viewport", async ({
   page,
 }) => {

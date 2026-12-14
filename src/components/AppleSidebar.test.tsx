@@ -165,6 +165,24 @@ describe('AppleSidebar "Simple view" nav preference (PPVC-1036)', () => {
     userRole: 'admin',
   };
 
+  it.each(['simple', 'full'] as const)('shows one searchable Referrals link in %s view', navPreference => {
+    const onItemClick = jest.fn();
+    render(<AppleSidebar {...baseProps} onItemClick={onItemClick}
+      user={{ email: 'admin@example.com', role: 'admin', navPreference }} />);
+    fireEvent.change(screen.getByPlaceholderText('Filter menu...'), { target: { value: 'referrals' } });
+    expect(screen.getByText(navPreference === 'simple' ? 'Payments' : 'Operations')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Referrals' }));
+    expect(onItemClick).toHaveBeenCalledWith('referrals');
+  });
+
+  it.each(['admin', 'medical_staff'])('respects restricted Referrals visibility for %s in Simple view', role => {
+    if (role === 'admin') localStorage.setItem('navigationPermissions:v1', JSON.stringify({ referrals: [] }));
+    render(<AppleSidebar {...baseProps} userRole={role}
+      user={{ email: 'staff@example.com', role, navPreference: 'simple' }} />);
+    fireEvent.change(screen.getByPlaceholderText('Filter menu...'), { target: { value: 'referrals' } });
+    expect(screen.queryByText('Referrals')).not.toBeInTheDocument();
+  });
+
   it('renders exactly the 6 simple-view sections (incl. Medical, PPVC-1070) and no Settings & Setup when navPreference is simple', () => {
     render(
       <AppleSidebar

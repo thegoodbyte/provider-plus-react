@@ -398,10 +398,18 @@ const AppleSidebar: React.FC<AppleSidebarProps> = ({
       daily.splice(2,0,{id:'bookings-group',label:'Bookings',Icon:FiBookOpen,items:bookingItems});
     }
     const dailySections = daily.filter(section => section.items.length);
-    // Simple view (PPVC-1036): show only the 5 core sections, never Settings & Setup, and never
+    // Simple view (PPVC-1036): show only the core sections, never Settings & Setup, and never
     // restrict which routes are reachable -- this only changes what the sidebar renders.
     if (navPreference === 'simple') {
-      return dailySections.filter(section => SIMPLE_NAV_SECTION_IDS.includes(section.id));
+      // Operations is hidden in Simple view. Keep the permitted partner directory
+      // alongside payments so admins can still reach referral commissions.
+      const referrals = dailySections.find(section => section.id === 'operations')
+        ?.items.find(item => item.id === 'referrals');
+      return dailySections
+        .filter(section => SIMPLE_NAV_SECTION_IDS.includes(section.id))
+        .map(section => section.id === 'payments' && referrals
+          ? { ...section, items: [...section.items, referrals] }
+          : section);
     }
     return [...dailySections, ...(setup.length ? [{ id: 'setup', label: SETTINGS_LABEL, Icon: FiSettings, items: setup }] : [])];
   }, [focusedWorkMode, staffFocus, appMode, getMenuSectionsForRole, selectedRetreatLabel, navigationRole, preferences, navPreference]);
