@@ -15,9 +15,12 @@ const client = {
   email: 'ada@example.test', phone: '+420777123456', country: 'Czech Republic',
 };
 
-// PPVC-1003: the edit form's sections now sit on the shared Card surface and its
-// plain text fields use AppleInput, instead of a bespoke bordered section + raw <input>.
-describe('ClientEditPage (PPVC-1003)', () => {
+// PPVC-1003: the edit form's plain text fields use AppleInput, instead of a
+// bespoke bordered section + raw <input>.
+// PPVC-1152: the edit form now follows the Edit booking style -- numbered
+// white sections inside the shared EditorPage/EditorLayout, instead of the
+// Card surface.
+describe('ClientEditPage (PPVC-1003, PPVC-1152)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (clientsApi.getOne as jest.Mock).mockResolvedValue({ data: client });
@@ -33,10 +36,15 @@ describe('ClientEditPage (PPVC-1003)', () => {
     </MemoryRouter>,
   );
 
-  it('renders each form section inside the shared Card surface', async () => {
+  it('renders each form section as a numbered Edit booking-style section', async () => {
     const { container } = renderPage();
-    await screen.findByText('Basic Information');
-    expect(container.querySelectorAll('.border-apple-gray-200.shadow-apple-sm').length).toBeGreaterThanOrEqual(5);
+    await screen.findByText('Identity');
+    expect(screen.getByText('Contact')).toBeInTheDocument();
+    expect(screen.getByText('Language & referral')).toBeInTheDocument();
+    expect(screen.getByText('Medical information')).toBeInTheDocument();
+    expect(screen.getByText('Emergency contact')).toBeInTheDocument();
+    expect(screen.getByText('Additional information')).toBeInTheDocument();
+    expect(container.querySelectorAll('.booking-editor-section').length).toBe(6);
   });
 
   it('edits the first name via the shared AppleInput and saves it', async () => {

@@ -1,4 +1,4 @@
-import { ArrowLeft, Camera, Save as SaveIcon, User } from 'lucide-react';
+import { Camera, User } from 'lucide-react';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { useToast } from '../hooks/useToast';
 import Toast from './Toast';
@@ -9,9 +9,9 @@ import { Client, Referral } from '../types';
 import LoadingSpinner from './LoadingSpinner';
 import AppleButton from './AppleButton';
 import AppleInput from './AppleInput';
-import { Card, CardHeader } from './ui';
+import { EditorLayout, EditorPage } from './ui/editor/Editor';
+import EditorSection from './ui/editor/EditorSection';
 import { clientWorkflowStatusLabels, clientWorkflowStatusSelectOptions, type ClientWorkflowStatus } from '../config/clientWorkflowStatus';
-import './ClientEditPage.css';
 import ClientReferralFields from './ClientReferralFields';
 import SearchableCountryNameSelector from './SearchableCountryNameSelector';
 import SearchableLanguageSelector from './SearchableLanguageSelector';
@@ -322,74 +322,66 @@ const ClientEditPage: React.FC = () => {
           Client not found
         </div>
         <AppleButton onClick={() => navigate(-1)} className="mt-4">
-          <Icon icon={ArrowLeft} className="w-4 h-4 mr-2" />
           Go Back
         </AppleButton>
       </div>
     );
   }
 
+  const goBack = () => navigate(returnTo || clientDetailPath);
+  const fullName = [formData.firstName, formData.lastName].filter(Boolean).join(' ');
+  const summary = (
+    <dl>
+      <div><dt>Client ID</dt><dd>{formData.display_id || client.display_id || 'N/A'}</dd></div>
+      <div><dt>Name</dt><dd>{fullName || 'Not entered'}</dd></div>
+      <div><dt>Country</dt><dd>{formData.country || 'Not set'}</dd></div>
+      <div><dt>Status</dt><dd>{CLIENT_WORKFLOW_STATUS_OPTIONS.find((option) => option.value === (formData.workflowStatus || 'entered'))?.label || formData.workflowStatus || 'Entered'}</dd></div>
+    </dl>
+  );
+
   return (
-    <div className="client-edit-page min-h-screen bg-white">
+    <EditorPage title="Edit Client" busy={isSubmitting} onCancel={goBack}>
       <Toast toast={toast} onDismiss={dismiss} />
-      <div className="w-full">
-      <div className="mb-6 px-4 py-4">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-start">
-          <AppleButton onClick={() => navigate(returnTo || clientDetailPath)} variant="ghost">
-            <Icon icon={ArrowLeft} className="w-4 h-4 mr-2" />
-            {returnTo ? 'Back to Booking' : 'Back to Client'}
-          </AppleButton>
-        </div>
+      <form onSubmit={handleSubmit} className="booking-editor-form">
+        <EditorLayout
+          summaryLabel="Client summary"
+          summary={summary}
+          compactLabel="Client"
+          compactValue={fullName || 'Not named yet'}
+          submitLabel={isSubmitting ? 'Saving...' : 'Save Changes'}
+          disabled={isSubmitting}
+        >
+          {validationErrors.length > 0 && (
+            <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+              {validationErrors.map((error, index) => (
+                <p key={index} className="text-sm">{error}</p>
+              ))}
+            </div>
+          )}
 
-        <div className="w-full">
-          <h1 className="text-2xl font-semibold text-slate-950">
-            Edit Client: {formData.firstName} {formData.lastName}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
-              Client ID: {formData.display_id || client.display_id || 'N/A'}
-            </span>
-            <span>Client ID is editable below and must remain unique.</span>
-          </div>
-        </div>
-
-        {validationErrors.length > 0 && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {validationErrors.map((error, index) => (
-              <p key={index} className="text-sm">{error}</p>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <form onSubmit={handleSubmit} className="px-4">
-        <aside className="mb-6">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-          <div className="relative h-24 w-24 overflow-hidden rounded-full border border-gray-200 bg-gray-50">
-            {profilePictureUrl ? (
-              <img src={profilePictureUrl} alt={`${formData.firstName || ''} ${formData.lastName || ''}`} className="h-full w-full object-cover" loading="lazy" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-gray-400">
-                <Icon icon={User} className="h-10 w-10" />
+          <EditorSection number={1} title="Identity">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <div className="relative h-24 w-24 overflow-hidden rounded-full border border-gray-200 bg-gray-50">
+                {profilePictureUrl ? (
+                  <img src={profilePictureUrl} alt={`${formData.firstName || ''} ${formData.lastName || ''}`} className="h-full w-full object-cover" loading="lazy" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-gray-400">
+                    <Icon icon={User} className="h-10 w-10" />
+                  </div>
+                )}
+                <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center gap-2 bg-black/55 px-3 py-3 text-sm font-medium text-white transition hover:bg-black/70">
+                  <Icon icon={Camera} className="h-4 w-4" />
+                  {uploadingProfilePicture ? 'Uploading...' : 'Upload Photo'}
+                  <input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" disabled={uploadingProfilePicture || isSubmitting} />
+                </label>
               </div>
-            )}
-            <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center gap-2 bg-black/55 px-3 py-3 text-sm font-medium text-white transition hover:bg-black/70">
-              <Icon icon={Camera} className="h-4 w-4" />
-              {uploadingProfilePicture ? 'Uploading...' : 'Upload Photo'}
-              <input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" disabled={uploadingProfilePicture || isSubmitting} />
-            </label>
-          </div>
-          <div className="flex-1">
-            <div className="text-base font-semibold text-gray-900">{formData.firstName} {formData.lastName}</div>
-            <p className="mt-1 text-sm text-gray-500">Upload profile photo</p>
-          </div>
-          </div>
-        </aside>
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Basic Information" />
+              <div className="flex-1">
+                <div className="text-base font-semibold text-gray-900">{formData.firstName} {formData.lastName}</div>
+                <p className="mt-1 text-sm text-gray-500">Upload profile photo</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="col-span-full">
               <AppleInput
                 label="Client ID"
                 type="number"
@@ -397,40 +389,39 @@ const ClientEditPage: React.FC = () => {
                 onChange={(value) => setFormData(prev => ({ ...prev, display_id: value as any }))}
                 placeholder="Client ID"
                 min="1"
+                hint="Must remain unique."
               />
-            </div>
 
-            <div>
-              <label htmlFor="workflowStatus" className="block text-sm font-medium text-gray-700 mb-1">Client Status</label>
-              <select
-                id="workflowStatus"
-                name="workflowStatus"
-                value={formData.workflowStatus || 'entered'}
-                onChange={handleInputChange}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {CLIENT_WORKFLOW_STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </div>
+              <div>
+                <label htmlFor="workflowStatus" className="block text-sm font-medium text-gray-700 mb-1">Client Status</label>
+                <select
+                  id="workflowStatus"
+                  name="workflowStatus"
+                  value={formData.workflowStatus || 'entered'}
+                  onChange={handleInputChange}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {CLIENT_WORKFLOW_STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
 
-            <div>
-              <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">Account Status</label>
-              <select
-                id="status"
-                name="status"
-                value={formData.status || 'active'}
-                onChange={handleInputChange}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="suspended">Suspended</option>
-              </select>
-            </div>
+              <div>
+                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">Account Status</label>
+                <select
+                  id="status"
+                  name="status"
+                  value={formData.status || 'active'}
+                  onChange={handleInputChange}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
 
-            <div>
               <AppleInput
                 label="First Name"
                 type="text"
@@ -438,9 +429,7 @@ const ClientEditPage: React.FC = () => {
                 onChange={(value) => setFormData(prev => ({ ...prev, firstName: value }))}
                 required
               />
-            </div>
 
-            <div>
               <AppleInput
                 label="Last Name"
                 type="text"
@@ -448,16 +437,114 @@ const ClientEditPage: React.FC = () => {
                 onChange={(value) => setFormData(prev => ({ ...prev, lastName: value }))}
                 required
               />
-            </div>
 
-            <div>
               <SearchableCountryNameSelector
                 id="country"
                 label="Country"
                 value={formData.country}
                 onChange={(countryCode) => setFormData((current) => ({ ...current, country: countryCode }))}
               />
+
+              <AppleInput
+                label="Year of Birth"
+                type="number"
+                value={formData.yearOfBirth || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, yearOfBirth: value as any }))}
+                placeholder="YYYY"
+                min="1900"
+                max={String(new Date().getFullYear())}
+              />
+
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                <select
+                  id="gender"
+                  name="gender"
+                  value={formData.gender || ''}
+                  onChange={handleInputChange}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Select...</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                  <option value="prefer-not-to-say">Prefer not to say</option>
+                </select>
+              </div>
             </div>
+          </EditorSection>
+
+          <EditorSection number={2} title="Contact">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="col-span-full">
+                <AppleInput
+                  label="Email"
+                  type="email"
+                  value={formData.email || ''}
+                  onChange={(value) => setFormData(prev => ({ ...prev, email: value }))}
+                />
+              </div>
+
+              <AppleInput
+                label="Client Portal PIN"
+                type="text"
+                value={formData.loginPin || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, loginPin: value.replace(/\D/g, '').slice(0, 6) }))}
+                placeholder="6-digit secure PIN"
+              />
+
+              <div className="col-span-full">
+                <AppleInput
+                  label="Phone"
+                  type="tel"
+                  value={formData.phone || ''}
+                  onChange={(value) => handlePhoneChange({ target: { value } } as React.ChangeEvent<HTMLInputElement>)}
+                  placeholder="Full number with country code"
+                  required
+                  hint="Country and language auto-fill from the number's country code (e.g. +48 for Poland) and can still be edited manually."
+                />
+              </div>
+
+              <div className="col-span-full">
+                <AppleInput
+                  label="Address"
+                  type="text"
+                  value={formData.address || ''}
+                  onChange={(value) => setFormData(prev => ({ ...prev, address: value }))}
+                />
+              </div>
+
+              <AppleInput
+                label="City"
+                type="text"
+                value={formData.city || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, city: value }))}
+              />
+
+              <AppleInput
+                label="State/Province"
+                type="text"
+                value={formData.state || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, state: value }))}
+                placeholder={formData.country === 'US' ? 'Required for US' : 'Optional'}
+              />
+
+              <AppleInput
+                label="Zip/Postal Code"
+                type="text"
+                value={formData.zipCode || ''}
+                onChange={(value) => setFormData(prev => ({ ...prev, zipCode: value }))}
+              />
+            </div>
+          </EditorSection>
+
+          <EditorSection number={3} title="Language & referral">
+            <SearchableLanguageSelector
+              id="language"
+              label="Preferred Language"
+              value={formData.language || 'EN'}
+              onChange={(languageCode) => setFormData((current) => ({ ...current, language: languageCode }))}
+            />
 
             <ClientReferralFields value={formData} referrals={referrals} currentClientId={clientId} onChange={(patch) => setFormData((current) => ({ ...current, ...patch }))} />
 
@@ -497,123 +584,9 @@ const ClientEditPage: React.FC = () => {
                 </div>
               )}
             </div>}
+          </EditorSection>
 
-            <div className="col-span-full">
-              <AppleInput
-                label="Email"
-                type="email"
-                value={formData.email || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, email: value }))}
-              />
-            </div>
-
-            <div>
-              <AppleInput
-                label="Client Portal PIN"
-                type="text"
-                value={formData.loginPin || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, loginPin: value.replace(/\D/g, '').slice(0, 6) }))}
-                placeholder="6-digit secure PIN"
-              />
-            </div>
-
-            <div className="col-span-full">
-              <AppleInput
-                label="Phone"
-                type="tel"
-                value={formData.phone || ''}
-                onChange={(value) => handlePhoneChange({ target: { value } } as React.ChangeEvent<HTMLInputElement>)}
-                placeholder="Full number with country code"
-                required
-                hint="Country and language auto-fill from the number's country code (e.g. +48 for Poland) and can still be edited manually."
-              />
-            </div>
-
-            <div>
-              <AppleInput
-                label="Year of Birth"
-                type="number"
-                value={formData.yearOfBirth || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, yearOfBirth: value as any }))}
-                placeholder="YYYY"
-                min="1900"
-                max={String(new Date().getFullYear())}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="gender" className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
-              <select
-                id="gender"
-                name="gender"
-                value={formData.gender || ''}
-                onChange={handleInputChange}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Select...</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer-not-to-say">Prefer not to say</option>
-              </select>
-            </div>
-
-            <div>
-              <SearchableLanguageSelector
-                id="language"
-                label="Preferred Language"
-                value={formData.language || 'EN'}
-                onChange={(languageCode) => setFormData((current) => ({ ...current, language: languageCode }))}
-              />
-            </div>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Address Information" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="col-span-full">
-              <AppleInput
-                label="Address"
-                type="text"
-                value={formData.address || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, address: value }))}
-              />
-            </div>
-
-            <div>
-              <AppleInput
-                label="City"
-                type="text"
-                value={formData.city || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, city: value }))}
-              />
-            </div>
-
-            <div>
-              <AppleInput
-                label="State/Province"
-                type="text"
-                value={formData.state || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, state: value }))}
-                placeholder={formData.country === 'US' ? 'Required for US' : 'Optional'}
-              />
-            </div>
-
-            <div>
-              <AppleInput
-                label="Zip/Postal Code"
-                type="text"
-                value={formData.zipCode || ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, zipCode: value }))}
-              />
-            </div>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Medical Information" />
-            <div className="space-y-4">
+          <EditorSection number={4} title="Medical information">
             <div>
               <label htmlFor="medicalConditions" className="block text-sm font-medium text-gray-700 mb-1">Medical Conditions</label>
               <textarea
@@ -661,40 +634,31 @@ const ClientEditPage: React.FC = () => {
                 className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            </div>
-          </Card>
+          </EditorSection>
 
-          <Card>
-            <CardHeader title="Emergency Contact" />
+          <EditorSection number={5} title="Emergency contact">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
               <AppleInput
                 label="Emergency Contact Name"
                 type="text"
                 value={formData.emergencyContact || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, emergencyContact: value }))}
               />
-            </div>
 
-            <div>
               <AppleInput
                 label="Emergency Contact Phone"
                 type="tel"
                 value={formData.emergencyContactPhone || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactPhone: value }))}
               />
-            </div>
 
-            <div>
               <AppleInput
                 label="Emergency Contact Email"
                 type="email"
                 value={formData.emergencyContactEmail || ''}
                 onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactEmail: value }))}
               />
-            </div>
 
-            <div>
               <AppleInput
                 label="Emergency Contact Relationship"
                 type="text"
@@ -702,12 +666,9 @@ const ClientEditPage: React.FC = () => {
                 onChange={(value) => setFormData(prev => ({ ...prev, emergencyContactRelationship: value }))}
               />
             </div>
-            </div>
-          </Card>
+          </EditorSection>
 
-          <Card>
-            <CardHeader title="Additional Information" />
-            <div className="space-y-4">
+          <EditorSection number={6} title="Additional information">
             <div>
               <label htmlFor="specialRequests" className="block text-sm font-medium text-gray-700 mb-1">Special Requests</label>
               <textarea
@@ -731,31 +692,10 @@ const ClientEditPage: React.FC = () => {
                 className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            </div>
-          </Card>
-        </div>
-
-        <div className="flex justify-end gap-3 mt-8 py-4 border-t border-gray-200">
-          <AppleButton
-            type="button"
-            onClick={() => navigate(returnTo || clientDetailPath)}
-            variant="ghost"
-            disabled={isSubmitting}
-          >
-            Cancel
-          </AppleButton>
-          <AppleButton
-            type="submit"
-            className="apple-button-primary"
-            disabled={isSubmitting}
-          >
-            <Icon icon={SaveIcon} className="w-4 h-4 mr-2" />
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
-          </AppleButton>
-        </div>
+          </EditorSection>
+        </EditorLayout>
       </form>
-      </div>
-    </div>
+    </EditorPage>
   );
 };
 
