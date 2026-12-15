@@ -95,7 +95,8 @@ const RetreatEditorPage: React.FC = () => {
     const capacityValue = Number(form.capacity);
     const occupancyValue = Number(form.currentOccupancy || 0);
     const commission = form.referralCommissionPercentage;
-    const missing = !form.name?.trim() ? 'name' : !code.trim() ? 'code' : !town ? 'town'
+    const name = form.name?.trim() ?? '';
+    const missing = !name ? 'name' : !code.trim() ? 'code' : !town ? 'town'
       : !form.startDate ? 'start' : !form.endDate ? 'end'
       : !Number.isInteger(capacityValue) || capacityValue < 1 ? 'capacity' : null;
     if (missing) {
@@ -118,7 +119,7 @@ const RetreatEditorPage: React.FC = () => {
       websiteContent = { ...websiteContent, includedItems: { ...(Array.isArray(websiteContent.includedItems) ? { en: websiteContent.includedItems } : websiteContent.includedItems || {}), pl: plIncluded.split('\n').map(item => item.trim()).filter(Boolean) } };
       const code = form.code?.trim() || form.retreatCode?.trim() || undefined;
       await retreatsApi.update(retreatId, {
-        name: form.name.trim(), code, retreatCode: code, location_town: town, location: town,
+        name, code, retreatCode: code, location_town: town, location: town,
         houseId: idOf(form.houseId) || undefined, ceremonyCount: Number(form.ceremonyCount || 2),
         capacity: Number(form.capacity), currentOccupancy: Number(form.currentOccupancy || 0),
         type: form.type || EventType.REGULAR, description: form.description || '', startDate: form.startDate,
