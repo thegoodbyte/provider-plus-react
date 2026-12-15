@@ -200,3 +200,27 @@ test('submitting an empty client-only payment surfaces the app\'s own validation
   await screen.findByText('Enter a purpose for this client payment.');
   expect(paymentsApi.create).not.toHaveBeenCalled();
 });
+
+test('keeps the full receipt separate from this client’s assigned share', async () => {
+  mock(paymentsApi.getOne).mockResolvedValue({ data: {
+    _id: 'p1', display_id: 1002, clientId: 'c1', amount: 150, currency: 'EUR',
+    receiptId: 'r1', allocationCount: 2, transactionTotalAmount: 400,
+    status: 'completed', paymentMethod: 'cash', paymentDate: '2026-09-16',
+  } });
+  view('/admin/payments/p1/edit');
+  const summary = await screen.findByLabelText('Payment summary');
+  expect(summary).toHaveTextContent('Received400.00 EUR');
+  expect(summary).toHaveTextContent('Assigned to client150.00 EUR');
+});
+
+test('shows the remaining request balance in request currency independently of payment currency', async () => {
+  mock(paymentsApi.getOne).mockResolvedValue({ data: {
+    _id: 'p1', display_id: 1002, clientId: 'c1', amount: 150, currency: 'EUR',
+    paymentRequestId: { _id: 'q1', invoiceNumber: '3100', requestedAmount: 1200, amountReceived: 450, amountOutstanding: 750, currency: 'PLN' },
+    status: 'completed', paymentMethod: 'cash', paymentDate: '2026-09-16',
+  } });
+  view('/admin/payments/p1/edit');
+  const summary = await screen.findByLabelText('Payment summary');
+  expect(summary).toHaveTextContent('Received150.00 EUR');
+  expect(summary).toHaveTextContent('Request remaining750.00 PLN');
+});

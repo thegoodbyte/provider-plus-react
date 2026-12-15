@@ -1,3 +1,4 @@
+import { useFieldError } from './ui/editor/useFieldError';
 import NonCashSettlementFields from './NonCashSettlementFields';
 import { nonCashValue, nonCashSubmissionKey, clearNonCashSubmissionKey } from './nonCashSettlement';
 import PaymentInvoiceActions from './PaymentInvoiceActions';
@@ -107,6 +108,7 @@ const PaymentEditorPage: React.FC = () => {
   const [usdPreviewLoading, setUsdPreviewLoading] = useState(false);
   const [usdPreviewError, setUsdPreviewError] = useState('');
   const [bookingCurrencyLoading, setBookingCurrencyLoading] = useState(false);
+  const fieldError = useFieldError<'purpose' | 'number' | 'amount'>();
   const [formError, setFormError] = useState('');
   const [confirmClientChange, setConfirmClientChange] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -422,6 +424,7 @@ const PaymentEditorPage: React.FC = () => {
     setFormError('');
 
     if (isView || saving) return;
+    fieldError.clear();
     if (isExisting && formData.clientId && resolveId(loadedPayment?.clientId) !== formData.clientId && !confirmClientChange) { setFormError('Confirm the correction to this payment’s client before saving.'); return; }
 
     if (isSplitReceipt) {
@@ -442,18 +445,20 @@ const PaymentEditorPage: React.FC = () => {
     }
 
     if (clientOnly && !formData.description.trim()) {
-      setFormError('Enter a purpose for this client payment.');
+      fieldError.reject('purpose', 'Enter a purpose for this client payment.');
       return;
     }
 
     if ((!formData.clientId && selectedPaymentRequest?.context !== 'standalone_service') || (!clientOnly && !formData.retreatId) || !formData.amount) {
-      setFormError(clientOnly ? 'Select a client and enter the payment amount.' : 'Complete the required client, retreat, and amount fields before saving.');
+      const message = clientOnly ? 'Select a client and enter the payment amount.' : 'Complete the required client, retreat, and amount fields before saving.';
+      if (!formData.amount && !formData.nonCash) fieldError.reject('amount', message);
+      else setFormError(message);
       return;
     }
 
     const displayId = Number(formData.display_id);
     if (!Number.isInteger(displayId) || displayId <= 1000) {
-      setFormError('Payment number must be a whole number greater than 1000.');
+      fieldError.reject('number', 'Payment number must be a whole number greater than 1000.');
       return;
     }
 
@@ -495,7 +500,7 @@ const PaymentEditorPage: React.FC = () => {
       return payment._id !== id && Number(payment.display_id) === displayId && !(formData.nonCash && (payment as any).serviceTransactionKey === 'noncash:' + nonCashKey.current);
     });
     if (duplicate) {
-      setFormError(`Payment number ${displayId} already exists. Save cancelled.`);
+      fieldError.reject('number', `Payment number ${displayId} already exists. Save cancelled.`);
       return;
     }
 
@@ -583,15 +588,22 @@ const PaymentEditorPage: React.FC = () => {
 
   const client = clients.find((item) => item._id === formData.clientId);
   const clientName = client ? [client.firstName, client.lastName].filter(Boolean).join(' ') : '';
-  const money = (value: string | number) => value === '' || !Number.isFinite(Number(value))
-    ? '—' : `${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${formData.currency}`;
+  const money = (value: string | number, currency = formData.currency) => value === '' || !Number.isFinite(Number(value))
+    ? '—' : `${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
   const amount = money(formData.amount);
+  const received = isSplitReceipt && receiptTotal > 0 ? money(receiptTotal, loadedPayment?.currency) : amount;
+  const requestRemaining = selectedPaymentRequest?.amountOutstanding ??
+    (selectedPaymentRequest?.requestedAmount != null && selectedPaymentRequest.amountReceived != null
+      ? Math.max(0, selectedPaymentRequest.requestedAmount - selectedPaymentRequest.amountReceived)
+      : undefined);
   const summary = (
     <dl>
       <div><dt>Payment #</dt><dd>{formData.display_id || '—'}</dd></div>
       <div><dt>Client</dt><dd>{clientName || (formData.clientId ? 'Selected client' : 'Select client')}</dd></div>
       <div><dt>Linked to</dt><dd>{selectedBooking ? `Booking #${selectedBooking.bookingNumber || selectedBooking._id?.slice(-6)}` : formData.paymentRequestId ? 'Payment request' : clientOnly ? 'Client only' : 'Not linked'}</dd></div>
-      <div className="booking-summary-balance"><dt>Received</dt><dd>{amount}</dd></div>
+      <div className="booking-summary-balance"><dt>Received</dt><dd>{received}</dd></div>
+      {isSplitReceipt && <div><dt>Assigned to client</dt><dd>{money(loadedPayment?.amount ?? '', loadedPayment?.currency)}</dd></div>}
+      {selectedPaymentRequest && requestRemaining != null && <div><dt>Request remaining</dt><dd>{requestRemaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedPaymentRequest.currency}</dd></div>}
     </dl>
   );
 
@@ -602,7 +614,7 @@ const PaymentEditorPage: React.FC = () => {
           summaryLabel="Payment summary"
           summary={summary}
           compactLabel="Received"
-          compactValue={amount}
+          compactValue={received}
           submitLabel={saving ? 'Saving…' : isEdit ? 'Update Payment' : 'Add Payment'}
           disabled={saving || isIssuedService || Boolean(loadedPayment?.relationshipChangePending)}
         >
@@ -646,6 +658,7 @@ const PaymentEditorPage: React.FC = () => {
               {(!loadedPayment?.bookingId && !loadedPayment?.paymentRequestId && selectedPaymentRequest?.context !== 'standalone_service') && <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
                 <label className="flex items-center gap-2 font-medium">
                   <input type="checkbox" checked={clientOnly} onChange={event => {
+                    fieldError.clear();
                     setClientOnly(event.target.checked);
                     if (event.target.checked) {
                       setSelectedPaymentRequest(null);
@@ -690,16 +703,19 @@ const PaymentEditorPage: React.FC = () => {
             <EditorSection number={2} title="Receipt">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Number *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="payment-number">Payment Number *</label>
                   <input
                     type="number"
+                    id="payment-number"
                     min="1001"
                     step="1"
+                    {...fieldError.props('number')}
                     value={formData.display_id}
                     onChange={(e) => handleChange('display_id', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
+                  {fieldError.message('number')}
                   <p className="mt-1 text-xs text-gray-500">Auto-filled. You can override it, but it must be unique.</p>
                 </div>
 
@@ -723,6 +739,7 @@ const PaymentEditorPage: React.FC = () => {
                     type="number"
                     min={formData.paymentType === 'refund' ? '0.01' : undefined}
                     step="0.01"
+                    {...fieldError.props('amount')}
                     aria-label="Amount"
                     value={formData.amount}
                     onChange={(e) => handleChange('amount', e.target.value)}
@@ -731,6 +748,7 @@ const PaymentEditorPage: React.FC = () => {
                     placeholder={formData.paymentType === 'refund' ? 'Enter 91.00 — it will be recorded as −91.00' : '0.00'}
                     required
                   />
+                  {fieldError.message('amount')}
                   {formData.paymentType === 'refund' && <p className="mt-1 text-xs text-amber-700">Enter a positive amount. Refunds are automatically saved as negative transactions.</p>}
                 </div>
 
@@ -850,7 +868,7 @@ const PaymentEditorPage: React.FC = () => {
                     </div>
                     <div className="mt-1 grid gap-2 sm:grid-cols-3">
                       <div>Requested: {selectedPaymentRequest.requestedAmount || '—'} {selectedPaymentRequest.currency}</div>
-                      {Number(selectedPaymentRequest.amountReceived) > 0 && <div>Remaining on request: {getPaymentRequestAmount(selectedPaymentRequest)} {selectedPaymentRequest.currency}</div>}<p className="mt-2 text-sm">Record the amount actually received and its own received date. Separate transfers can be recorded against the same request; the invoice amount stays unchanged.</p>
+                      {requestRemaining != null && <div>Remaining on request: {Number(requestRemaining.toFixed(2))} {selectedPaymentRequest.currency}</div>}<p className="mt-2 text-sm">Record the amount actually received and its own received date. Separate transfers can be recorded against the same request; the invoice amount stays unchanged.</p>
                       <div>Type: {selectedPaymentRequest.requestType || 'full payment'}</div>
                       <div>Status: {selectedPaymentRequest.status}</div>
                     </div>
@@ -953,6 +971,7 @@ const PaymentEditorPage: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="payment-purpose">Purpose{clientOnly ? ' *' : ''}</label>
                 <input
                   type="text"
+                  {...fieldError.props('purpose')}
                   id="payment-purpose"
                   required={clientOnly}
                   value={formData.description}
@@ -960,6 +979,7 @@ const PaymentEditorPage: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="e.g. Medical exam before booking"
                 />
+                {fieldError.message('purpose')}
               </div>
 
               <div>
