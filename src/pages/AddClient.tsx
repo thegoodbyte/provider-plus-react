@@ -198,9 +198,17 @@ const AddClient: React.FC = () => {
     }
   };
 
+  const duplicateEmail = /email.*already (registered|exists)|duplicate email/i.test(error);
+  const duplicateId = /display id.*already exists/i.test(error);
+  const clientForm = useRef<HTMLFormElement>(null);
   const problem = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (error) problem.current?.focus();
+    if (!error) return;
+    const field = clientForm.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+    if (field) {
+      field.focus({ preventScroll: true });
+      field.scrollIntoView?.({ block: 'center' });
+    } else problem.current?.focus();
   }, [error]);
 
   const handleCancel = () => {
@@ -225,7 +233,7 @@ const AddClient: React.FC = () => {
 
   return (
     <EditorPage title="Add New Client" busy={saving} onCancel={handleCancel}>
-      <form className="booking-editor-form" onSubmit={handleSubmit} noValidate>
+      <form ref={clientForm} className="booking-editor-form" onSubmit={handleSubmit} noValidate>
         <EditorLayout
           summaryLabel="Client summary"
           summary={summary}
@@ -234,7 +242,7 @@ const AddClient: React.FC = () => {
           submitLabel={saving ? 'Saving...' : 'Save Client'}
           disabled={saving}
         >
-          {error && (
+          {error && !duplicateEmail && !duplicateId && (
             <div ref={problem} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
             </div>
@@ -258,22 +266,23 @@ const AddClient: React.FC = () => {
 
             <AppleInput
               label="Client ID"
+              error={duplicateId ? error : undefined}
               value={formData.display_id?.toString() || ''}
-              onChange={(value) => setFormData({ ...formData, display_id: value ? parseInt(value) : undefined })}
+              onChange={(value) => { if (duplicateId) setError(''); setFormData({ ...formData, display_id: value ? parseInt(value) : undefined }); }}
               placeholder="Auto-generated"
               type="number"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <AppleInput
-                label="First Name *"
+                label="First Name"
                 value={formData.firstName || ''}
                 onChange={(value) => setFormData({ ...formData, firstName: value })}
                 placeholder="Enter first name"
                 required
               />
               <AppleInput
-                label="Last Name *"
+                label="Last Name"
                 value={formData.lastName || ''}
                 onChange={(value) => setFormData({ ...formData, lastName: value })}
                 placeholder="Enter last name"
@@ -308,8 +317,9 @@ const AddClient: React.FC = () => {
           <EditorSection number={2} title="Contact">
             <AppleInput
               label="Email"
+              error={duplicateEmail ? error : undefined}
               value={formData.email || ''}
-              onChange={(value) => setFormData({ ...formData, email: value })}
+              onChange={(value) => { if (duplicateEmail) setError(''); setFormData({ ...formData, email: value }); }}
               placeholder="Enter email address"
               type="email"
             />
@@ -320,7 +330,7 @@ const AddClient: React.FC = () => {
 
             <div>
               <AppleInput
-                label="Phone *"
+                label="Phone"
                 value={formData.phone || ''}
                 onChange={handlePhoneChange}
                 placeholder="Enter full number with country code"

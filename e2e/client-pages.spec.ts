@@ -37,7 +37,14 @@ for (const width of [390, 834, 1440]) {
       await expect(id).toHaveValue("9793");
       await capture("add");
       await save.click();
-      await expect(first).toBeFocused();
+      const required = page
+        .getByRole("alert")
+        .filter({ hasText: /first name, last name, and phone are required/i });
+      await expect(required).toBeFocused();
+      await expect(required).toBeInViewport({ ratio: 1 });
+      await expect(
+        page.locator("label").filter({ hasText: "Upload Photo" }),
+      ).toHaveCSS("color", "rgb(255, 255, 255)");
       await first.fill("Discard");
       await cancel.click();
       await expect(page).toHaveURL(/\/admin\/clients$/);
@@ -58,6 +65,12 @@ for (const width of [390, 834, 1440]) {
       await expect(
         page.getByRole("alert").filter({ hasText: /already registered/i }),
       ).toBeVisible();
+      await expect(email).toBeFocused();
+      await expect(email).toHaveAccessibleDescription(/already registered/i);
+      await expect(
+        page.getByRole("alert").filter({ hasText: /already registered/i }),
+      ).toBeInViewport({ ratio: 1 });
+      await capture("duplicate-email");
       expect(await Client.countDocuments()).toBe(2);
       await email.fill("synthetic@example.invalid");
       // Hold the real request until we can inspect the in-flight form.
@@ -89,6 +102,9 @@ for (const width of [390, 834, 1440]) {
       await page.goto(detail + "/edit");
       await expect(first).toHaveValue("Synthetic");
       await capture("edit");
+      await expect(
+        page.locator("label").filter({ hasText: "Upload Photo" }),
+      ).toHaveCSS("color", "rgb(255, 255, 255)");
       await last.fill("Discard");
       await cancel.click();
       await expect(page).toHaveURL(new RegExp(detail + "$"));
@@ -110,6 +126,14 @@ for (const width of [390, 834, 1440]) {
       await expect(
         page.getByText(/Display ID 9792 already exists/i).first(),
       ).toBeVisible();
+      await expect(id).toBeFocused();
+      await expect(id).toHaveAccessibleDescription(
+        /Display ID 9792 already exists/i,
+      );
+      await expect(
+        page.getByRole("alert").filter({ hasText: /Display ID 9792/ }),
+      ).toBeInViewport({ ratio: 1 });
+      await capture("duplicate-id");
       expect((await Client.findById(saved._id).lean()).lastName).toBe(
         "Example",
       );

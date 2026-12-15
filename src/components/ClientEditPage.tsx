@@ -93,6 +93,14 @@ const ClientEditPage: React.FC = () => {
   const [uploadingProfilePicture, setUploadingProfilePicture] = useState(false);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const lastAutoDetectedCountry = useRef<string | null>(null);
+  const [duplicateId, setDuplicateId] = useState('');
+  const clientForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!duplicateId) return;
+    const field = clientForm.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView?.({ block: 'center' });
+  }, [duplicateId]);
   const problem = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (validationErrors.length > 0) problem.current?.focus();
@@ -309,7 +317,9 @@ const ClientEditPage: React.FC = () => {
       navigate(returnTo || clientDetailPath);
     } catch (error: any) {
       console.error('Error updating client:', error);
-      showError(apiErrorMessage(error, 'Could not save this client.'));
+      const message = apiErrorMessage(error, 'Could not save this client.');
+      if (/display id.*already exists/i.test(message)) setDuplicateId(message);
+      else showError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -346,7 +356,7 @@ const ClientEditPage: React.FC = () => {
   return (
     <EditorPage title="Edit Client" busy={isSubmitting} onCancel={goBack}>
       <Toast toast={toast} onDismiss={dismiss} />
-      <form onSubmit={handleSubmit} noValidate className="booking-editor-form">
+      <form ref={clientForm} onSubmit={handleSubmit} noValidate className="booking-editor-form">
         <EditorLayout
           summaryLabel="Client summary"
           summary={summary}
@@ -388,9 +398,10 @@ const ClientEditPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <AppleInput
                 label="Client ID"
+                error={duplicateId}
                 type="number"
                 value={formData.display_id ?? ''}
-                onChange={(value) => setFormData(prev => ({ ...prev, display_id: value as any }))}
+                onChange={(value) => { setDuplicateId(''); setFormData(prev => ({ ...prev, display_id: value as any })); }}
                 placeholder="Client ID"
                 min="1"
                 hint="Must remain unique."

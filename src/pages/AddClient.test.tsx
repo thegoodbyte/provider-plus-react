@@ -100,7 +100,7 @@ describe('AddClient phone -> country/language autofill', () => {
   // PPVC-1152: a rejected save (e.g. duplicate email) must put the error
   // banner in view, not just in the DOM -- a scrolled-down user clicking the
   // fixed Save Client bar previously never saw it land above the viewport.
-  it('moves focus to the save-rejection banner so a scrolled-down user sees it', async () => {
+  it('focuses the email input and describes the duplicate beside it', async () => {
     mockedClientsApi.getNextDisplayId.mockResolvedValue({ data: 1050 } as any);
     mockedClientsApi.create.mockRejectedValueOnce({ response: { data: { message: 'Email already registered.' } } });
     renderPage();
@@ -112,7 +112,11 @@ describe('AddClient phone -> country/language autofill', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Email already registered.');
-    expect(alert).toHaveFocus();
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveFocus();
+    expect(email).toHaveAccessibleDescription('Email already registered.');
+    fireEvent.change(email, { target: { value: 'corrected@example.invalid' } });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   // PPVC-1152: Save Client isn't gated on First/Last Name or Phone being filled
