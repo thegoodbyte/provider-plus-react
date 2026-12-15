@@ -1,3 +1,4 @@
+import { bookingProxy } from "./fixtures/booking-proxy";
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 const file=process.env.REQUEST_BOOKING_STATE_FIXTURE;
@@ -18,6 +19,7 @@ for(const width of [1440,390]) test(`request marks waiting, paid needing booking
       );
     }, f.tokens.admin);
     const writes: string[] = [];
+    const proxy = bookingProxy();
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url());
@@ -38,10 +40,7 @@ for(const width of [1440,390]) test(`request marks waiting, paid needing booking
         url.pathname === "/retreats" ||
         /^\/retreats\/[a-f\d]{24}$/.test(url.pathname)
       ) {
-        const response = await route.fetch({
-          url: f.url + url.pathname + url.search,
-        });
-        return route.fulfill({ response });
+        return proxy.forward(route, f.url + url.pathname + url.search);
       }
       if (req.method() !== "GET") return route.abort();
       if (url.pathname === "/room-inventory/options")
@@ -77,8 +76,8 @@ for(const width of [1440,390]) test(`request marks waiting, paid needing booking
 
   // A reload can cancel a background fetch while its proxy is still fulfilling it.
   // Drain this isolated page's intercepted requests before navigating again.
-  const reload = async () => { await page.waitForLoadState("networkidle"); await page.reload(); };
-  const navigate = async (url:string) => { await page.waitForLoadState("networkidle"); await page.goto(url); };
+  const reload = async () => { await proxy.drain(); await page.reload(); };
+  const navigate = async (url:string) => { await proxy.drain(); await page.goto(url); };
   const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
   await navigate("/admin/payment-requests");
   let row=page.getByRole("button",{name:"3100",exact:true}).locator("xpath=ancestor::tr");
