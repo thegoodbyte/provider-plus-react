@@ -225,7 +225,7 @@ const AddClient: React.FC = () => {
 
   return (
     <EditorPage title="Add New Client" busy={saving} onCancel={handleCancel}>
-      <form className="booking-editor-form" onSubmit={handleSubmit}>
+      <form className="booking-editor-form" onSubmit={handleSubmit} noValidate>
         <EditorLayout
           summaryLabel="Client summary"
           summary={summary}

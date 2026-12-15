@@ -114,4 +114,15 @@ describe('AddClient phone -> country/language autofill', () => {
     expect(alert).toHaveTextContent('Email already registered.');
     expect(alert).toHaveFocus();
   });
+
+  // PPVC-1152: Save Client isn't gated on First/Last Name or Phone being filled
+  // (the app's own validation reports them instead), so native `required` on
+  // those fields must not silently block the submit event before that JS runs.
+  it('submitting a blank form surfaces the app\'s own validation message instead of silently doing nothing', async () => {
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Client' })[0]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('First name, last name, and phone are required');
+    expect(mockedClientsApi.create).not.toHaveBeenCalled();
+  });
 });

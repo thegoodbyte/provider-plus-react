@@ -114,14 +114,16 @@ describe('ClientEditPage (PPVC-1003, PPVC-1152)', () => {
   it('moves focus to the validation-error banner so a scrolled-down user sees it', async () => {
     renderPage();
     const firstName = await screen.findByLabelText(/^First Name/);
-    // Whitespace-only clears the native `required` attribute's own check (which
-    // would otherwise block the submit event before this component's JS runs)
-    // while still failing this component's own `.trim()` validation.
-    fireEvent.change(firstName, { target: { value: '   ' } });
+    // Clearing a required field entirely must still reach this component's
+    // own validation (not get silently blocked by the native `required`
+    // attribute before the form's onSubmit ever runs -- the form has
+    // noValidate for exactly this reason).
+    fireEvent.change(firstName, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('First name is required');
     expect(alert).toHaveFocus();
+    expect(clientsApi.update).not.toHaveBeenCalled();
   });
 });

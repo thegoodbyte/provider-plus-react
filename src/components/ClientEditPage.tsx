@@ -346,7 +346,7 @@ const ClientEditPage: React.FC = () => {
   return (
     <EditorPage title="Edit Client" busy={isSubmitting} onCancel={goBack}>
       <Toast toast={toast} onDismiss={dismiss} />
-      <form onSubmit={handleSubmit} className="booking-editor-form">
+      <form onSubmit={handleSubmit} noValidate className="booking-editor-form">
         <EditorLayout
           summaryLabel="Client summary"
           summary={summary}
