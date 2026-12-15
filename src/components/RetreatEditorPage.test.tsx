@@ -72,4 +72,16 @@ describe('RetreatEditorPage', () => {
     expect(screen.queryByText('Medical cut-off')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ceremonies')).not.toBeInTheDocument();
   });
+
+  // PPVC-1154: Save changes isn't gated on Name/Code/Location being filled
+  // (the app's own validation reports them instead), so native `required` on
+  // those fields must not silently block the submit event before that JS runs.
+  it('submitting with a blank name surfaces the app\'s own validation message instead of silently doing nothing', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Edit retreat' });
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: '' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText(/positive whole-number capacity/i)).toBeInTheDocument();
+    expect(retreatsApi.update).not.toHaveBeenCalled();
+  });
 });

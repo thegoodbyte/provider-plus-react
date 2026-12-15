@@ -152,7 +152,7 @@ const RetreatEditorPage: React.FC = () => {
 
   return (
     <EditorPage title="Edit retreat" busy={saving} onCancel={goBack}>
-      <form className="booking-editor-form" onSubmit={handleSubmit}>
+      <form className="booking-editor-form" onSubmit={handleSubmit} noValidate>
         <EditorLayout
           summaryLabel="Retreat summary"
           summary={summary}
