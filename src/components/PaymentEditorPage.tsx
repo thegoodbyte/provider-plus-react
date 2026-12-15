@@ -597,7 +597,7 @@ const PaymentEditorPage: React.FC = () => {
 
   return (
     <EditorPage title={isEdit ? 'Edit Payment' : 'Add Payment'} busy={saving} onCancel={() => navigate(returnTo || defaultReturnPath)}>
-      <form onSubmit={handleSubmit} className="booking-editor-form">
+      <form onSubmit={handleSubmit} noValidate className="booking-editor-form">
         <EditorLayout
           summaryLabel="Payment summary"
           summary={summary}

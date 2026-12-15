@@ -189,3 +189,14 @@ test('a request can drive client selection when no client is selected and existi
  expect(screen.getByDisplayValue('Cash')).toBeInTheDocument();
  expect(screen.getByLabelText('Payment date')).toHaveValue('2026-10-16');
 });
+
+// PPVC-1153: the submit button isn't gated on Amount/Purpose being filled (the
+// app's own validation reports them instead), so native `required` on those
+// fields must not silently block the submit event before that JS ever runs.
+test('submitting an empty client-only payment surfaces the app\'s own validation message instead of silently doing nothing', async () => {
+  view();
+  await screen.findByRole('checkbox', { name: 'Client payment (no booking yet)' });
+  fireEvent.click(screen.getByRole('button', { name: 'Add Payment' }));
+  await screen.findByText('Enter a purpose for this client payment.');
+  expect(paymentsApi.create).not.toHaveBeenCalled();
+});
