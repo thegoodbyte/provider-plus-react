@@ -76,6 +76,13 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
   const [ceremonies, setCeremonies] = useState<Ceremony[]>([]);
   const [loading, setLoading] = useState(false);
   const [nextDisplayId, setNextDisplayId] = useState<number | null>(paymentRequest?.display_id || null);
+  const invoiceInput = React.useRef<HTMLInputElement>(null);
+  const [invoiceError, setInvoiceError] = useState('');
+  useEffect(() => {
+    if (!invoiceError) return;
+    invoiceInput.current?.focus({ preventScroll: true });
+    invoiceInput.current?.scrollIntoView?.({ block: 'center' });
+  }, [invoiceError]);
   const [formError, setFormError] = useState('');
   const [existingBalance, setExistingBalance] = useState<PaymentRequest | null>(null);
   const [revolutLinkMismatch, setRevolutLinkMismatch] = useState(false);
@@ -382,6 +389,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
     e.preventDefault();
     if (loading) return;
     setFormError('');
+    setInvoiceError('');
 
     const invoiceNumber = String(formData.invoiceNumber || '').trim();
     if (!invoiceNumber || !formData.clientId || !formData.retreatId || !formData.paymentDate || !formData.requestedAmount || (['deposit', 'payment', 'full_payment'].includes(formData.requestType) && !formData.fullPriceQuote)) {
@@ -422,7 +430,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
         return requestId !== currentId && String(request.invoiceNumber || '').trim().toLowerCase() === normalizedInvoice;
       });
       if (duplicate) {
-        setFormError(`Invoice number ${invoiceNumber} already exists. Save cancelled.`);
+        setInvoiceError(`Invoice number ${invoiceNumber} already exists. Save cancelled.`);
         return;
       }
 
@@ -480,7 +488,10 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
     } catch (error) {
       console.error('Error saving payment request:', error);
       const apiMessage = (error as any)?.response?.data?.message;
-      setFormError(apiMessage || (error as any)?.message || 'Error saving payment request');
+      // A concurrent save may claim the invoice after the preflight lookup.
+      const message = apiMessage || (error as any)?.message || 'Error saving payment request';
+      if (/^Invoice number .+ already exists/i.test(message)) setInvoiceError(message);
+      else setFormError(message);
     } finally {
       setLoading(false);
     }
@@ -654,16 +665,26 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
               <label htmlFor="invoiceNumber" className="block text-sm font-medium text-gray-700 mb-2">Invoice Number</label>
               <input
                 id="invoiceNumber"
+                ref={invoiceInput}
+                aria-invalid={Boolean(invoiceError)}
+                aria-describedby="invoiceNumber-description"
                 type="text"
                 value={formData.invoiceNumber}
-                onChange={(e) => handleChange('invoiceNumber', e.target.value)}
+                onChange={(e) => {
+                  setInvoiceError('');
+                  handleChange('invoiceNumber', e.target.value);
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder={nextDisplayId ? nextDisplayId.toString() : '1001'}
                 required
               />
-              <p className="mt-1 text-xs text-gray-500">
-                Must be unique. Save is cancelled if another request already uses it.
-              </p>
+              {invoiceError ? (
+                <p id="invoiceNumber-description" role="alert" className="mt-1 break-words text-sm text-red-700">{invoiceError}</p>
+              ) : (
+                <p id="invoiceNumber-description" className="mt-1 text-xs text-gray-500">
+                  Must be unique. Save is cancelled if another request already uses it.
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor="requestType" className="block text-sm font-medium text-gray-700 mb-2">Request Type</label>

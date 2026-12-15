@@ -374,7 +374,13 @@ describe('PaymentRequestForm', () => {
     fireEvent.change(screen.getByLabelText('Base Booking Price *'), { target: { value: '1000' } });
     fireEvent.click(screen.getByText('Create Request'));
 
+    const invoice = screen.getByLabelText('Invoice Number');
     expect(await screen.findByText(/Invoice number 2001 already exists/)).toBeInTheDocument();
+    expect(invoice).toHaveFocus();
+    expect(invoice).toHaveAccessibleDescription(/Invoice number 2001 already exists/);
+    fireEvent.change(invoice, { target: { value: '2002' } });
+    expect(invoice).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText(/already exists/)).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
   });
 
