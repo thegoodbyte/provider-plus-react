@@ -1,3 +1,4 @@
+import { useFieldError } from './ui/editor/useFieldError';
 import { DollarSign, Users } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -34,6 +35,7 @@ const RetreatEditorPage: React.FC = () => {
   const [websiteContentText, setWebsiteContentText] = useState('{}');
   const [plPrices, setPlPrices] = useState({ closeShared: 9500, closePrivate: 10500, closeEnsuite: 11500, midShared: 8500, midPrivate: 9500, midEnsuite: 10500, farShared: 7500, farPrivate: 8500, farEnsuite: 9500, addictionSupport: 1500 });
   const [plIncluded, setPlIncluded] = useState('');
+  const fieldError = useFieldError<'name' | 'code' | 'town' | 'start' | 'end' | 'capacity' | 'commission'>();
   const [error, setError] = useState('');
   const [eventConfigs, setEventConfigs] = useState<Record<EventType, EventTypeConfig>>(EVENT_CONFIGS);
 
@@ -85,16 +87,24 @@ const RetreatEditorPage: React.FC = () => {
     await save();
   };
   const save = async () => {
+    fieldError.clear();
+    setError('');
     const town = String(form.location_town || form.locationTown || form.location || '').trim();
     const start = form.startDate ? new Date(form.startDate).getTime() : NaN;
     const end = form.endDate ? new Date(form.endDate).getTime() : NaN;
     const capacityValue = Number(form.capacity);
     const occupancyValue = Number(form.currentOccupancy || 0);
     const commission = form.referralCommissionPercentage;
-    if (!form.name?.trim() || !code.trim() || !town || !form.startDate || !form.endDate || !Number.isInteger(capacityValue) || capacityValue < 1) { setError('Name, code, location, dates, and a positive whole-number capacity are required.'); return; }
-    if (!(start < end)) { setError('End date and time must be after the start date and time.'); return; }
-    if (capacityValue < occupancyValue) { setError(`Capacity cannot be below current occupancy (${occupancyValue}).`); return; }
-    if (commission !== null && commission !== undefined && (!Number.isFinite(Number(commission)) || Number(commission) < 0 || Number(commission) > 100)) { setError('Referral commission override must be between 0 and 100%.'); return; }
+    const missing = !form.name?.trim() ? 'name' : !code.trim() ? 'code' : !town ? 'town'
+      : !form.startDate ? 'start' : !form.endDate ? 'end'
+      : !Number.isInteger(capacityValue) || capacityValue < 1 ? 'capacity' : null;
+    if (missing) {
+      fieldError.reject(missing, 'Name, code, location, dates, and a positive whole-number capacity are required.');
+      return;
+    }
+    if (!(start < end)) { fieldError.reject('end', 'End date and time must be after the start date and time.'); return; }
+    if (capacityValue < occupancyValue) { fieldError.reject('capacity', `Capacity cannot be below current occupancy (${occupancyValue}).`); return; }
+    if (commission !== null && commission !== undefined && (!Number.isFinite(Number(commission)) || Number(commission) < 0 || Number(commission) > 100)) { fieldError.reject('commission', 'Referral commission override must be between 0 and 100%.'); return; }
     let websitePricing: Record<string, any>, websiteContent: Record<string, any>;
     try { websitePricing = JSON.parse(websitePricingText || '{}'); websiteContent = JSON.parse(websiteContentText || '{}'); } catch { setError('Website pricing and content must contain valid JSON.'); return; }
     if (!websitePricing || Array.isArray(websitePricing) || !websiteContent || Array.isArray(websiteContent)) { setError('Website pricing and content must be JSON objects.'); return; }
@@ -132,7 +142,7 @@ const RetreatEditorPage: React.FC = () => {
   if (!retreat) return <div className="p-6"><div className="alert alert-danger">{error || 'Retreat not found.'}</div><button onClick={() => navigate(`${prefix}/retreats`)}>Back to retreats</button></div>;
   const field = 'w-full border border-[#aeb5bf] bg-white px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600';
   const label = 'mb-1.5 block text-[10px] font-semibold uppercase tracking-[.14em] text-gray-600';
-  const code = form.code || form.retreatCode || 'Retreat';
+  const code = form.code ?? form.retreatCode ?? '';
   const nights = retreatLength(form.startDate, form.endDate);
   const startsIn = daysUntil(form.startDate);
   const occupancy = Number(form.currentOccupancy || 0);
@@ -142,10 +152,10 @@ const RetreatEditorPage: React.FC = () => {
   const statusLabel = status === 'upcoming' ? 'Upcoming' : status === 'active' ? 'Active' : status === 'completed' ? 'Completed' : 'Cancelled';
   const summary = (
     <dl>
-      <div><dt>Code</dt><dd>{code}</dd></div>
+      <div><dt>Code</dt><dd>{code || '—'}</dd></div>
       <div><dt>Dates</dt><dd>{shortDate(form.startDate)} – {shortDate(form.endDate)}</dd></div>
       <div><dt>Status</dt><dd>{statusLabel}</dd></div>
-      <div><dt>On website</dt><dd>{form.showOnSite !== false ? 'Visible' : 'Hidden'}</dd></div>
+      <div><dt>On website</dt><dd>{form.disabled ? 'Disabled' : form.showOnSite !== false ? 'Visible' : 'Hidden'}</dd></div>
       <div className="booking-summary-balance"><dt>Places</dt><dd>{occupancy} / {capacity || 0}</dd></div>
     </dl>
   );
@@ -166,8 +176,14 @@ const RetreatEditorPage: React.FC = () => {
           <EditorSection number={1} title="Identity">
             <p className="text-xs text-gray-500">How this retreat is named and coded everywhere else in the system.</p>
             <div className="grid gap-4 md:grid-cols-2">
-              <label><span className={label}>Name *</span><input className={field} value={form.name || ''} onChange={(e) => set({ name: e.target.value })}/></label>
-              <label><span className={label}>Code *</span><input className={field} value={code} onChange={(e) => set({ code: e.target.value, retreatCode: e.target.value })}/></label>
+              <div>
+                <label><span className={label}>Name *</span><input {...fieldError.props('name')} className={field} value={form.name || ''} onChange={(e) => set({ name: e.target.value })}/></label>
+                {fieldError.message('name')}
+              </div>
+              <div>
+                <label><span className={label}>Code *</span><input {...fieldError.props('code')} className={field} value={code} onChange={(e) => set({ code: e.target.value, retreatCode: e.target.value })}/></label>
+                {fieldError.message('code')}
+              </div>
             </div>
             <label><span className={label}>Description</span><textarea className={field} rows={2} placeholder="Optional note shown to staff only" value={form.description || ''} onChange={(e) => set({ description: e.target.value })}/></label>
           </EditorSection>
@@ -175,9 +191,15 @@ const RetreatEditorPage: React.FC = () => {
           <EditorSection number={2} title="Dates">
             <p className="text-xs text-gray-500">Requirement deadlines count backwards from the start date.</p>
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-[150px_100px_150px_100px] md:items-end">
-              <label><span className={label}>Start date *</span><input aria-label="Start date" className={field} type="date" value={dateValue(form.startDate)} onChange={(e) => set({ startDate: e.target.value ? new Date(`${e.target.value}T12:00:00`).toISOString() : undefined })}/></label>
+              <div>
+                <label><span className={label}>Start date *</span><input {...fieldError.props('start')} aria-label="Start date" className={field} type="date" value={dateValue(form.startDate)} onChange={(e) => set({ startDate: e.target.value ? new Date(`${e.target.value}T12:00:00`).toISOString() : undefined })}/></label>
+                {fieldError.message('start')}
+              </div>
               <label><span className={label}>Start time</span><input aria-label="Start time" className={field} type="time" value={form.startTime || ''} onChange={(e) => set({ startTime: e.target.value || undefined })}/></label>
-              <label><span className={label}>End date *</span><input aria-label="End date" className={field} type="date" value={dateValue(form.endDate)} onChange={(e) => set({ endDate: e.target.value ? new Date(`${e.target.value}T12:00:00`).toISOString() : undefined })}/></label>
+              <div>
+                <label><span className={label}>End date *</span><input {...fieldError.props('end')} aria-label="End date" className={field} type="date" value={dateValue(form.endDate)} onChange={(e) => set({ endDate: e.target.value ? new Date(`${e.target.value}T12:00:00`).toISOString() : undefined })}/></label>
+                {fieldError.message('end')}
+              </div>
               <label><span className={label}>End time</span><input aria-label="End time" className={field} type="time" value={form.endTime || ''} onChange={(e) => set({ endTime: e.target.value || undefined })}/></label>
             </div>
             <div className="grid grid-cols-2 gap-3 border-t border-gray-200 pt-4 md:grid-cols-3">
@@ -192,14 +214,20 @@ const RetreatEditorPage: React.FC = () => {
           <EditorSection number={3} title="Venue">
             <div className="grid gap-4 md:grid-cols-2">
               <label><span className={label}>House</span><select className={field} value={idOf(form.houseId)} onChange={(e) => selectHouse(e.target.value)}><option value="">Select a house</option>{houses.map((house) => <option key={house._id} value={house._id}>{house.name}{house.address ? ` — ${house.address}` : ''}</option>)}</select></label>
-              <label><span className={label}>Location town *</span><input className={field} value={form.location_town || form.location || ''} onChange={(e) => set({ location_town: e.target.value, location: e.target.value })}/></label>
+              <div>
+                <label><span className={label}>Location town *</span><input {...fieldError.props('town')} className={field} value={form.location_town || form.location || ''} onChange={(e) => set({ location_town: e.target.value, location: e.target.value })}/></label>
+                {fieldError.message('town')}
+              </div>
             </div>
           </EditorSection>
 
           <EditorSection number={4} title="Capacity">
             <p className="text-xs text-gray-500">{occupancy} bookings already sit against this retreat. Lowering capacity below {occupancy} will flag those bookings.</p>
             <div className="grid gap-4 md:grid-cols-3">
-              <label><span className={label}>Capacity *</span><input className={field} type="number" min="1" value={form.capacity ?? ''} onChange={(e) => set({ capacity: Number(e.target.value) || undefined })}/></label>
+              <div>
+                <label><span className={label}>Capacity *</span><input {...fieldError.props('capacity')} className={field} type="number" min="1" value={form.capacity ?? ''} onChange={(e) => set({ capacity: Number(e.target.value) || undefined })}/></label>
+                {fieldError.message('capacity')}
+              </div>
               {(eventConfigs[form.type || EventType.REGULAR] || EVENT_CONFIGS[EventType.REGULAR]).hasCeremonies && (
                 <label><span className={label}>Ceremonies</span><input className={field} type="number" min="1" value={form.ceremonyCount ?? 2} onChange={(e) => set({ ceremonyCount: Math.max(1, Number(e.target.value) || 2) })}/></label>
               )}
@@ -220,7 +248,7 @@ const RetreatEditorPage: React.FC = () => {
           </EditorSection>
 
           <EditorSection number={5} title="Visibility">
-            <p className="text-xs text-gray-500">Status controls the booking workflow. Showing on the website is separate — a cancelled retreat can still be hidden or shown independently of its status.</p>
+            <p className="text-xs text-gray-500">Status controls the booking workflow. Hiding a retreat removes its public listing. Disabling it also blocks new bookings and preserves the website setting.</p>
             <label><span className={label}>Status</span><select className={field} value={status} onChange={(e) => set({ status: e.target.value as Retreat['status'] })}><option value="upcoming">Upcoming</option><option value="active">Active</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
             <label className="flex items-center gap-3"><input aria-label="Show on website" type="checkbox" checked={form.showOnSite !== false} onChange={(e) => set({ showOnSite: e.target.checked })}/><span><strong className="block text-sm">Show on public website</strong><span className="text-xs text-gray-500">Hide cancelled or private retreats from the website without deleting them.</span></span></label>
           </EditorSection>
@@ -228,7 +256,10 @@ const RetreatEditorPage: React.FC = () => {
           <EditorSection number={6} title="Operations & commission">
             <div className="grid gap-4 md:grid-cols-2">
               <label><span className={label}>Helpers / operational notes</span><textarea className={field} rows={3} value={form.helpers || ''} onChange={(e) => set({ helpers: e.target.value })} placeholder="Internal staffing or operational notes"/></label>
-              <label><span className={label}>Referral commission override (%)</span><input className={field} type="number" min="0" max="100" step="0.01" value={form.referralCommissionPercentage ?? ''} onChange={(e) => set({ referralCommissionPercentage: e.target.value === '' ? null : Number(e.target.value) })} placeholder="Inherit referral default"/><span className="mt-1 block text-xs text-gray-500">Leave blank to inherit the referral partner’s default. A client-specific override still takes priority.</span></label>
+              <div>
+                <label><span className={label}>Referral commission override (%)</span><input {...fieldError.props('commission')} className={field} type="number" min="0" max="100" step="0.01" value={form.referralCommissionPercentage ?? ''} onChange={(e) => set({ referralCommissionPercentage: e.target.value === '' ? null : Number(e.target.value) })} placeholder="Inherit referral default"/><span className="mt-1 block text-xs text-gray-500">Leave blank to inherit the referral partner’s default. A client-specific override still takes priority.</span></label>
+                {fieldError.message('commission')}
+              </div>
             </div>
             <div className="flex flex-col gap-3 border border-blue-200 bg-blue-50 p-4 md:flex-row md:items-center md:justify-between">
               <div><h3 className="font-bold">Cooks and helpers have their own workspace</h3><p className="text-xs text-gray-600">Assign the cook, helper and second helper, with their own dates and times, on a dedicated screen.</p></div>

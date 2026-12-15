@@ -85,3 +85,10 @@ describe('RetreatEditorPage', () => {
     expect(retreatsApi.update).not.toHaveBeenCalled();
   });
 });
+
+test('a disabled retreat retains its independent website preference', async () => {
+  (retreatsApi.getOne as jest.Mock).mockResolvedValue({data:{...retreat, disabled:true, showOnSite:true}});
+  renderPage();
+  expect(await screen.findByLabelText('Show on website')).toBeChecked();
+  expect(screen.getByLabelText('Retreat summary')).toHaveTextContent('On websiteDisabled');
+});

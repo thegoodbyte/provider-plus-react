@@ -16,7 +16,7 @@ for(const width of [1440,390])test(`standalone history, calendar, edit and chron
  await page.reload();await page.getByRole('button',{name:'Calendar',exact:true}).click();await page.getByLabel('Calendar month').fill('2026-10');await expect(page.getByRole('button',{name:new RegExp(`Edit ceremony #${targetNumber}.*completed, Standalone`)})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 
-for(const width of [1440,390])test(`retreat ceremony defaults can be reviewed and customized at ${width}px`,async({page,request})=>{
+for(const width of [1440,390,834])test(`retreat ceremony defaults can be reviewed and customized at ${width}px`,async({page,request},info)=>{
  await page.setViewportSize({width,height:1000});await page.addInitScript(token=>{localStorage.setItem('token',token);localStorage.setItem('user',JSON.stringify({role:'admin',email:'admin@example.invalid'}))},f.tokens.admin);
  await page.route('**/*',async route=>{const q=route.request(),u=new URL(q.url());if(!['xhr','fetch'].includes(q.resourceType()))return route.continue();if(u.pathname==='/retreats'&&q.method()==='POST')return route.fulfill({response:await route.fetch({url:f.url+'/fixture/retreats'})});if(u.pathname.startsWith('/ceremonies')||u.pathname==='/retreats'||u.pathname==='/retreat')return route.fulfill({response:await route.fetch({url:f.url+u.pathname+u.search})});if(q.method()!=='GET')throw Error('Unexpected write '+u.pathname);let data:any=[];if(u.pathname.includes('config-summary')||u.pathname==='/users/navigation-permissions')data={};if(u.pathname==='/environment/status')data={production:true};if(u.pathname==='/submission-notifications/unread-count')data={count:0};return route.fulfill({json:data})});
 
@@ -25,6 +25,7 @@ for(const width of [1440,390])test(`retreat ceremony defaults can be reviewed an
  const input=(label:string)=>form.locator('label').filter({hasText:new RegExp('^'+label+'$')}).locator('..').locator('input');
  await input('Start Date').fill('2026-12-10');await input('End Date').fill('2026-12-17');
  await expect(form.getByLabel('Retreat days for ceremonies')).toHaveValue('2, 5');await expect(form.getByText(/Planned dates:/)).toContainText('2026-12-11');await expect(form.getByText(/Planned dates:/)).toContainText('2026-12-14');
+ await page.screenshot({path:info.outputPath('add-retreat.png')});
  await form.getByLabel('Retreat days for ceremonies').fill('3, 6');await expect(form.getByText(/Planned dates:/)).toContainText('2026-12-12');await form.getByRole('button',{name:'Create Retreat',exact:true}).click();await expect(form).not.toBeVisible();
  const snapshot=await(await request.get(f.url+'/fixture/snapshot')).json(),retreat=snapshot.retreats.find((r:any)=>r.name==='Calendar defaults '+width),rows=snapshot.ceremonies.filter((c:any)=>c.retreatId===retreat._id);expect(rows.map((c:any)=>c.date.slice(0,10)).sort()).toEqual(['2026-12-12','2026-12-15']);expect(rows.every((c:any)=>c.status==='scheduled')).toBe(true);
  await page.goto('/admin/ceremonies');await page.getByRole('button',{name:'Calendar',exact:true}).click();await page.getByLabel('Calendar month').fill('2026-12');await expect(page.getByRole('button',{name:new RegExp('Edit ceremony #'+rows[0].ceremonyNumber+' .*scheduled, Calendar defaults')})).toBeVisible();
