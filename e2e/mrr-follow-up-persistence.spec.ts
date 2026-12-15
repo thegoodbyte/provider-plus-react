@@ -137,6 +137,10 @@ test("follow-up persists through the real local API, MongoDB and Home", async ({
     // Drain pending proxy responses before their real local API closes.
     await page.unrouteAll({ behavior: "wait" });
     await page.close();
+    // The standalone request fixture also owns keep-alive sockets. Playwright
+    // normally disposes it only after this test (including app.close) returns.
+    await request.dispose();
+    f.app.getHttpServer().closeAllConnections();
     await f.close();
   }
 });
