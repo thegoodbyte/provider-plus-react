@@ -58,7 +58,7 @@ export default function BookingRescheduleDialog({ hasPrimaryPaymentRequest = fal
           <button type="submit" disabled={saving || !targetRetreatId || note.trim().length < 2} className="rounded bg-[#2c6657] px-5 py-2 font-semibold text-white disabled:opacity-50">{saving ? 'Rescheduling…' : 'Confirm reschedule'}</button>
         </>}
       >
-        <p className="text-sm text-gray-600">Completed payments, documents, medical reviews and steps remain. Arrival and departure will change to the destination’s dates and times (Europe/Prague). Retreat-relative deadlines will be recalculated. Booster bookings move to the same ceremony number in the destination and retain a one-night stay.</p>
+        <p className="text-sm text-gray-600">The booking price and completed payments stay the same. Documents, medical reviews and steps remain. Arrival and departure will change to the destination’s dates and times (Europe/Prague). Retreat-relative deadlines will be recalculated. Booster bookings move to the same ceremony number in the destination and retain a one-night stay.</p>
         {error && <div role="alert" className="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</div>}
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">

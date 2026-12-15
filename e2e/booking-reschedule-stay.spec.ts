@@ -8,6 +8,7 @@ test.skip(
 for (const [width, timezoneId] of [
   [1440, "America/Los_Angeles"],
   [390, "Pacific/Kiritimati"],
+  [834, "Europe/Prague"],
 ] as const)
   test.describe(`${width}px ${timezoneId}`, () => {
     test.use({ timezoneId });
@@ -68,6 +69,28 @@ for (const [width, timezoneId] of [
         .getByRole("button", { name: "Reschedule booking", exact: true })
         .click();
       const dialog = page.getByRole("dialog", { name: "Reschedule booking" });
+      const trigger = page.getByRole("button", {
+        name: "Reschedule booking",
+        exact: true,
+      });
+      const close = dialog.getByRole("button", { name: "Close", exact: true });
+      await expect(dialog).toContainText(
+        "The booking price and completed payments stay the same",
+      );
+      await expect(close).toBeFocused();
+      await expect(
+        dialog.getByRole("button", { name: "Confirm reschedule" }),
+      ).toBeDisabled();
+      await page.keyboard.press("Shift+Tab");
+      await expect(
+        dialog.getByRole("button", { name: "Cancel" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(close).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await trigger.press("Enter");
       await dialog
         .getByRole("combobox", { name: "Move to retreat" })
         .selectOption(f.ids.target);
@@ -93,12 +116,17 @@ for (const [width, timezoneId] of [
       await expect(
         page.getByRole("region", { name: "Booking overview", exact: true }),
       ).toContainText("Apr 4, 2099 · 10:15");
-      await expect(page.getByRole("region", {name: "Booking overview", exact: true})).toContainText("Mar 28, 2099 · 17:30");
+      await expect(
+        page.getByRole("region", { name: "Booking overview", exact: true }),
+      ).toContainText("Mar 28, 2099 · 17:30");
       const after = await (
           await request.get(f.url + "/fixture/snapshot")
         ).json(),
         row = after.bookings.find((b: any) => b._id === f.ids.bookings[0]);
       expect(row.retreatId).toBe(f.ids.target);
+      const original = before.bookings.find((b: any) => b._id === row._id);
+      expect(row.totalAmount).toBe(original.totalAmount);
+      expect(row.currency).toBe(original.currency);
       expect(row.checkInDate).toBe("2099-03-28T16:30:00.000Z");
       expect(row.checkOutDate).toBe("2099-04-04T08:15:00.000Z");
       expect(row.rescheduleHistory).toHaveLength(1);
