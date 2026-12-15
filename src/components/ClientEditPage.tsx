@@ -93,6 +93,10 @@ const ClientEditPage: React.FC = () => {
   const [uploadingProfilePicture, setUploadingProfilePicture] = useState(false);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const lastAutoDetectedCountry = useRef<string | null>(null);
+  const problem = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (validationErrors.length > 0) problem.current?.focus();
+  }, [validationErrors]);
 
 
 
@@ -352,7 +356,7 @@ const ClientEditPage: React.FC = () => {
           disabled={isSubmitting}
         >
           {validationErrors.length > 0 && (
-            <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+            <div ref={problem} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
               {validationErrors.map((error, index) => (
                 <p key={index} className="text-sm">{error}</p>
               ))}
@@ -369,7 +373,7 @@ const ClientEditPage: React.FC = () => {
                     <Icon icon={User} className="h-10 w-10" />
                   </div>
                 )}
-                <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center gap-2 bg-black/55 px-3 py-3 text-sm font-medium text-white transition hover:bg-black/70">
+                <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center gap-2 bg-black/55 px-3 py-3 text-sm font-medium transition hover:bg-black/70" style={{ color: '#fff' }}>
                   <Icon icon={Camera} className="h-4 w-4" />
                   {uploadingProfilePicture ? 'Uploading...' : 'Upload Photo'}
                   <input type="file" accept="image/*" onChange={handleProfilePictureUpload} className="hidden" disabled={uploadingProfilePicture || isSubmitting} />

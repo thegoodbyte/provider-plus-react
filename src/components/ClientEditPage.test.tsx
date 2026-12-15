@@ -106,4 +106,22 @@ describe('ClientEditPage (PPVC-1003, PPVC-1152)', () => {
     expect(screen.getByLabelText(/^Emergency Contact Email/)).toHaveValue('jan.nowak@example.com');
     expect(screen.getByLabelText(/^Emergency Contact Relationship/)).toHaveValue('Spouse');
   });
+
+  // PPVC-1152: a rejected client-side validation (e.g. clearing a required
+  // field) must put the error banner in view, not just in the DOM -- a
+  // scrolled-down user clicking the fixed Save Changes bar previously never
+  // saw it land above the viewport.
+  it('moves focus to the validation-error banner so a scrolled-down user sees it', async () => {
+    renderPage();
+    const firstName = await screen.findByLabelText(/^First Name/);
+    // Whitespace-only clears the native `required` attribute's own check (which
+    // would otherwise block the submit event before this component's JS runs)
+    // while still failing this component's own `.trim()` validation.
+    fireEvent.change(firstName, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('First name is required');
+    expect(alert).toHaveFocus();
+  });
 });

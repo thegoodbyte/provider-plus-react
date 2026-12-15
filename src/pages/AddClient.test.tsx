@@ -96,4 +96,22 @@ describe('AddClient phone -> country/language autofill', () => {
       lastName: 'Doe',
     }));
   });
+
+  // PPVC-1152: a rejected save (e.g. duplicate email) must put the error
+  // banner in view, not just in the DOM -- a scrolled-down user clicking the
+  // fixed Save Client bar previously never saw it land above the viewport.
+  it('moves focus to the save-rejection banner so a scrolled-down user sees it', async () => {
+    mockedClientsApi.getNextDisplayId.mockResolvedValue({ data: 1050 } as any);
+    mockedClientsApi.create.mockRejectedValueOnce({ response: { data: { message: 'Email already registered.' } } });
+    renderPage();
+
+    fireEvent.change(screen.getByPlaceholderText('Enter first name'), { target: { value: 'John' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter last name'), { target: { value: 'Doe' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter full number with country code'), { target: { value: '+420777123456' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Client' })[0]);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Email already registered.');
+    expect(alert).toHaveFocus();
+  });
 });

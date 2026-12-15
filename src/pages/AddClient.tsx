@@ -198,6 +198,11 @@ const AddClient: React.FC = () => {
     }
   };
 
+  const problem = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) problem.current?.focus();
+  }, [error]);
+
   const handleCancel = () => {
     // Navigate based on user role
     const rolePrefix = user?.role === 'admin' ? '/admin' :
@@ -230,7 +235,7 @@ const AddClient: React.FC = () => {
           disabled={saving}
         >
           {error && (
-            <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div ref={problem} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
             </div>
           )}
@@ -243,7 +248,7 @@ const AddClient: React.FC = () => {
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-sm font-medium text-apple-gray-400">Profile</div>
                 )}
-                <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center bg-black/55 px-3 py-3 text-sm font-medium text-white transition hover:bg-black/70">
+                <label className="absolute inset-x-0 bottom-0 flex cursor-pointer items-center justify-center bg-black/55 px-3 py-3 text-sm font-medium transition hover:bg-black/70" style={{ color: '#fff' }}>
                   Upload Photo
                   <input type="file" accept="image/*" onChange={handleProfilePictureSelect} className="hidden" disabled={saving} />
                 </label>
