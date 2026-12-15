@@ -47,7 +47,7 @@ export default function BookingRescheduleDialog({ hasPrimaryPaymentRequest = fal
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ '--booking-green': '#2c6657', '--booking-border': '#dbe3df' } as React.CSSProperties}>
+    <form onSubmit={handleSubmit} noValidate style={{ '--booking-green': '#2c6657', '--booking-border': '#dbe3df' } as React.CSSProperties}>
       <Modal
         open
         onClose={onClose}
