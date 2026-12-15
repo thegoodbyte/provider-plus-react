@@ -818,6 +818,10 @@ export type PaymentRequestType = {
     [key: string]: unknown;
 };
 
+export type PendingEmailDraft = {
+    [key: string]: unknown;
+};
+
 export type PreviousFoodFormDto = {
     expectedVersion: number;
     formId: string | null;
@@ -10431,6 +10435,31 @@ export type MedicalReviewRequestsControllerGetNextDisplayIdResponses = {
 };
 
 export type MedicalReviewRequestsControllerGetNextDisplayIdResponse = MedicalReviewRequestsControllerGetNextDisplayIdResponses[keyof MedicalReviewRequestsControllerGetNextDisplayIdResponses];
+
+export type PendingEmailControllerPreviewData = {
+    body: PendingEmailDraft;
+    path?: never;
+    query?: never;
+    url: '/medical-review-requests/pending-email/preview';
+};
+
+export type PendingEmailControllerPreviewResponses = {
+    201: unknown;
+};
+
+export type PendingEmailControllerSendData = {
+    body?: never;
+    path: {
+        batchId: string;
+        clientId: string;
+    };
+    query?: never;
+    url: '/medical-review-requests/pending-email/{batchId}/send/{clientId}';
+};
+
+export type PendingEmailControllerSendResponses = {
+    201: unknown;
+};
 
 export type MedicalReviewRequestsControllerFindQueueData = {
     body?: never;
