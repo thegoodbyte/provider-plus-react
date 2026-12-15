@@ -23,7 +23,7 @@ test.describe('PPVC-490 retreat editor redesign', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/admin/retreats/${retreatId}/edit`);
     await expect(page.getByRole('heading', { name: 'Edit retreat' })).toBeVisible();
-    for (const title of ['Identity', 'Schedule', 'Place and capacity', 'Colour code']) await expect(page.getByText(title, { exact: true })).toBeVisible();
+    for (const title of ['Identity', 'Dates', 'Venue', 'Capacity', 'Visibility', 'Colour code']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByText('4 / 6 places', { exact: true })).toBeVisible();
     await expect(page.getByText('Calendar dot and booking row accent')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete retreat' })).toBeVisible();
