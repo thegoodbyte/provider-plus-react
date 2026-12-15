@@ -1497,7 +1497,21 @@ export const usersApi = {
   findAll: () => api.get<any[]>('/users'),
 };
 
+export interface PendingEmailPreview {
+  id?: string;
+  safety: boolean;
+  versions: { code: string; language: string; subject: string; body: string }[];
+  recipients: { clientId: string; email: string; code: string; status: string }[];
+  excluded: string[];
+  missing: number;
+  fallback: string[];
+}
+
 export const medicalReviewRequestsApi = {
+  previewPendingEmail: (draft: { subject: string; body: string; translate: boolean }) =>
+    api.post<PendingEmailPreview>('/medical-review-requests/pending-email/preview', draft, { timeout: 90000, suppressGlobalError: true } as any),
+  sendPendingEmail: (id: string, clientId: string) =>
+    api.post<{status: string}>(`/medical-review-requests/pending-email/${id}/send/${clientId}`, {}, { timeout: 90000, suppressGlobalError: true } as any),
   getWorkspace: () => api.get<MedicalReviewRequest[]>('/medical-review-requests/workspace-index', {suppressGlobalError:true} as any),
   setReviewMethod: (id:string, method:'whatsapp'|'review_link'|'direct', expectedUpdatedAt?:string) => {
     cacheService.clearPattern('medical-review-requests:');

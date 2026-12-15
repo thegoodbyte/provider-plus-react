@@ -11,6 +11,7 @@ import { MedicalReviewRequest } from "../types";
 import { medicalReviewRequestsApi, usersApi } from "../services/api";
 import { User } from "../services/usersApi";
 import { useAuth } from "../context/AuthContext";
+import PendingReviewEmail from "./PendingReviewEmail";
 import AppleButton from "./AppleButton";
 import { Card } from "./ui";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
@@ -267,6 +268,7 @@ export default function MedicalReviewAdminWorkspace() {
         </header>
         <div className="mr-queue-navigation">
           <MedicalReviewQueueViews />
+          {user?.role === "admin" && !id && <PendingReviewEmail />}
           <AppleButton variant="secondary" onClick={() => navigate(medicalReviewQueueHref(location.search, "grouped", true))}>Create bucket</AppleButton>
         </div>
         <MedicalReviewFutureFilter />

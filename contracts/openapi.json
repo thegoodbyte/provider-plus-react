@@ -2563,6 +2563,10 @@
         "properties": {},
         "type": "object"
       },
+      "PendingEmailDraft": {
+        "properties": {},
+        "type": "object"
+      },
       "PreviousFoodFormDto": {
         "properties": {
           "expectedVersion": {
@@ -20578,6 +20582,61 @@
         },
         "tags": [
           "MedicalReviewRequests"
+        ]
+      }
+    },
+    "/medical-review-requests/pending-email/preview": {
+      "post": {
+        "operationId": "PendingEmailController_preview",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PendingEmailDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "PendingEmail"
+        ]
+      }
+    },
+    "/medical-review-requests/pending-email/{batchId}/send/{clientId}": {
+      "post": {
+        "operationId": "PendingEmailController_send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "PendingEmail"
         ]
       }
     },
