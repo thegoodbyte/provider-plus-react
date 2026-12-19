@@ -22,6 +22,9 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
  const ownerRef = useRef(owner); ownerRef.current = owner;
  const link = links.owner === owner ? links.items.find(item=>usableAdvisorLink(item,request)) : undefined;
  const url = link?.url || '';
+ const expired = !link && links.owner === owner && links.items.some(item =>
+   recordId(item.medicalReviewRequestId) === request._id && recordId(item.reviewerUserId) === recordId(request.assignedToUserId)
+   && !item.revokedAt && (item.status === 'expired' || (item.expiresAt && +new Date(item.expiresAt) <= Date.now())));
  const dirtyMethod = method !== request.advisorResponseMethod;
  useEffect(() => { setMethod(initialMethod); }, [owner, initialMethod]);
  useEffect(() => {
@@ -57,7 +60,7 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
      const r=await medicalReviewRequestsApi.createAccessLink(request._id!);
      if(ownerRef.current!==owner)return;
      if(!usableAdvisorLink(r.data,request))throw new Error('Generated link does not match this MRR and advisor. Reload and retry.');
-     setLinks({owner,items:[r.data]});setLinkError('');setNotice('Link generated. Send it manually, then mark sent.');
+     setLinks({owner,items:[r.data]});setLinkError('');setNotice(sent ? 'New link ready. Share it with the assigned advisor.' : 'Link generated. Send it manually, then mark sent.');
    }catch(e){if(ownerRef.current===owner)setError(apiErrorMessage(e,'Could not generate the review link'));}
    finally{if(ownerRef.current===owner)setBusy(false);}
  };
@@ -76,6 +79,8 @@ export default function MedicalAdvisorHandoff({request, role, advisors, onSaved,
      {!sent&&!result&&<AppleButton disabled={busy||loadingLinks||!method||dirtyMethod||!advisor||!link} onClick={()=>void save('mark_sent')}>Mark sent to advisor</AppleButton>}
      {sent&&!result&&method==='whatsapp_reply'&&role==='admin'&&<AppleButton onClick={()=>setReply(true)}>Record WhatsApp reply</AppleButton>}
    </div>
+   {expired && !result && role === 'admin' && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">The review link has expired. Generate a new link and share it with the assigned advisor.</p>}
+   {link?.expiresAt && <p className="text-sm">Review link expires {new Date(link.expiresAt).toLocaleString()}.</p>}
    {loadingLinks?<p role="status">Checking advisor links…</p>:!link&&!sent&&!result&&<p className="text-sm">Generate an active review link before marking sent to advisor. Save your response method first.</p>}
    {dirtyMethod&&method&&<p className="text-sm">Save the response method before marking sent.</p>}
    {linkError&&<div><p role="alert">{linkError}</p><AppleButton variant="secondary" disabled={busy} onClick={()=>setLoadAttempt(v=>v+1)}>Retry advisor links</AppleButton></div>}

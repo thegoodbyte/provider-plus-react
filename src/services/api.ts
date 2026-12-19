@@ -1549,7 +1549,7 @@ export const medicalReviewRequestsApi = {
     const suffix = params.toString() ? `?${params.toString()}` : '';
     return readGet<MedicalReviewRequest[]>(`medical-review-requests:${suffix || 'all'}`, `/medical-review-requests${suffix}`, options);
   },
-  getQueue: () => cachedGet<MedicalReviewRequest[]>('medical-review-requests:queue', () => api.get<MedicalReviewRequest[]>('/medical-review-requests/queue')),
+  getQueue: () => api.get<MedicalReviewRequest[]>('/medical-review-requests/queue'),
   downloadPendingArtifacts: (groupId: string, unsentOnly = true, language?: 'en' | 'original') => api.get<{ url: string; fileName: string; fileCount: number; expiresInSeconds: number }>(`/medical-review-requests/groups/${encodeURIComponent(groupId)}/pending-artifacts/download`, { params: { unsentOnly: unsentOnly ? 'true' : 'false', ...(language ? { language } : {}) } }),
   markAdvisorSent: async (requestIds: string[]) => {
     const response = await api.post<{ updated: number }>('/medical-review-requests/mark-advisor-sent', { requestIds });

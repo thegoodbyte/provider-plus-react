@@ -70,6 +70,8 @@ it('disables sent again when the generated link expires while the popup remains 
   await act(async()=>{render(<MedicalAdvisorHandoff request={request} role="admin" advisors={[]} onSaved={jest.fn()}/>);});
   expect(screen.getByRole('button',{name:'Mark sent to advisor'})).toBeEnabled();
   act(()=>jest.advanceTimersByTime(1001));
+  expect(screen.getByText(/The review link has expired/)).toBeVisible();
+  expect(screen.getByRole('button',{name:'Generate review link'})).toBeEnabled();
   expect(screen.getByRole('button',{name:'Mark sent to advisor'})).toBeDisabled();
   expect(screen.queryByRole('button',{name:'Copy review link'})).not.toBeInTheDocument();
  }finally{jest.useRealTimers();}
