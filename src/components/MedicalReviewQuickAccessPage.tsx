@@ -106,11 +106,12 @@ type PendingReview = Awaited<ReturnType<typeof medicalReviewRequestsApi.listQuic
 // session and loads only the signed-in user's authorized queue.
 const ReviewRecovery = () => (
   <div className="mt-5 space-y-3">
+    <p className="text-sm text-gray-700">Open another active review link and choose <strong>All pending reviews</strong>. To reopen this review by link, ask the administrator for a new one.</p>
     <a href="/medical/medical-dashboard" referrerPolicy="no-referrer"
       className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-800 px-4 py-2 font-semibold text-white hover:bg-indigo-900 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
       Open my pending reviews
     </a>
-    <p className="text-sm text-gray-600">Sign in with your advisor account. If you use review links only, ask the administrator for a new link.</p>
+    <p className="text-sm text-gray-600">Requires an advisor account and password.</p>
   </div>
 );
 
