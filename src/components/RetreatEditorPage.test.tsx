@@ -29,12 +29,13 @@ describe('RetreatEditorPage', () => {
   it('matches the numbered editor layout and saves normalized values', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Edit retreat' })).toBeInTheDocument();
-    expect(screen.getByText('Identity')).toBeInTheDocument();
-    expect(screen.getByText('Schedule')).toBeInTheDocument();
-    expect(screen.getByText('Place and capacity')).toBeInTheDocument();
-    expect(screen.getByText('Colour code')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Identity' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Dates' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Venue' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Capacity' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Visibility' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Colour code' })).toBeInTheDocument();
     expect(screen.getByText('4 / 6 places')).toBeInTheDocument();
-    expect(screen.getByTestId('retreat-editor-workspace')).toHaveClass('bg-[#eceff3]');
     fireEvent.change(screen.getByLabelText('Location town *'), { target: { value: 'Prague' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
     await waitFor(() => expect(retreatsApi.update).toHaveBeenCalledWith('retreat-1', expect.objectContaining({ location_town: 'Prague', location: 'Prague', capacity: 6, ceremonyCount: 2 })));
@@ -71,4 +72,23 @@ describe('RetreatEditorPage', () => {
     expect(screen.queryByText('Medical cut-off')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ceremonies')).not.toBeInTheDocument();
   });
+
+  // PPVC-1154: Save changes isn't gated on Name/Code/Location being filled
+  // (the app's own validation reports them instead), so native `required` on
+  // those fields must not silently block the submit event before that JS runs.
+  it('submitting with a blank name surfaces the app\'s own validation message instead of silently doing nothing', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Edit retreat' });
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: '' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+    expect(await screen.findByText(/positive whole-number capacity/i)).toBeInTheDocument();
+    expect(retreatsApi.update).not.toHaveBeenCalled();
+  });
+});
+
+test('a disabled retreat retains its independent website preference', async () => {
+  (retreatsApi.getOne as jest.Mock).mockResolvedValue({data:{...retreat, disabled:true, showOnSite:true}});
+  renderPage();
+  expect(await screen.findByLabelText('Show on website')).toBeChecked();
+  expect(screen.getByLabelText('Retreat summary')).toHaveTextContent('On websiteDisabled');
 });

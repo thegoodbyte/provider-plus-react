@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const file=process.env.PAYMENT_EDIT_FIXTURE,f=file?JSON.parse(fs.readFileSync(file,'utf8')):{};
 test.skip(!file,'Requires disposable real Mongo/Nest payment relationship fixture');
 test.describe.configure({mode:'serial'});
-for(const width of [1440,390])test(`clear request and correct payment client with reload/recovery at ${width}px`,async({page,request})=>{
+for(const width of [1440,834,390])test(`clear request and correct payment client with reload/recovery at ${width}px`,async({page,request})=>{
  await request.post(f.url+'/fixture/edit-reset');
  const data=await(await request.get(f.url+'/fixture/edit-data')).json();
  const before=await(await request.get(f.url+'/fixture/edit-snapshot')).json();

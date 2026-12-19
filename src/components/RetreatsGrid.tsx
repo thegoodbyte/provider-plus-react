@@ -16,6 +16,8 @@ import RetreatReferralsHolisticView from './RetreatReferralsHolisticView';
 import { isCancelledBookingStatus } from './retreatClientVisibility';
 import { newRequestId } from '../utils/requestId';
 import { getEventCapabilities } from '../generated/contracts/shared/event-types';
+import EditorSection from './ui/editor/EditorSection';
+import './ui/editor/Editor.css';
 
 // Simple wrapper to fix TypeScript icon issues
 const Icon: React.FC<{ icon: any; className?: string }> = ({ icon: IconComponent, className }) => {
@@ -823,194 +825,204 @@ const RetreatsGrid: React.FC = () => {
           <div className="w-full h-full overflow-y-auto bg-white p-4 md:h-auto md:max-h-[90vh] md:w-[42rem] md:rounded-lg md:p-6">
             <h2 className="mb-4 text-lg font-semibold">Add New Retreat</h2>
 
-            <div className="space-y-3 md:space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter retreat name"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Code
-                </label>
-                <input
-                  type="text"
-                  value={formData.code || formData.retreatCode || ''}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value, retreatCode: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="e.g. BEN-08-03-26"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Location town
-                </label>
-                <input
-                  type="text"
-                  value={formData.location_town || formData.location || ''}
-                  onChange={(e) => setFormData({ ...formData, location_town: e.target.value, location: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="e.g. Benesov"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  House
-                </label>
-                <select
-                  value={getObjectId(formData.houseId)}
-                  onChange={(e) => handleHouseSelection(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select a house</option>
-                  {houses.map((house) => (
-                    <option key={house._id} value={house._id || house.name}>
-                      {house.name} - {house.address}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {formData.type !== EventType.LEARNING_WEEKEND && formData.type !== EventType.WORKSHOP && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Number of ceremonies</label>
-                  <input type="number" min="1" value={formData.ceremonyCount ?? 2}
-                    onChange={(e) => setFormData({ ...formData, ceremonyCount: Math.max(1, parseInt(e.target.value, 10) || 2) })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                </div>
-              )}
-
-              {getEventCapabilities(formData.type || EventType.REGULAR).hasCeremonies && <fieldset className="rounded border border-slate-200 p-3">
-                <legend className="px-1 font-semibold">Ceremony schedule</legend>
-                <label className="flex gap-2"><input type="checkbox" checked={createDefaultCeremonies} onChange={e => setCreateDefaultCeremonies(e.target.checked)} />Create scheduled ceremonies with this retreat</label>
-                {createDefaultCeremonies && <label className="mt-3 block">Retreat days for ceremonies<input aria-label="Retreat days for ceremonies" className="mt-1 w-full rounded border p-2" value={ceremonyDaysText} onChange={e => setCeremonyDaysText(e.target.value)}/><span className="mt-1 block text-sm text-slate-600">Start date is day 1. Default days 2 and 5; enter one day per ceremony, separated by commas. You can edit the ceremonies afterwards.</span></label>}
-                {createDefaultCeremonies && formData.startDate && <p className="mt-2 text-sm text-slate-700" aria-live="polite">Planned dates: {ceremonyDaysText.split(',').map(d => Number(d.trim())).filter(d => Number.isSafeInteger(d) && d > 0 && d < 10000).map(d => {
-                  const day = new Date(String(formData.startDate).slice(0, 10) + 'T00:00:00Z');
-                  day.setUTCDate(day.getUTCDate() + d - 1);
-                  return Number.isFinite(day.getTime()) ? `day ${d}: ${day.toISOString().slice(0, 10)}` : '';
-                }).join(' · ') || 'Enter retreat days above.'}</p>}
-              </fieldset>}
-
-              <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-4" style={{ '--booking-green': '#2c6657', '--booking-border': '#dbe3df' } as React.CSSProperties}>
+              <EditorSection number={1} title="Identity">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Capacity
+                    Name
                   </label>
                   <input
-                    type="number"
-                    min="1"
-                    value={formData.capacity ?? ''}
-                    onChange={(e) => setFormData({ ...formData, capacity: e.target.value === '' ? undefined : parseInt(e.target.value, 10) })}
+                    type="text"
+                    value={formData.name || ''}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter retreat name"
+                    required
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type
+                    Code
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.code || formData.retreatCode || ''}
+                    onChange={(e) => setFormData({ ...formData, code: e.target.value, retreatCode: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g. BEN-08-03-26"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    value={formData.description || ''}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    rows={3}
+                    placeholder="Enter description (optional)"
+                  />
+                </div>
+              </EditorSection>
+
+              <EditorSection number={2} title="Dates">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.startDate ? new Date(formData.startDate).toISOString().split('T')[0] : ''}
+                      onChange={(e) => {
+                        const startDate = e.target.value;
+                        setFormData({
+                          ...formData,
+                          startDate: startDate ? new Date(startDate).toISOString() : undefined,
+                          endDate: startDate ? retreatEndDateFromStart(startDate) : undefined,
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Start Time
+                    </label>
+                    <input
+                      type="time"
+                      value={formData.startTime || ''}
+                      onChange={(e) => setFormData({ ...formData, startTime: e.target.value || undefined })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.endDate ? new Date(formData.endDate).toISOString().split('T')[0] : ''}
+                      onChange={(e) => setFormData({ ...formData, endDate: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      End Time
+                    </label>
+                    <input
+                      type="time"
+                      value={formData.endTime || ''}
+                      onChange={(e) => setFormData({ ...formData, endTime: e.target.value || undefined })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              </EditorSection>
+
+              <EditorSection number={3} title="Venue & capacity">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Location town
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.location_town || formData.location || ''}
+                    onChange={(e) => setFormData({ ...formData, location_town: e.target.value, location: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g. Benesov"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    House
                   </label>
                   <select
-                    value={formData.type || EventType.REGULAR}
-                    onChange={(e) => {
-                      const newType = e.target.value as Retreat['type'];
-                      const isNoCeremony = newType === EventType.LEARNING_WEEKEND || newType === EventType.WORKSHOP;
-                      setFormData({
-                        ...formData,
-                        type: newType,
-                        ceremonyCount: isNoCeremony ? 0 : getEventCapabilities(newType || EventType.REGULAR).defaultCeremonyCount,
-                      });
-                    }}
+                    value={getObjectId(formData.houseId)}
+                    onChange={(e) => handleHouseSelection(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value={EventType.REGULAR}>Regular</option>
-                    <option value={EventType.BOOSTER}>Booster</option>
-                    <option value={EventType.LEARNING_WEEKEND}>Bwiti Learning Weekend</option>
-                    <option value={EventType.WORKSHOP}>Workshop</option>
+                    <option value="">Select a house</option>
+                    {houses.map((house) => (
+                      <option key={house._id} value={house._id || house.name}>
+                        {house.name} - {house.address}
+                      </option>
+                    ))}
                   </select>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Description
-                </label>
-                <textarea
-                  value={formData.description || ''}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows={3}
-                  placeholder="Enter description (optional)"
-                />
-              </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Capacity
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={formData.capacity ?? ''}
+                      onChange={(e) => setFormData({ ...formData, capacity: e.target.value === '' ? undefined : parseInt(e.target.value, 10) })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={formData.startDate ? new Date(formData.startDate).toISOString().split('T')[0] : ''}
-                  onChange={(e) => {
-                    const startDate = e.target.value;
-                    setFormData({
-                      ...formData,
-                      startDate: startDate ? new Date(startDate).toISOString() : undefined,
-                      endDate: startDate ? retreatEndDateFromStart(startDate) : undefined,
-                    });
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Type
+                    </label>
+                    <select
+                      value={formData.type || EventType.REGULAR}
+                      onChange={(e) => {
+                        const newType = e.target.value as Retreat['type'];
+                        const isNoCeremony = newType === EventType.LEARNING_WEEKEND || newType === EventType.WORKSHOP;
+                        setFormData({
+                          ...formData,
+                          type: newType,
+                          ceremonyCount: isNoCeremony ? 0 : getEventCapabilities(newType || EventType.REGULAR).defaultCeremonyCount,
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value={EventType.REGULAR}>Regular</option>
+                      <option value={EventType.BOOSTER}>Booster</option>
+                      <option value={EventType.LEARNING_WEEKEND}>Bwiti Learning Weekend</option>
+                      <option value={EventType.WORKSHOP}>Workshop</option>
+                    </select>
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Start Time
-                </label>
-                <input
-                  type="time"
-                  value={formData.startTime || ''}
-                  onChange={(e) => setFormData({ ...formData, startTime: e.target.value || undefined })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+                {formData.type !== EventType.LEARNING_WEEKEND && formData.type !== EventType.WORKSHOP && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of ceremonies</label>
+                    <input type="number" min="1" value={formData.ceremonyCount ?? 2}
+                      onChange={(e) => setFormData({ ...formData, ceremonyCount: Math.max(1, parseInt(e.target.value, 10) || 2) })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  End Date
-                </label>
-                <input
-                  type="date"
-                  value={formData.endDate ? new Date(formData.endDate).toISOString().split('T')[0] : ''}
-                  onChange={(e) => setFormData({ ...formData, endDate: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+                {getEventCapabilities(formData.type || EventType.REGULAR).hasCeremonies && <fieldset className="rounded border border-slate-200 p-3">
+                  <legend className="px-1 font-semibold">Ceremony schedule</legend>
+                  <label className="flex gap-2"><input type="checkbox" checked={createDefaultCeremonies} onChange={e => setCreateDefaultCeremonies(e.target.checked)} />Create scheduled ceremonies with this retreat</label>
+                  {createDefaultCeremonies && <label className="mt-3 block">Retreat days for ceremonies<input aria-label="Retreat days for ceremonies" className="mt-1 w-full rounded border p-2" value={ceremonyDaysText} onChange={e => setCeremonyDaysText(e.target.value)}/><span className="mt-1 block text-sm text-slate-600">Start date is day 1. Default days 2 and 5; enter one day per ceremony, separated by commas. You can edit the ceremonies afterwards.</span></label>}
+                  {createDefaultCeremonies && formData.startDate && <p className="mt-2 text-sm text-slate-700" aria-live="polite">Planned dates: {ceremonyDaysText.split(',').map(d => Number(d.trim())).filter(d => Number.isSafeInteger(d) && d > 0 && d < 10000).map(d => {
+                    const day = new Date(String(formData.startDate).slice(0, 10) + 'T00:00:00Z');
+                    day.setUTCDate(day.getUTCDate() + d - 1);
+                    return Number.isFinite(day.getTime()) ? `day ${d}: ${day.toISOString().slice(0, 10)}` : '';
+                  }).join(' · ') || 'Enter retreat days above.'}</p>}
+                </fieldset>}
+              </EditorSection>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  End Time
-                </label>
-                <input
-                  type="time"
-                  value={formData.endTime || ''}
-                  onChange={(e) => setFormData({ ...formData, endTime: e.target.value || undefined })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              {renderColorControls()}
+              <EditorSection number={4} title="Appearance">
+                {renderColorControls()}
+              </EditorSection>
             </div>
 
             <div className="flex flex-col-reverse gap-3 pt-6 md:flex-row md:justify-end">

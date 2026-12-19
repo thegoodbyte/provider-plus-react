@@ -9,9 +9,12 @@ const path = process.env.PPVC920_FIXTURE;
 const f = path ? JSON.parse(fs.readFileSync(path, "utf8")) : {};
 test.skip(!path, "Requires local synthetic PPVC-920 API fixture");
 test.describe.configure({ mode: "serial" });
-for (const width of [1440, 390])
+for (const width of [1440, 834, 390])
   for (const flow of ["edit-create", "add-existing"])
-    test(`payment booking ${flow} at ${width}px`, async ({ page, request }) => {
+    test(`payment booking ${flow} at ${width}px`, async ({
+      page,
+      request,
+    }, info) => {
       const setup = await request.post(f.url + "/fixture/payment-booking", {
         data: { existing: flow === "add-existing" },
       });
@@ -97,6 +100,21 @@ for (const width of [1440, 390])
       const picker = page.getByRole("combobox", {
         name: "Search and select booking",
       });
+      await page.screenshot({ path: info.outputPath("payment.png") });
+      if (flow === "add-existing") {
+        await page
+          .getByRole("button", { name: "Add Payment", exact: true })
+          .click();
+        const purpose = page.locator("#payment-purpose");
+        await expect(purpose).toBeFocused();
+        await expect(purpose).toHaveAccessibleDescription(/Enter a purpose/);
+        await expect(
+          page.getByRole("alert").filter({ hasText: /Enter a purpose/ }),
+        ).toBeInViewport();
+        await purpose.fill("Booking deposit");
+        await expect(purpose).not.toHaveAttribute("aria-invalid", "true");
+        expect((await snapshot()).payments).toEqual(before.payments);
+      }
       await picker.click();
       await expect(page.getByRole("option", { name: /#1999/ })).toHaveCount(0);
       await page.keyboard.press("Escape");

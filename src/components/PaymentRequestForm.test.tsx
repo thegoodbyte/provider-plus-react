@@ -81,6 +81,35 @@ describe('PaymentRequestForm', () => {
     return { onSave, onCancel };
   };
 
+  it('keeps the summary in sync and lets staff review or cancel without saving', async () => {
+    const { onSave, onCancel } = view({ isEdit: true, paymentRequest: {
+      invoiceNumber: '1280', clientId: client1._id, retreatId: retreat1._id, requestType: 'deposit',
+      requestedAmount: 400, fullPrice: 1000, currency: 'EUR', dueDate: '2099-03-01',
+    } });
+    const panel = screen.getByRole('complementary', { name: 'Payment request summary' });
+    await waitFor(() => expect(panel).toHaveTextContent('Alice A'));
+    expect(panel).toHaveTextContent('JNO-01');
+    expect(panel).toHaveTextContent('400.00 EUR');
+    fireEvent.change(screen.getByLabelText('Requested Amount *'), { target: { value: '256.01' } });
+    fireEvent.change(screen.getByLabelText('Currency *'), { target: { value: 'PLN' } });
+    expect(panel).toHaveTextContent('256.01 PLN');
+    fireEvent.click(screen.getByRole('button', { name: 'Review request summary' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('256.01 PLN');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('brings a rejected submission into focus', async () => {
+    const { onSave } = view();
+    await waitFor(() => expect(screen.getByLabelText('Invoice Number')).toHaveValue('2001'));
+    fireEvent.submit(screen.getByText('Create Request').closest('form')!);
+    expect(screen.getByRole('alert')).toHaveFocus();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it('loads the next display ID and seeds the invoice number for a new request', async () => {
     view();
     await waitFor(() => expect(screen.getByLabelText('Invoice Number')).toHaveValue('2001'));
@@ -345,7 +374,13 @@ describe('PaymentRequestForm', () => {
     fireEvent.change(screen.getByLabelText('Base Booking Price *'), { target: { value: '1000' } });
     fireEvent.click(screen.getByText('Create Request'));
 
+    const invoice = screen.getByLabelText('Invoice Number');
     expect(await screen.findByText(/Invoice number 2001 already exists/)).toBeInTheDocument();
+    expect(invoice).toHaveFocus();
+    expect(invoice).toHaveAccessibleDescription(/Invoice number 2001 already exists/);
+    fireEvent.change(invoice, { target: { value: '2002' } });
+    expect(invoice).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText(/already exists/)).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
   });
 

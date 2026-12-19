@@ -1,3 +1,4 @@
+import { bookingProxy } from "./fixtures/booking-proxy";
 import {
   bookingRoomOptions,
   chooseBookingRoom,
@@ -87,6 +88,7 @@ for (const width of [1440, 390])
           }),
         );
       }, f.tokens.admin);
+      const proxy = bookingProxy();
       await page.route("**/*", async (route) => {
         const r = route.request();
         if (!["xhr", "fetch"].includes(r.resourceType()))
@@ -97,10 +99,7 @@ for (const width of [1440, 390])
           u.pathname.startsWith("/payments") ||
           u.pathname.startsWith("/payment-requests")
         ) {
-          const response = await route.fetch({
-            url: f.url + u.pathname + u.search,
-          });
-          return route.fulfill({ response });
+          return proxy.forward(route, f.url + u.pathname + u.search);
         }
         if (
           u.pathname === "/clients/booking-options" ||
@@ -151,6 +150,12 @@ for (const width of [1440, 390])
         await dismiss();
         await chooseBookingRoom(page);
         await dismissFeedback(page);
+        // Creation refreshes the canonical PDF asynchronously. Verify the
+        // actual upload and read it back before replacing this document.
+        const uploaded = page.waitForResponse(response =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname.endsWith("/confirmation-pdf"),
+        );
         await page
           .getByRole("button", { name: /^Add booking$/i, exact: true })
           .click();
@@ -158,6 +163,13 @@ for (const width of [1440, 390])
           .poll(async () => (await snapshot()).bookings.length)
           .toBe(1);
         bookingId = (await snapshot()).bookings[0]._id;
+        const confirmation = await uploaded;
+        expect(confirmation.status()).toBe(201);
+        const pdfUrl = new URL(confirmation.url());
+        expect(pdfUrl.pathname).toBe("/bookings/" + bookingId + "/confirmation-pdf");
+        const pdf = await request.get(f.url + pdfUrl.pathname + pdfUrl.search, { headers });
+        expect(pdf.status()).toBe(200);
+        expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
       } else {
         const created = await (
           await request.post(f.url + "/bookings", {
@@ -204,6 +216,7 @@ for (const width of [1440, 390])
         before.receipts[0].totalAmount,
       );
       expect(saved.receipts[0].currency).toBe(before.receipts[0].currency);
+      await proxy.drain();
       await page.goto("/admin/bookings/" + bookingId);
       await page.getByRole("tab", { name: "Payments", exact: true }).click();
       const row = page
@@ -222,6 +235,7 @@ for (const width of [1440, 390])
         path: `../ppvc-903-validation/${flow}-${width}.png`,
         fullPage: true,
       });
+      await proxy.drain();
       await page.goto("/admin/payment-requests/" + invoice._id);
       await expect(
         page.getByRole("link", { name: "Open booking", exact: true }),

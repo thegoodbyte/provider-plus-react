@@ -96,4 +96,37 @@ describe('AddClient phone -> country/language autofill', () => {
       lastName: 'Doe',
     }));
   });
+
+  // PPVC-1152: a rejected save (e.g. duplicate email) must put the error
+  // banner in view, not just in the DOM -- a scrolled-down user clicking the
+  // fixed Save Client bar previously never saw it land above the viewport.
+  it('focuses the email input and describes the duplicate beside it', async () => {
+    mockedClientsApi.getNextDisplayId.mockResolvedValue({ data: 1050 } as any);
+    mockedClientsApi.create.mockRejectedValueOnce({ response: { data: { message: 'Email already registered.' } } });
+    renderPage();
+
+    fireEvent.change(screen.getByPlaceholderText('Enter first name'), { target: { value: 'John' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter last name'), { target: { value: 'Doe' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter full number with country code'), { target: { value: '+420777123456' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Client' })[0]);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Email already registered.');
+    const email = screen.getByLabelText('Email');
+    expect(email).toHaveFocus();
+    expect(email).toHaveAccessibleDescription('Email already registered.');
+    fireEvent.change(email, { target: { value: 'corrected@example.invalid' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  // PPVC-1152: Save Client isn't gated on First/Last Name or Phone being filled
+  // (the app's own validation reports them instead), so native `required` on
+  // those fields must not silently block the submit event before that JS runs.
+  it('submitting a blank form surfaces the app\'s own validation message instead of silently doing nothing', async () => {
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Client' })[0]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('First name, last name, and phone are required');
+    expect(mockedClientsApi.create).not.toHaveBeenCalled();
+  });
 });

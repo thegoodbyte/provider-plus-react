@@ -1,3 +1,4 @@
+import { useFieldError } from './ui/editor/useFieldError';
 import NonCashSettlementFields from './NonCashSettlementFields';
 import { nonCashValue, nonCashSubmissionKey, clearNonCashSubmissionKey } from './nonCashSettlement';
 import PaymentInvoiceActions from './PaymentInvoiceActions';
@@ -24,6 +25,8 @@ import { toDateInputValue, todayDateInputValue } from '../utils/dateFormat';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import AppleButton from './AppleButton';
 import { Card } from './ui';
+import { EditorLayout, EditorPage } from './ui/editor/Editor';
+import EditorSection from './ui/editor/EditorSection';
 
 const Icon: React.FC<{ icon: any; className?: string }> = ({ icon: IconComponent, className }) => {
   return <IconComponent className={className} />;
@@ -105,6 +108,7 @@ const PaymentEditorPage: React.FC = () => {
   const [usdPreviewLoading, setUsdPreviewLoading] = useState(false);
   const [usdPreviewError, setUsdPreviewError] = useState('');
   const [bookingCurrencyLoading, setBookingCurrencyLoading] = useState(false);
+  const fieldError = useFieldError<'purpose' | 'number' | 'amount'>();
   const [formError, setFormError] = useState('');
   const [confirmClientChange, setConfirmClientChange] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -420,6 +424,7 @@ const PaymentEditorPage: React.FC = () => {
     setFormError('');
 
     if (isView || saving) return;
+    fieldError.clear();
     if (isExisting && formData.clientId && resolveId(loadedPayment?.clientId) !== formData.clientId && !confirmClientChange) { setFormError('Confirm the correction to this payment’s client before saving.'); return; }
 
     if (isSplitReceipt) {
@@ -440,18 +445,20 @@ const PaymentEditorPage: React.FC = () => {
     }
 
     if (clientOnly && !formData.description.trim()) {
-      setFormError('Enter a purpose for this client payment.');
+      fieldError.reject('purpose', 'Enter a purpose for this client payment.');
       return;
     }
 
     if ((!formData.clientId && selectedPaymentRequest?.context !== 'standalone_service') || (!clientOnly && !formData.retreatId) || !formData.amount) {
-      setFormError(clientOnly ? 'Select a client and enter the payment amount.' : 'Complete the required client, retreat, and amount fields before saving.');
+      const message = clientOnly ? 'Select a client and enter the payment amount.' : 'Complete the required client, retreat, and amount fields before saving.';
+      if (!formData.amount && !formData.nonCash) fieldError.reject('amount', message);
+      else setFormError(message);
       return;
     }
 
     const displayId = Number(formData.display_id);
     if (!Number.isInteger(displayId) || displayId <= 1000) {
-      setFormError('Payment number must be a whole number greater than 1000.');
+      fieldError.reject('number', 'Payment number must be a whole number greater than 1000.');
       return;
     }
 
@@ -493,7 +500,7 @@ const PaymentEditorPage: React.FC = () => {
       return payment._id !== id && Number(payment.display_id) === displayId && !(formData.nonCash && (payment as any).serviceTransactionKey === 'noncash:' + nonCashKey.current);
     });
     if (duplicate) {
-      setFormError(`Payment number ${displayId} already exists. Save cancelled.`);
+      fieldError.reject('number', `Payment number ${displayId} already exists. Save cancelled.`);
       return;
     }
 
@@ -541,65 +548,101 @@ const PaymentEditorPage: React.FC = () => {
 
   if (isView && !loadedPayment) return <div role="alert" className="p-6 text-red-700">{formError || 'Payment details could not be loaded.'}</div>;
 
-  return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex w-full items-center gap-4 min-w-0 sm:w-auto">
-          <AppleButton
-            variant="secondary"
-            onClick={() => navigate(returnTo || defaultReturnPath)}
-          >
-            <Icon icon={ArrowLeft} className="w-4 h-4" />
-            {returnTo ? 'Back to Booking' : 'Back'}
-          </AppleButton>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-gray-900 whitespace-nowrap">
-              {isView ? 'Payment View' : isEdit ? 'Edit Payment' : 'Add Payment'}
-            </h1>
-            <p className="text-sm text-gray-600">
-              {isView ? 'View payment details' : isEdit ? 'Update payment details' : 'Record a new payment against an invoice'}
-            </p>
+  if (isView && loadedPayment) {
+    return (
+      <div className="p-6 max-w-6xl mx-auto">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex w-full items-center gap-4 min-w-0 sm:w-auto">
+            <AppleButton
+              variant="secondary"
+              onClick={() => navigate(returnTo || defaultReturnPath)}
+            >
+              <Icon icon={ArrowLeft} className="w-4 h-4" />
+              {returnTo ? 'Back to Booking' : 'Back'}
+            </AppleButton>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold text-gray-900 whitespace-nowrap">Payment View</h1>
+              <p className="text-sm text-gray-600">View payment details</p>
+            </div>
           </div>
+          {loadedPayment.sourceScratchpadId && <Link className="rounded border px-4 py-2 text-blue-700" to={`/admin/payments/scratchpad/${resolveId(loadedPayment.sourceScratchpadId)}`}>Source scratchpad receipt {typeof loadedPayment.sourceScratchpadId === 'object' && loadedPayment.sourceScratchpadId.display_id ? `SP-${loadedPayment.sourceScratchpadId.display_id}` : resolveId(loadedPayment.sourceScratchpadId)}</Link>}
+          {loadedPayment.receiptId && <AppleButton variant="secondary" onClick={() => navigate(`/admin/payments/receipts?receiptId=${typeof loadedPayment.receiptId === 'string' ? loadedPayment.receiptId : loadedPayment.receiptId?._id}`)}>Payment receipt and delivery history</AppleButton>}
+          {id && (
+            <AppleButton
+              onClick={() => navigate(`/admin/payments/${id}/edit`, { state: { returnTo: location.pathname } })}
+            >
+              Edit Payment
+            </AppleButton>
+          )}
         </div>
-        {loadedPayment?.sourceScratchpadId && <Link className="rounded border px-4 py-2 text-blue-700" to={`/admin/payments/scratchpad/${resolveId(loadedPayment.sourceScratchpadId)}`}>Source scratchpad receipt {typeof loadedPayment.sourceScratchpadId === 'object' && loadedPayment.sourceScratchpadId.display_id ? `SP-${loadedPayment.sourceScratchpadId.display_id}` : resolveId(loadedPayment.sourceScratchpadId)}</Link>}
-        {isView && loadedPayment?.receiptId && <AppleButton variant="secondary" onClick={() => navigate(`/admin/payments/receipts?receiptId=${typeof loadedPayment.receiptId === 'string' ? loadedPayment.receiptId : loadedPayment.receiptId?._id}`)}>Payment receipt and delivery history</AppleButton>}
-        {isView && id && (
-          <AppleButton
-            onClick={() => navigate(`/admin/payments/${id}/edit`, { state: { returnTo: location.pathname } })}
-          >
-            Edit Payment
-          </AppleButton>
-        )}
-      </div>
 
-      <Card>
-        {isView && loadedPayment ? <><PaymentInvoiceActions key={loadedPayment._id} requestId={resolveId(loadedPayment.paymentRequestId)} clientId={resolveId(loadedPayment.clientId)} onRequestLoaded={setSelectedPaymentRequest} /><PaymentDetailSummary payment={loadedPayment} client={typeof loadedPayment.clientId === 'object' ? loadedPayment.clientId : clients.find(client => client._id === formData.clientId)} booking={typeof loadedPayment.bookingId === 'object' ? loadedPayment.bookingId : bookings.find(booking => booking._id === formData.bookingId)} retreat={typeof loadedPayment.retreatId === 'object' ? loadedPayment.retreatId : retreats.find(retreat => retreat._id === formData.retreatId)} request={selectedPaymentRequest} /><PaymentReceiptPanel key={loadedPayment._id} payment={loadedPayment}/></> : <form onSubmit={handleSubmit} className="space-y-6">
-          {existingNonCashPayment && <div className="my-3 flex flex-wrap gap-3"><Link to={`/admin/payments/${encodeURIComponent(existingNonCashPayment)}`} className="text-blue-700 underline">Review already recorded settlement</Link><button type="button" onClick={async()=>{try{const next=await paymentsApi.getNextDisplayId();clearNonCashSubmissionKey();nonCashKey.current='';setExistingNonCashPayment('');setFormError('');setFormData(current=>({...current,display_id:String(next.data)}));}catch(error){setFormError(apiErrorMessage(error,'Could not prepare a separate delivery. Your current details are retained.'));}}} className="rounded border px-3 py-2">Record a separate new delivery</button></div>}
+        <Card>
+          <PaymentInvoiceActions key={loadedPayment._id} requestId={resolveId(loadedPayment.paymentRequestId)} clientId={resolveId(loadedPayment.clientId)} onRequestLoaded={setSelectedPaymentRequest} />
+          <PaymentDetailSummary payment={loadedPayment} client={typeof loadedPayment.clientId === 'object' ? loadedPayment.clientId : clients.find(client => client._id === formData.clientId)} booking={typeof loadedPayment.bookingId === 'object' ? loadedPayment.bookingId : bookings.find(booking => booking._id === formData.bookingId)} retreat={typeof loadedPayment.retreatId === 'object' ? loadedPayment.retreatId : retreats.find(retreat => retreat._id === formData.retreatId)} request={selectedPaymentRequest} />
+          <PaymentReceiptPanel key={loadedPayment._id} payment={loadedPayment} />
+          <RelatedRecords records={recordRelations(loadedPayment)} />
+        </Card>
+      </div>
+    );
+  }
+
+  const client = clients.find((item) => item._id === formData.clientId);
+  const clientName = client ? [client.firstName, client.lastName].filter(Boolean).join(' ') : '';
+  const money = (value: string | number, currency = formData.currency) => value === '' || !Number.isFinite(Number(value))
+    ? '—' : `${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  const amount = money(formData.amount);
+  const received = isSplitReceipt && receiptTotal > 0 ? money(receiptTotal, loadedPayment?.currency) : amount;
+  const requestRemaining = selectedPaymentRequest?.amountOutstanding ??
+    (selectedPaymentRequest?.requestedAmount != null && selectedPaymentRequest.amountReceived != null
+      ? Math.max(0, selectedPaymentRequest.requestedAmount - selectedPaymentRequest.amountReceived)
+      : undefined);
+  const summary = (
+    <dl>
+      <div><dt>Payment #</dt><dd>{formData.display_id || '—'}</dd></div>
+      <div><dt>Client</dt><dd>{clientName || (formData.clientId ? 'Selected client' : 'Select client')}</dd></div>
+      <div><dt>Linked to</dt><dd>{selectedBooking ? `Booking #${selectedBooking.bookingNumber || selectedBooking._id?.slice(-6)}` : formData.paymentRequestId ? 'Payment request' : clientOnly ? 'Client only' : 'Not linked'}</dd></div>
+      <div className="booking-summary-balance"><dt>Received</dt><dd>{received}</dd></div>
+      {isSplitReceipt && <div><dt>Assigned to client</dt><dd>{money(loadedPayment?.amount ?? '', loadedPayment?.currency)}</dd></div>}
+      {selectedPaymentRequest && requestRemaining != null && <div><dt>Request remaining</dt><dd>{requestRemaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {selectedPaymentRequest.currency}</dd></div>}
+    </dl>
+  );
+
+  return (
+    <EditorPage title={isEdit ? 'Edit Payment' : 'Add Payment'} busy={saving} onCancel={() => navigate(returnTo || defaultReturnPath)}>
+      <form onSubmit={handleSubmit} noValidate className="booking-editor-form">
+        <EditorLayout
+          summaryLabel="Payment summary"
+          summary={summary}
+          compactLabel="Received"
+          compactValue={received}
+          submitLabel={saving ? 'Saving…' : isEdit ? 'Update Payment' : 'Add Payment'}
+          disabled={saving || isIssuedService || Boolean(loadedPayment?.relationshipChangePending)}
+        >
+          {loadedPayment?.sourceScratchpadId && <div className="mb-4"><Link className="rounded border px-4 py-2 text-blue-700" to={`/admin/payments/scratchpad/${resolveId(loadedPayment.sourceScratchpadId)}`}>Source scratchpad receipt {typeof loadedPayment.sourceScratchpadId === 'object' && loadedPayment.sourceScratchpadId.display_id ? `SP-${loadedPayment.sourceScratchpadId.display_id}` : resolveId(loadedPayment.sourceScratchpadId)}</Link></div>}
+          {existingNonCashPayment && <div className="mb-4 flex flex-wrap gap-3"><Link to={`/admin/payments/${encodeURIComponent(existingNonCashPayment)}`} className="text-blue-700 underline">Review already recorded settlement</Link><button type="button" onClick={async()=>{try{const next=await paymentsApi.getNextDisplayId();clearNonCashSubmissionKey();nonCashKey.current='';setExistingNonCashPayment('');setFormError('');setFormData(current=>({...current,display_id:String(next.data)}));}catch(error){setFormError(apiErrorMessage(error,'Could not prepare a separate delivery. Your current details are retained.'));}}} className="rounded border px-3 py-2">Record a separate new delivery</button></div>}
           {formError && (
-            <div role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+            <div role="alert" className="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
               {formError}
             </div>
           )}
           {isSplitReceipt && (
-            <div className="rounded-md border border-blue-300 bg-blue-50 p-4 text-blue-950">
+            <div className="mb-4 rounded-md border border-blue-300 bg-blue-50 p-4 text-blue-950">
               <h2 className="font-semibold">This payment belongs to one joint receipt</h2>
               <p className="mt-1 text-sm">
                 The receipt allocation breakdown is shown on the payment view.
                 {receiptTotal > 0 ? ` The full received payment was ${receiptTotal.toLocaleString()} ${formData.currency}.` : ''}
                 {' '}Changing this allocation's amount or booking with Save is blocked because that would make the receipt totals incorrect.
               </p>
-              {!isView && (
-                <AppleButton
-                  className="mt-3"
-                  onClick={handleUseEntireReceipt}
-                  disabled={reassigningReceipt}
-                >
-                  {reassigningReceipt ? 'Assigning full receipt…' : 'Use entire joint payment for this person'}
-                </AppleButton>
-              )}
+              <AppleButton
+                className="mt-3"
+                onClick={handleUseEntireReceipt}
+                disabled={reassigningReceipt}
+              >
+                {reassigningReceipt ? 'Assigning full receipt…' : 'Use entire joint payment for this person'}
+              </AppleButton>
             </div>
           )}
-          {selectedPaymentRequest?.context === 'standalone_service' && <div className="mb-6 rounded-lg border border-teal-200 bg-teal-50 p-4"><strong>Standalone service · request #{selectedPaymentRequest.invoiceNumber}</strong><p>This payment settles this service request and has no retreat or booking allocation.</p>{isExisting && <p>This financial record is immutable. Use an audited refund to correct a recorded payment.</p>}</div>}
+          {selectedPaymentRequest?.context === 'standalone_service' && <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50 p-4"><strong>Standalone service · request #{selectedPaymentRequest.invoiceNumber}</strong><p>This payment settles this service request and has no retreat or booking allocation.</p>{isExisting && <p>This financial record is immutable. Use an audited refund to correct a recorded payment.</p>}</div>}
           {loadedPayment?.relationshipChangePending && <div role="alert" className="mb-4 rounded border border-amber-300 bg-amber-50 p-4">
             <p>This payment edit was saved, but its linked totals still need refreshing. Finish the saved edit before making more changes.</p>
             <AppleButton className="mt-2" disabled={saving} onClick={async () => {
@@ -609,49 +652,208 @@ const PaymentEditorPage: React.FC = () => {
               finally { setSaving(false); }
             }}>Finish saved payment edit</AppleButton>
           </div>}
-          <fieldset disabled={isView || isIssuedService || loadedPayment?.relationshipChangePending} className="grid grid-cols-1 md:grid-cols-2 gap-6 disabled:opacity-90">
-            {(!loadedPayment?.bookingId && !loadedPayment?.paymentRequestId && selectedPaymentRequest?.context !== 'standalone_service') && <div className="md:col-span-2 rounded-md border border-blue-200 bg-blue-50 p-4">
-              <label className="flex items-center gap-2 font-medium">
-                <input type="checkbox" checked={clientOnly} onChange={event => {
-                  setClientOnly(event.target.checked);
-                  if (event.target.checked) {
-                    setSelectedPaymentRequest(null);
-                    setFormData(prev => ({ ...prev, bookingId: '', retreatId: '', paymentRequestId: '', bookingCurrencyAmount: '', isDeposit: false, isFinalPayment: false }));
-                  }
-                }} />
-                Client payment (no booking yet)
-              </label>
-              <p className="mt-2 text-sm">Record a payment for this client with a clear purpose. No retreat or payment request is needed. You can link it to a booking later.</p>
-              {isEdit && clientOnly && <AppleButton variant="ghost" className="mt-2" onClick={() => setClientOnly(false)}>Link to a booking</AppleButton>}
-            </div>}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Payment Number *</label>
-              <input
-                type="number"
-                min="1001"
-                step="1"
-                value={formData.display_id}
-                onChange={(e) => handleChange('display_id', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-              <p className="mt-1 text-xs text-gray-500">Auto-filled. You can override it, but it must be unique.</p>
-            </div>
+          <fieldset disabled={isIssuedService || Boolean(loadedPayment?.relationshipChangePending)} className="contents">
+            <EditorSection number={1} title="Payer">
+              {(!loadedPayment?.bookingId && !loadedPayment?.paymentRequestId && selectedPaymentRequest?.context !== 'standalone_service') && <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
+                <label className="flex items-center gap-2 font-medium">
+                  <input type="checkbox" checked={clientOnly} onChange={event => {
+                    fieldError.clear();
+                    setClientOnly(event.target.checked);
+                    if (event.target.checked) {
+                      setSelectedPaymentRequest(null);
+                      setFormData(prev => ({ ...prev, bookingId: '', retreatId: '', paymentRequestId: '', bookingCurrencyAmount: '', isDeposit: false, isFinalPayment: false }));
+                    }
+                  }} />
+                  Client payment (no booking yet)
+                </label>
+                <p className="mt-2 text-sm">Record a payment for this client with a clear purpose. No retreat or payment request is needed. You can link it to a booking later.</p>
+                {isEdit && clientOnly && <AppleButton variant="ghost" className="mt-2" onClick={() => setClientOnly(false)}>Link to a booking</AppleButton>}
+              </div>}
 
-            {<div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Payment Request (optional)</label>
-              {isView ? (
-                formData.paymentRequestId ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate(selectedPaymentRequest?.context === 'standalone_service' ? `/admin/payment-requests/services/${formData.paymentRequestId}` : `/admin/payment-requests/${formData.paymentRequestId}`)}
-                    className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-3 py-2 font-semibold text-blue-700 hover:bg-blue-100 hover:underline"
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Client *</label>
+                {isIssuedService || isSplitReceipt || selectedPaymentRequest?.context === 'standalone_service' ? <p>{!formData.clientId && selectedPaymentRequest?.serviceDocument?.client?.name}{clients.find(client => client._id === formData.clientId)?.firstName} {clients.find(client => client._id === formData.clientId)?.lastName}</p> : <SearchableClientSelect
+                  clients={clients}
+                  ariaLabel="Payment client"
+                  selectedClientId={formData.clientId}
+                  onClientSelect={(clientId) => { setSelectedPaymentRequest(null); setClientOnly(true); setConfirmClientChange(false); setBookingNotice(''); setFormData(prev => ({ ...prev, clientId, bookingId: '', retreatId: '', paymentRequestId: '', ...emptyRequestConversion, bookingCurrencyAmount: '', bookingCurrencyExchangeDate: '' })); }}
+                  placeholder="Search client by name, email, or display ID"
+                  className="w-full"
+                />}
+              </div>
+
+              {isEdit && loadedPayment && formData.clientId && resolveId(loadedPayment.clientId) !== formData.clientId && <label className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+                <input type="checkbox" checked={confirmClientChange} onChange={event => setConfirmClientChange(event.target.checked)} />
+                I confirm correcting this payment’s client and updating the previous and new linked totals. The recorded payment amount stays unchanged.
+              </label>}
+
+              {!clientOnly && <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Retreat *</label>
+                <SearchableRetreatSelect
+                  retreats={retreats}
+                  selectedRetreatId={formData.retreatId}
+                  onRetreatSelect={(retreatId) => handleChange('retreatId', retreatId)}
+                  placeholder="Search retreat by name or location"
+                  className="w-full"
+                />
+              </div>}
+            </EditorSection>
+
+            <EditorSection number={2} title="Receipt">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="payment-number">Payment Number *</label>
+                  <input
+                    type="number"
+                    id="payment-number"
+                    min="1001"
+                    step="1"
+                    {...fieldError.props('number')}
+                    value={formData.display_id}
+                    onChange={(e) => handleChange('display_id', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                  {fieldError.message('number')}
+                  <p className="mt-1 text-xs text-gray-500">Auto-filled. You can override it, but it must be unique.</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Date *</label>
+                  <input
+                    type="date"
+                    aria-label="Payment date"
+                    min="2020-01-01"
+                    max="2035-12-31"
+                    value={formData.paymentDate}
+                    onChange={(e) => handleChange('paymentDate', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">{formData.nonCash ? 'Agreed settlement value *' : formData.paymentType === 'refund' ? 'Refund Amount *' : 'Amount *'}</label>
+                  <input
+                    type="number"
+                    min={formData.paymentType === 'refund' ? '0.01' : undefined}
+                    step="0.01"
+                    {...fieldError.props('amount')}
+                    aria-label="Amount"
+                    value={formData.amount}
+                    onChange={(e) => handleChange('amount', e.target.value)}
+                    readOnly={formData.nonCash}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={formData.paymentType === 'refund' ? 'Enter 91.00 — it will be recorded as −91.00' : '0.00'}
+                    required
+                  />
+                  {fieldError.message('amount')}
+                  {formData.paymentType === 'refund' && <p className="mt-1 text-xs text-amber-700">Enter a positive amount. Refunds are automatically saved as negative transactions.</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Currency *</label>
+                  <select
+                    aria-label="Currency"
+                    value={formData.currency}
+                    onChange={(e) => handleChange('currency', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
                   >
-                    Payment request {selectedPaymentRequest?.invoiceNumber || (selectedPaymentRequest?.display_id ? `#${selectedPaymentRequest.display_id}` : `#${formData.paymentRequestId.slice(-8)}`)}
-                  </button>
-                ) : <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-500">No payment request linked</div>
-              ) : (
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                    <option value="CZK">CZK</option>
+                    <option value="PLN">PLN</option><option value="GBP">GBP</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">USD Amount</label>
+                  <input
+                    type="text"
+                    value={usdPreviewLoading ? 'Calculating...' : usdPreview !== null ? `$${usdPreview.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}
+                    readOnly
+                    className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700"
+                    placeholder="Calculated from Revolut rate"
+                  />
+                  {usdPreviewError && <p className="mt-1 text-xs text-red-600">{usdPreviewError}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+                  <select
+                    aria-label="Status"
+                    value={formData.status}
+                    onChange={(e) => handleChange('status', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="pending">{formData.nonCash ? "Promised / pending" : "Pending"}</option>
+                    <option value="completed">{formData.nonCash ? "Accepted / completed" : "Completed"}</option>
+                    <option value="failed">{formData.nonCash ? "Not accepted / returned" : "Failed"}</option>
+                    {!formData.nonCash && <option value="refunded">Refunded</option>}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                  <select
+                    value={formData.paymentType}
+                    onChange={(e) => handleChange('paymentType', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="regular_payment">Regular Payment</option>
+                    <option value="deposit_non_refundable">Deposit (Non-refundable)</option>
+                    <option value="deposit_refundable">Deposit (Refundable)</option>
+                    <option value="balance_payment">Balance Payment</option>
+                    {!formData.nonCash && <option value="refund">Refund</option>}
+                    <option value="adjustment">Adjustment</option>
+                    {!formData.nonCash && <option value="currency_adjustment">Foreign currency balance adjustment</option>}
+                  </select>
+                </div>
+              </div>
+
+              {showBookingCurrencySettlement && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-4">
+                  <h3 className="text-sm font-semibold text-amber-900">Booking currency settlement</h3>
+                  <p className="mt-1 text-xs text-amber-800">
+                    This payment is in {formData.currency}, but the booking is in {bookingCurrency}. The equivalent is calculated automatically using the {exchangeRateProviderLabel} rate.
+                  </p>
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{bookingCurrency} Equivalent</label>
+                      <input
+                        type="text"
+                        value={bookingCurrencyLoading ? 'Calculating...' : formData.bookingCurrencyAmount ? `${formData.bookingCurrencyAmount} ${bookingCurrency}` : ''}
+                        readOnly
+                        className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700"
+                        placeholder={`Calculated automatically in ${bookingCurrency}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Exchange Rate Provider</label>
+                      <div className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-700">
+                        {exchangeRateProviderLabel}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Conversion Date</label>
+                      <input
+                        type="date"
+                        value={formData.bookingCurrencyExchangeDate}
+                        onChange={(e) => handleChange('bookingCurrencyExchangeDate', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </EditorSection>
+
+            <EditorSection number={3} title="Allocation">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Payment Request (optional)</label>
                 <SearchablePaymentRequestSelect
                   selectedPaymentRequestId={formData.paymentRequestId}
                   clientId={formData.clientId || undefined}
@@ -659,312 +861,147 @@ const PaymentEditorPage: React.FC = () => {
                   placeholder="Search request #, invoice, client, or retreat"
                   className="w-full"
                 />
-              )}
-              {selectedPaymentRequest && (
-                <div className="mt-3 rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">
-                  <div className="font-semibold">
-                    Invoice {selectedPaymentRequest.invoiceNumber || `#${selectedPaymentRequest.display_id || 'n/a'}`}
+                {selectedPaymentRequest && (
+                  <div className="mt-3 rounded-md border border-gray-200 bg-white p-3 text-sm text-gray-800">
+                    <div className="font-semibold">
+                      Invoice {selectedPaymentRequest.invoiceNumber || `#${selectedPaymentRequest.display_id || 'n/a'}`}
+                    </div>
+                    <div className="mt-1 grid gap-2 sm:grid-cols-3">
+                      <div>Requested: {selectedPaymentRequest.requestedAmount || '—'} {selectedPaymentRequest.currency}</div>
+                      {requestRemaining != null && <div>Remaining on request: {Number(requestRemaining.toFixed(2))} {selectedPaymentRequest.currency}</div>}<p className="mt-2 text-sm">Record the amount actually received and its own received date. Separate transfers can be recorded against the same request; the invoice amount stays unchanged.</p>
+                      <div>Type: {selectedPaymentRequest.requestType || 'full payment'}</div>
+                      <div>Status: {selectedPaymentRequest.status}</div>
+                    </div>
                   </div>
-                  <div className="mt-1 grid gap-2 sm:grid-cols-3">
-                    <div>Requested: {selectedPaymentRequest.requestedAmount || '—'} {selectedPaymentRequest.currency}</div>
-                    {Number(selectedPaymentRequest.amountReceived) > 0 && <div>Remaining on request: {getPaymentRequestAmount(selectedPaymentRequest)} {selectedPaymentRequest.currency}</div>}<p className="mt-2 text-sm">Record the amount actually received and its own received date. Separate transfers can be recorded against the same request; the invoice amount stays unchanged.</p>
-                    <div>Type: {selectedPaymentRequest.requestType || 'full payment'}</div>
-                    <div>Status: {selectedPaymentRequest.status}</div>
-                  </div>
-                </div>
-              )}
-            </div>}
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Client *</label>
-              {isView || isIssuedService || isSplitReceipt || selectedPaymentRequest?.context === 'standalone_service' ? <p>{!formData.clientId && selectedPaymentRequest?.serviceDocument?.client?.name}{clients.find(client => client._id === formData.clientId)?.firstName} {clients.find(client => client._id === formData.clientId)?.lastName}</p> : <SearchableClientSelect
-                clients={clients}
-                ariaLabel="Payment client"
-                selectedClientId={formData.clientId}
-                onClientSelect={(clientId) => { setSelectedPaymentRequest(null); setClientOnly(true); setConfirmClientChange(false); setBookingNotice(''); setFormData(prev => ({ ...prev, clientId, bookingId: '', retreatId: '', paymentRequestId: '', ...emptyRequestConversion, bookingCurrencyAmount: '', bookingCurrencyExchangeDate: '' })); }}
-                placeholder="Search client by name, email, or display ID"
-                className="w-full"
-              />}
-            </div>
-
-            {isEdit && loadedPayment && formData.clientId && resolveId(loadedPayment.clientId) !== formData.clientId && <label className="md:col-span-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-              <input type="checkbox" checked={confirmClientChange} onChange={event => setConfirmClientChange(event.target.checked)} />
-              I confirm correcting this payment’s client and updating the previous and new linked totals. The recorded payment amount stays unchanged.
-            </label>}
-
-            {!clientOnly && <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Retreat *</label>
-              <SearchableRetreatSelect
-                retreats={retreats}
-                selectedRetreatId={formData.retreatId}
-                onRetreatSelect={(retreatId) => handleChange('retreatId', retreatId)}
-                placeholder="Search retreat by name or location"
-                className="w-full"
-              />
-            </div>}
-
-            {selectedPaymentRequest?.context !== 'standalone_service' && <div className="md:col-span-2">
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <label className="block text-sm font-medium text-gray-700">Link directly to booking {!formData.paymentRequestId && '*'}</label>
-                <span className="text-xs text-gray-500">A payment request is optional; choose the exact booking here.</span>
+                )}
               </div>
-              {formData.clientId ? <SearchableBookingSelect
-                bookings={bookingOptions}
-                clients={clients}
-                retreats={retreats}
-                selectedBookingId={formData.bookingId}
-                onBookingSelect={handleBookingSelect}
-                placeholder="Search booking number, client, or retreat"
-                emptyLabel={formData.paymentRequestId ? 'Booking not created yet' : 'Select the exact booking'}
-              /> : <p className="text-sm text-gray-600">Select a client to see their bookings.</p>}
-              {!isView && formData.clientId && !isSplitReceipt && <div className="mt-3 flex flex-wrap items-center gap-3">
-                {!bookingOptions.length && <p className="text-sm text-gray-600">No bookings for this client yet.</p>}
-                <AppleButton variant="secondary" disabled={!canFinance('finance.bookings')} onClick={openBookingCreation}>Create booking for this client</AppleButton>
-                <p className="text-xs text-gray-500">Your payment draft stays open. Review the booking price separately from the received payment amount.</p>
+
+              {showRequestCurrencySettlement && <RequestCurrencyConversion amount={formData.amount} currency={formData.currency} target={selectedPaymentRequest!.currency} paymentDate={formData.paymentDate} value={formData} onChange={patch => setFormData(current => ({ ...current, ...patch }))} />}
+
+              {selectedPaymentRequest?.context !== 'standalone_service' && <div>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <label className="block text-sm font-medium text-gray-700">Link directly to booking {!formData.paymentRequestId && '*'}</label>
+                  <span className="text-xs text-gray-500">A payment request is optional; choose the exact booking here.</span>
+                </div>
+                {formData.clientId ? <SearchableBookingSelect
+                  bookings={bookingOptions}
+                  clients={clients}
+                  retreats={retreats}
+                  selectedBookingId={formData.bookingId}
+                  onBookingSelect={handleBookingSelect}
+                  placeholder="Search booking number, client, or retreat"
+                  emptyLabel={formData.paymentRequestId ? 'Booking not created yet' : 'Select the exact booking'}
+                /> : <p className="text-sm text-gray-600">Select a client to see their bookings.</p>}
+                {formData.clientId && !isSplitReceipt && <div className="mt-3 flex flex-wrap items-center gap-3">
+                  {!bookingOptions.length && <p className="text-sm text-gray-600">No bookings for this client yet.</p>}
+                  <AppleButton variant="secondary" disabled={!canFinance('finance.bookings')} onClick={openBookingCreation}>Create booking for this client</AppleButton>
+                  <p className="text-xs text-gray-500">Your payment draft stays open. Review the booking price separately from the received payment amount.</p>
+                </div>}
+                {bookingNotice && <p role="status" className="mt-3 rounded border border-green-200 bg-green-50 p-3 text-sm">{bookingNotice}</p>}
+                {selectedBooking && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    Payment will count toward booking #{selectedBooking.bookingNumber || selectedBooking._id?.slice(-6)}
+                  </p>
+                )}
+                {!selectedBooking && formData.paymentRequestId && (
+                  <p className="mt-1 text-xs text-amber-700">No booking linked yet. You can save against this payment request.</p>
+                )}
               </div>}
-              {bookingNotice && <p role="status" className="mt-3 rounded border border-green-200 bg-green-50 p-3 text-sm">{bookingNotice}</p>}
-              {selectedBooking && (
-                <p className="mt-1 text-xs text-gray-500">
-                  Payment will count toward booking #{selectedBooking.bookingNumber || selectedBooking._id?.slice(-6)}
-                </p>
-              )}
-              {!selectedBooking && formData.paymentRequestId && (
-                <p className="mt-1 text-xs text-amber-700">No booking linked yet. You can save against this payment request.</p>
-              )}
-            </div>}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">{formData.nonCash ? 'Agreed settlement value *' : formData.paymentType === 'refund' ? 'Refund Amount *' : 'Amount *'}</label>
-              <input
-                type="number"
-                min={formData.paymentType === 'refund' ? '0.01' : undefined}
-                step="0.01"
-                aria-label="Amount"
-                value={formData.amount}
-                onChange={(e) => handleChange('amount', e.target.value)}
-                readOnly={formData.nonCash}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder={formData.paymentType === 'refund' ? 'Enter 91.00 — it will be recorded as −91.00' : '0.00'}
-                required
-              />
-              {formData.paymentType === 'refund' && <p className="mt-1 text-xs text-amber-700">Enter a positive amount. Refunds are automatically saved as negative transactions.</p>}
-            </div>
+              <div className="flex gap-6">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={formData.isDeposit}
+                    onChange={(e) => handleChange('isDeposit', e.target.checked)}
+                  />
+                  <span className="text-sm text-gray-700">Is Deposit</span>
+                </label>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Currency *</label>
-              <select
-                aria-label="Currency"
-                value={formData.currency}
-                onChange={(e) => handleChange('currency', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="EUR">EUR</option>
-                <option value="USD">USD</option>
-                <option value="CZK">CZK</option>
-                <option value="PLN">PLN</option><option value="GBP">GBP</option>
-              </select>
-            </div>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={formData.isFinalPayment}
+                    onChange={(e) => handleChange('isFinalPayment', e.target.checked)}
+                  />
+                  <span className="text-sm text-gray-700">Is Final Payment</span>
+                </label>
+              </div>
+            </EditorSection>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">USD Amount</label>
-              <input
-                type="text"
-                value={usdPreviewLoading ? 'Calculating...' : usdPreview !== null ? `$${usdPreview.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}
-                readOnly
-                className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700"
-                placeholder="Calculated from Revolut rate"
-              />
-              {usdPreviewError && <p className="mt-1 text-xs text-red-600">{usdPreviewError}</p>}
-            </div>
-
-            {showRequestCurrencySettlement && <RequestCurrencyConversion amount={formData.amount} currency={formData.currency} target={selectedPaymentRequest!.currency} paymentDate={formData.paymentDate} value={formData} onChange={patch => setFormData(current => ({ ...current, ...patch }))} />}
-            {showBookingCurrencySettlement && (
-              <div className="md:col-span-2 rounded-md border border-amber-200 bg-amber-50 p-4">
-                <h3 className="text-sm font-semibold text-amber-900">Booking currency settlement</h3>
-                <p className="mt-1 text-xs text-amber-800">
-                  This payment is in {formData.currency}, but the booking is in {bookingCurrency}. The equivalent is calculated automatically using the {exchangeRateProviderLabel} rate.
-                </p>
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">{bookingCurrency} Equivalent</label>
-                    <input
-                      type="text"
-                      value={bookingCurrencyLoading ? 'Calculating...' : formData.bookingCurrencyAmount ? `${formData.bookingCurrencyAmount} ${bookingCurrency}` : ''}
-                      readOnly
-                      className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700"
-                      placeholder={`Calculated automatically in ${bookingCurrency}`}
-                    />
-                  </div>
+            <EditorSection number={4} title="Evidence">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Exchange Rate Provider</label>
-                  <div className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-gray-700">
-                    {exchangeRateProviderLabel}
-                  </div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method *</label>
+                  <select
+                    aria-label="Payment method"
+                    value={formData.paymentMethod}
+                    disabled={Boolean(loadedPayment?.nonCashSettlement)}
+                    onChange={(e) => setFormData(current => ({ ...current, paymentMethod: e.target.value as typeof current.paymentMethod, nonCash: e.target.value === 'other' && current.nonCash }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="card">Card</option>
+                    <option value="cash">Cash</option>
+                    <option value="paypal">PayPal</option>
+                    <option value="crypto">Crypto</option>
+                    <option value="stripe">Stripe</option>
+                    <option value="wise">Wise</option>
+                    <option value="revolut">Revolut</option>
+                    <option value="other">Other</option>
+                  </select>
                 </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Conversion Date</label>
-                    <input
-                      type="date"
-                      value={formData.bookingCurrencyExchangeDate}
-                      onChange={(e) => handleChange('bookingCurrencyExchangeDate', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Transaction ID</label>
+                  <input
+                    type="text"
+                    value={formData.transactionId}
+                    onChange={(e) => handleChange('transactionId', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Optional transaction reference"
+                  />
                 </div>
               </div>
-            )}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method *</label>
-              <select
-                aria-label="Payment method"
-                value={formData.paymentMethod}
-                disabled={Boolean(loadedPayment?.nonCashSettlement)}
-                onChange={(e) => setFormData(current => ({ ...current, paymentMethod: e.target.value as typeof current.paymentMethod, nonCash: e.target.value === 'other' && current.nonCash }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="card">Card</option>
-                <option value="cash">Cash</option>
-                <option value="paypal">PayPal</option>
-                <option value="crypto">Crypto</option>
-                <option value="stripe">Stripe</option>
-                <option value="wise">Wise</option>
-                <option value="revolut">Revolut</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
+              {formData.paymentMethod === 'other' && <NonCashSettlementFields value={formData} isExisting={isExisting} readOnly={false} disabled={selectedPaymentRequest?.context === 'standalone_service'} onChange={patch => setFormData(current => ({ ...current, ...patch, ...(patch.nonCash ? {paymentMethod:'other', paymentType:'regular_payment',isRefundable:false} as const : {}) }))} />}
 
-            {formData.paymentMethod === 'other' && <NonCashSettlementFields value={formData} isExisting={isExisting} readOnly={isView} disabled={selectedPaymentRequest?.context === 'standalone_service'} onChange={patch => setFormData(current => ({ ...current, ...patch, ...(patch.nonCash ? {paymentMethod:'other', paymentType:'regular_payment',isRefundable:false} as const : {}) }))} />}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Status *</label>
-              <select
-                aria-label="Status"
-                value={formData.status}
-                onChange={(e) => handleChange('status', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="pending">{formData.nonCash ? "Promised / pending" : "Pending"}</option>
-                <option value="completed">{formData.nonCash ? "Accepted / completed" : "Completed"}</option>
-                <option value="failed">{formData.nonCash ? "Not accepted / returned" : "Failed"}</option>
-                {!formData.nonCash && <option value="refunded">Refunded</option>}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Payment Date *</label>
-              <input
-                type="date"
-                aria-label="Payment date"
-                min="2020-01-01"
-                max="2035-12-31"
-                value={formData.paymentDate}
-                onChange={(e) => handleChange('paymentDate', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
-              <select
-                value={formData.paymentType}
-                onChange={(e) => handleChange('paymentType', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="regular_payment">Regular Payment</option>
-                <option value="deposit_non_refundable">Deposit (Non-refundable)</option>
-                <option value="deposit_refundable">Deposit (Refundable)</option>
-                <option value="balance_payment">Balance Payment</option>
-                {!formData.nonCash && <option value="refund">Refund</option>}
-                <option value="adjustment">Adjustment</option>
-                {!formData.nonCash && <option value="currency_adjustment">Foreign currency balance adjustment</option>}
-              </select>
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Transaction ID</label>
-              <input
-                type="text"
-                value={formData.transactionId}
-                onChange={(e) => handleChange('transactionId', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Optional transaction reference"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="payment-purpose">Purpose{clientOnly ? ' *' : ''}</label>
-              <input
-                type="text"
-                id="payment-purpose"
-                required={clientOnly}
-                value={formData.description}
-                onChange={(e) => handleChange('description', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g. Medical exam before booking"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
-              <textarea
-                value={formData.notes}
-                onChange={(e) => handleChange('notes', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                rows={3}
-                placeholder="Additional notes..."
-              />
-            </div>
-
-            <div className="flex gap-6 md:col-span-2">
-              <label className="flex items-center gap-2">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="payment-purpose">Purpose{clientOnly ? ' *' : ''}</label>
                 <input
-                  type="checkbox"
-                  checked={formData.isDeposit}
-                  onChange={(e) => handleChange('isDeposit', e.target.checked)}
+                  type="text"
+                  {...fieldError.props('purpose')}
+                  id="payment-purpose"
+                  required={clientOnly}
+                  value={formData.description}
+                  onChange={(e) => handleChange('description', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="e.g. Medical exam before booking"
                 />
-                <span className="text-sm text-gray-700">Is Deposit</span>
-              </label>
+                {fieldError.message('purpose')}
+              </div>
 
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.isFinalPayment}
-                  onChange={(e) => handleChange('isFinalPayment', e.target.checked)}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                <textarea
+                  value={formData.notes}
+                  onChange={(e) => handleChange('notes', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  rows={3}
+                  placeholder="Additional notes..."
                 />
-                <span className="text-sm text-gray-700">Is Final Payment</span>
-              </label>
-            </div>
+              </div>
+            </EditorSection>
           </fieldset>
 
-          <div className="flex justify-end gap-2 pt-4 border-t">
-            <AppleButton
-              variant="secondary"
-              onClick={() => navigate(returnTo || defaultReturnPath)}
-            >
-              {isView ? 'Back' : 'Cancel'}
-            </AppleButton>
-            {!isView && (
-              <AppleButton
-                type="submit"
-                disabled={saving || isIssuedService || loadedPayment?.relationshipChangePending}
-              >
-                <Icon icon={SaveIcon} className="w-4 h-4" />
-                {saving ? 'Saving…' : isEdit ? 'Update Payment' : 'Add Payment'}
-              </AppleButton>
-            )}
-          </div>
-        </form>}
-        {isExisting && loadedPayment && <RelatedRecords records={recordRelations(loadedPayment)} />}
-        <Modal title="Create booking for this client" open={Boolean(newBookingContext)} footer={null} width={900} destroyOnHidden maskClosable={false} onCancel={() => setNewBookingContext(null)}>
-          {newBookingContext && (isFinanceWorkspace() ? <FinanceBookingCreate initial={newBookingContext} onSaved={bookingCreated}/> : <BookingEditorForm mode="create" initialBookingData={newBookingContext} lockedClientId={newBookingContext.clientId} deferPaymentLinking onCancel={() => setNewBookingContext(null)} onSaved={bookingCreated} submitLabel="Create and select booking" />)}
-        </Modal>
-      </Card>
-    </div>
+          {isExisting && loadedPayment && <RelatedRecords records={recordRelations(loadedPayment)} />}
+        </EditorLayout>
+      </form>
+      <Modal title="Create booking for this client" open={Boolean(newBookingContext)} footer={null} width={900} destroyOnHidden maskClosable={false} onCancel={() => setNewBookingContext(null)}>
+        {newBookingContext && (isFinanceWorkspace() ? <FinanceBookingCreate initial={newBookingContext} onSaved={bookingCreated}/> : <BookingEditorForm mode="create" initialBookingData={newBookingContext} lockedClientId={newBookingContext.clientId} deferPaymentLinking onCancel={() => setNewBookingContext(null)} onSaved={bookingCreated} submitLabel="Create and select booking" />)}
+      </Modal>
+    </EditorPage>
   );
 };
 
