@@ -102,7 +102,11 @@ for(const width of [1440,390]) test(`request marks waiting, paid needing booking
   row=page.getByRole("button",{name:"3100",exact:true}).locator("xpath=ancestor::tr");
   await expect(row.getByRole("link",{name:`Booking #${booking.bookingNumber}`,exact:true})).toBeVisible();
   await expect(row.getByRole("link",{name:"Create booking",exact:true})).toHaveCount(0);
-  await reload();await expect(row.getByText("Booking needed",{exact:true})).toHaveCount(0);
+  await reload();
+  // A missing row also satisfies the negative check while the list is loading.
+  await expect(row.getByRole("link",{name:`Booking #${booking.bookingNumber}`,exact:true})).toBeVisible();
+  await expect(row.getByText("Booking needed",{exact:true})).toHaveCount(0);
+  await proxy.drain();
   expect((await snapshot()).payments).toEqual(saved.payments);expect(errors).toEqual([]);
 });
 test.afterEach(async({page})=>{await page.unrouteAll({behavior:"wait"})});
