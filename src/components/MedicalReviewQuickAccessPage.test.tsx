@@ -60,6 +60,9 @@ describe('MedicalReviewQuickAccessPage', () => {
     render(<MedicalReviewQuickAccessPage />);
     expect(await screen.findByText("This link can't be opened")).toBeInTheDocument();
     expect(screen.getByText('Medical review link is invalid or expired')).toBeInTheDocument();
+    const recovery = screen.getByRole('link', {name:'Open my pending reviews'});
+    expect(recovery).toHaveAttribute('href', '/medical/medical-dashboard');
+    expect(recovery).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(screen.queryByText('No decision yet')).not.toBeInTheDocument();
   });
 

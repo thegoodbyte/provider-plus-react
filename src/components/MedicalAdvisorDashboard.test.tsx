@@ -43,6 +43,30 @@ describe('MedicalAdvisorDashboard (PPVC-1006)', () => {
     expect(screen.getByText('Ben Example')).toBeInTheDocument();
   });
 
+  it('shows all unanswered deliveries when the advisor signs in without a usable link', async () => {
+    mock(useAuth).mockReturnValue({user:{role:'medical_advisor'}});
+    const rows = ['pending','sent','in_review','awaiting_whatsapp','not_sent','pending','sent','pending'].map((status,i) => ({
+      ...requests[0], status, display_id: 1608+i, _id: String(i),
+      advisorAnswer: i===5 ? {decision:'OK'} : null, reviewDecision: i===6 ? 'OK' : null,
+      reviewMethod: i===7 ? 'direct' : 'review_link',
+    }));
+    mock(medicalReviewRequestsApi.getQueue).mockResolvedValue({data:rows});
+    renderPage();
+    await screen.findByText('#1608');
+    for (const id of [1608,1609,1610,1611]) expect(screen.getByText('#'+id)).toBeVisible();
+    for (const id of [1612,1613,1614,1615]) expect(screen.queryByText('#'+id)).toBeNull();
+  });
+
+  it('does not claim the advisor is caught up when the queue fails', async () => {
+    mock(useAuth).mockReturnValue({user:{role:'medical_advisor'}});
+    mock(medicalReviewRequestsApi.getQueue).mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load');
+    expect(screen.queryByText(/caught up/)).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Refresh'}));
+    expect(await screen.findByText('Anna Test')).toBeVisible();
+  });
+
   it('refreshes the queue on demand', async () => {
     renderPage();
     await screen.findByText('Anna Test');

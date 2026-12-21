@@ -102,6 +102,19 @@ const getRetreatLabel = (retreatId: any) => {
 
 type PendingReview = Awaited<ReturnType<typeof medicalReviewRequestsApi.listQuickAccessPending>>['data'][number];
 
+// Leave the capability URL behind. The dashboard requires its own authenticated
+// session and loads only the signed-in user's authorized queue.
+const ReviewRecovery = () => (
+  <div className="mt-5 space-y-3">
+    <p className="text-sm text-gray-700">Open another active review link and choose <strong>All pending reviews</strong>. To reopen this review by link, ask the administrator for a new one.</p>
+    <a href="/medical/medical-dashboard" referrerPolicy="no-referrer"
+      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-800 px-4 py-2 font-semibold text-white hover:bg-indigo-900 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
+      Open my pending reviews
+    </a>
+    <p className="text-sm text-gray-600">Requires an advisor account and password.</p>
+  </div>
+);
+
 const QuickAccessReview: React.FC<{
   displayId: string;
   token: string;
@@ -256,7 +269,7 @@ const QuickAccessReview: React.FC<{
         <AppleButton variant="ghost" type="button" className="min-h-11" onClick={() => setShowQueue(false)}>Back to review</AppleButton>
         <h1 className="my-4 text-2xl font-bold text-gray-900">Pending medical reviews</h1>
         {queueError ? (
-          <p role="alert">Couldn’t open your pending reviews. Ask the administrator to confirm your link is still active.</p>
+          <div><p role="alert">Couldn’t open your pending reviews with this link.</p><ReviewRecovery /></div>
         ) : !queue ? (
           <LoadingSpinner message="Loading pending reviews..." />
         ) : !queue.length ? (
@@ -286,7 +299,7 @@ const QuickAccessReview: React.FC<{
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl text-amber-700">!</div>
           <h1 className="text-xl font-semibold text-gray-900">This link can't be opened</h1>
           <p className="mt-3 text-base text-gray-600">{error || 'Medical review request not found.'}</p>
-          <p className="mt-4 text-sm text-gray-500">Ask the Provider Plus admin to send you a new review link.</p>
+          {targetId === undefined && <ReviewRecovery />}
           {targetId !== undefined && queueButton}
         </div>
       </div>

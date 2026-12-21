@@ -13,7 +13,7 @@ import type { BadgeTone } from './ui';
 
 type ReviewFilter = 'open' | 'all' | 'pending' | 'in_review' | 'needs_resubmission' | 'approved' | 'rejected' | 'caution' | 'completed';
 
-const openStatuses = new Set(['assigned', 'pending', 'in_progress', 'in_review', 'needs_resubmission', 'caution']);
+const openStatuses = new Set(['sent', 'awaiting_whatsapp', 'assigned', 'pending', 'in_progress', 'in_review', 'needs_resubmission', 'caution']);
 const approvedStatuses = new Set(['approved', 'completed']);
 const rejectedStatuses = new Set(['rejected']);
 const needsAttentionStatuses = new Set(['needs_resubmission', 'caution']);
@@ -119,6 +119,7 @@ const MedicalAdvisorDashboard: React.FC = () => {
   const { user } = useAuth();
   const isMedicalAdvisor = user?.role === 'medical_advisor';
   const [requests, setRequests] = useState<MedicalReviewRequest[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ReviewFilter>('pending');
   const [sortBy, setSortBy] = useState<'urgency' | 'requested' | 'due'>('urgency');
@@ -126,10 +127,11 @@ const MedicalAdvisorDashboard: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
       const response = await medicalReviewRequestsApi.getQueue();
       setRequests(response.data || []);
-    } catch (error) {
-      console.error('Error loading medical review queue:', error);
+    } catch {
+      setLoadFailed(true);
       setRequests([]);
     } finally {
       setLoading(false);
@@ -156,6 +158,10 @@ const MedicalAdvisorDashboard: React.FC = () => {
   const visibleRequests = useMemo(() => {
     const filtered = requests.filter((request) => {
       if (filter === 'all') return true;
+      if (isMedicalAdvisor && filter === 'pending') {
+        return ['sent', 'pending', 'in_review', 'awaiting_whatsapp'].includes(request.status)
+          && !request.reviewDecision && !request.advisorAnswer && request.reviewMethod !== 'direct';
+      }
       if (filter === 'open') return openStatuses.has(request.status);
       return request.status === filter;
     });
@@ -166,7 +172,7 @@ const MedicalAdvisorDashboard: React.FC = () => {
       const urgencyOrder = { urgent: 0, high: 1, normal: 2 };
       return urgencyOrder[getUrgency(a)] - urgencyOrder[getUrgency(b)] || daysSince(getRequestedDate(b)) - daysSince(getRequestedDate(a));
     });
-  }, [filter, requests, sortBy]);
+  }, [filter, requests, sortBy, isMedicalAdvisor]);
 
   const openRequest = (request: MedicalReviewRequest) => {
     if (!request._id) return;
@@ -257,7 +263,9 @@ const MedicalAdvisorDashboard: React.FC = () => {
       </Card>
 
       <div className="flex flex-col gap-2">
-        {visibleRequests.length === 0 ? (
+        {loadFailed ? (
+          <p role="alert">Could not load medical reviews. Select Refresh to try again.</p>
+        ) : visibleRequests.length === 0 ? (
           <Card>
             <EmptyState
               icon={<FileText size={28} />}
