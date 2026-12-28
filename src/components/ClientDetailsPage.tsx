@@ -1,3 +1,4 @@
+import { canDefaultPaymentBooking } from './paymentBookingDefaults';
 import ClientContactCard from './ClientContactCard';
 import ClientTagsPanel from './ClientTagsPanel';
 import { Activity, AlertCircle, ArrowLeft, Bell, Calendar, Camera, CheckSquare, DollarSign, Edit2, ExternalLink, Eye, EyeOff, FileText, Heart as HeartIcon, Mail, MapPin, MessageSquare, Plus, Trash2, User } from 'lucide-react';
@@ -368,7 +369,7 @@ const ClientDetailsPage: React.FC = () => {
   const handleCreateDepositPaymentRequest = () => {
     if (!clientId) return;
 
-    const selectedBooking = bookings[0];
+    const selectedBooking = bookings.find(canDefaultPaymentBooking);
     const retreatId = getId(selectedBooking?.retreatId || selectedBooking?.retreat);
     const params = new URLSearchParams({
       clientId,

@@ -196,6 +196,67 @@ describe('PaymentRequestForm', () => {
     expect(screen.getByRole('option', { name: 'Payment' })).toBeInTheDocument();
   });
 
+  describe('returning clients (PPVC-1306)', () => {
+    const next = { ...retreat1, _id: 'next', name: 'Next retreat' };
+    const booking = { _id: 'previous', clientId: client1._id, retreatId: retreat1._id, status: 'confirmed', totalAmount: 1800, amountPaid: 100, currency: 'PLN' };
+    const choose = (field: string, value: string) => fireEvent.change(screen.getByLabelText(field), { target: { value } });
+
+    it('does not default a confirmed booking after its retreat ended', async () => {
+      setUp({ bookings: [{ ...booking, retreatId: { ...retreat1, endDate: '2020-01-01' } }] });
+      view({ paymentRequest: { clientId: client1._id } });
+      await screen.findByText('No active booking found for this client.');
+      expect(screen.getByLabelText('Retreat')).toHaveValue('');
+      expect(screen.getByLabelText('Request Type')).toHaveValue('deposit');
+    });
+
+    it.each([false, true])('detaches an old link before saving a new deposit (explicit booking: %s)', async (explicit) => {
+      setUp({ retreats: [retreat1, next], bookings: [booking] });
+      const { onSave } = view({ paymentRequest: explicit ? {clientId:client1._id, retreatId:retreat1._id, bookingId:booking._id} : {clientId:client1._id} });
+      await screen.findByText(/Active booking defaults loaded/);
+      choose('Retreat', next._id);
+      await screen.findByText('No active booking found for this client.');
+      expect(screen.getByLabelText('Base Booking Price *')).toHaveValue(null);
+      expect(screen.getByLabelText('Requested Amount *')).toHaveValue(null);
+      expect(screen.getByLabelText('Currency *')).toHaveValue('EUR');
+      choose('Base Booking Price *', '1000');
+      await waitFor(() => expect(screen.getByLabelText('Requested Amount *')).toHaveValue(400));
+      fireEvent.submit(screen.getByText('Create Request').closest('form')!);
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+        bookingId: undefined, clientId: client1._id, retreatId: next._id, requestType: 'deposit', requestedAmount: 400,
+      })));
+    });
+
+    it('keeps a retreat chosen before the client even when their active booking is elsewhere', async () => {
+      setUp({ retreats: [retreat1, next], bookings: [booking] });
+      view();
+      await screen.findByLabelText('Retreat');
+      choose('Retreat', next._id);
+      choose('Client', client1._id);
+      await screen.findByText('No active booking found for this client.');
+      expect(screen.getByLabelText('Retreat')).toHaveValue(next._id);
+    });
+
+    it('does not submit an unavailable explicit booking from a mismatched link', async () => {
+      setUp({ retreats: [retreat1, next], bookings: [booking] });
+      const {onSave} = view({paymentRequest:{clientId:client1._id,retreatId:next._id,bookingId:booking._id,fullPriceQuote:1000,requestedAmount:400}});
+      await screen.findByText(/The selected booking is unavailable/);
+      fireEvent.submit(screen.getByText('Create Request').closest('form')!);
+      await screen.findByText(/Verify the linked booking/);
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it('clears the prior client booking even when the next lookup fails', async () => {
+      setUp({ clients: [client1, {...client1,_id:'other'}], bookings: [booking] });
+      view({paymentRequest:{clientId:client1._id}});
+      await screen.findByText(/Active booking defaults loaded/);
+      (bookingsApi.getByClient as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      choose('Client', 'other');
+      await screen.findByText('Unable to load active booking defaults.');
+      expect(screen.getByText('Not linked')).toBeInTheDocument();
+      expect(screen.getByLabelText('Request Type')).toHaveValue('deposit');
+    });
+  });
+
   describe('active booking defaults (PPVC-567)', () => {
     const booking = { _id: 'booking-1', retreatId: 'retreat-1', totalAmount: 5000, amountPaid: 1500, currency: 'PLN', status: 'confirmed', checkInDate: '2026-06-01', bookingType: 'full_retreat' };
 

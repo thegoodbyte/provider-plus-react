@@ -1,3 +1,4 @@
+import { canDefaultPaymentBooking } from './paymentBookingDefaults';
 import EkgRequirementStatus from './EkgRequirementStatus';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -305,7 +306,8 @@ const ClientDetailView: React.FC<ClientDetailViewProps> = ({ clientId, onBack })
   const getBookingFullPrice = (booking: any) => bookingFinancialSummary(booking).price || '';
 
   const handleCreateDepositPaymentRequest = () => {
-    const selectedBooking = clientBookings.find((booking) => getBookingRetreatId(booking) === selectedRetreatId) || clientBookings[0];
+    const eligible = clientBookings.filter(canDefaultPaymentBooking);
+    const selectedBooking = eligible.find((booking) => getBookingRetreatId(booking) === selectedRetreatId) || eligible[0];
     const retreatId = getBookingRetreatId(selectedBooking);
     const params = new URLSearchParams({
       clientId,

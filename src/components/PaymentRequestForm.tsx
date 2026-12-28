@@ -1,3 +1,4 @@
+import { canDefaultPaymentBooking } from './paymentBookingDefaults';
 import { CalendarDays } from 'lucide-react';
 import AppleButton from './AppleButton';
 import { EditorDialog, EditorLayout, EditorPage } from './ui/editor/Editor';
@@ -131,8 +132,12 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
   });
 
   const createsBalance = !isEdit && Boolean(formData.bookingId) && formData.requestType === 'balance';
-  const hasRetreatContext = Boolean(resolveId(paymentRequest?.retreatId));
-  const bookingRetreatScope = hasRetreatContext ? formData.retreatId : '';
+  // Only user/route selections constrain lookups. An automatic suggestion
+  // must not trigger a second lookup or override a later manual selection.
+  const [bookingRetreatScope, setBookingRetreatScope] = useState<string | null>(
+    resolveId(paymentRequest?.retreatId) || null,
+  );
+  const [initialBookingId, setInitialBookingId] = useState<string>(resolveId(paymentRequest?.bookingId));
   const findExistingBalance = (requests: PaymentRequest[]) => requests.find(request =>
     resolveId(request.bookingId) === formData.bookingId && request.requestType === 'balance' && ['pending', 'sent', 'overdue'].includes(request.status || ''),
   );
@@ -185,22 +190,28 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
     loadOptions();
   }, []);
 
-  // A new request for a client should follow their active booking. This keeps
-  // the retreat, quote, balance, and currency aligned with the booking ledger.
   // Editing a payment request must be able to link it to any existing booking,
   // including a booking whose client/retreat was corrected after the request
   // was created. Keep this list independent of the client selector and let the
   // searchable picker narrow it down.
   useEffect(() => {
+    if (!isEdit && !isDuplicate && formData.clientId) return;
+    let active = true;
     bookingsApi.getAllFresh()
-      .then((response) => setBookings((response.data || []).filter((booking: any) =>
-        !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()),
-      )))
-      .catch(() => setBookings([]));
-  }, []);
+      .then((response) => {
+        if (active) setBookings((response.data || []).filter((booking: any) =>
+          !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()),
+        ));
+      })
+      .catch(() => { if (active) setBookings([]); });
+    return () => { active = false; };
+  }, [isEdit, isDuplicate, formData.clientId]);
 
   useEffect(() => {
-    if (isEdit || isDuplicate || !formData.clientId) return;
+    if (isEdit || isDuplicate || !formData.clientId || bookingRetreatScope === '') {
+      setBookingDefaultsLoading(false);
+      return;
+    }
     let active = true;
     setBookingDefaultsLoading(true);
     setBookingDefaultsMessage('');
@@ -213,17 +224,18 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       // booking at another retreat. The usual client-first defaults remain.
       const activeBookings = (bookingsResponse.data || []).filter((booking) =>
         !['cancelled', 'moved', 'declined'].includes(String(booking.status || '').toLowerCase()) &&
-        (!hasRetreatContext || resolveId(booking.retreatId) === bookingRetreatScope),
+        (!booking.clientId || resolveId(booking.clientId) === formData.clientId) &&
+        (!bookingRetreatScope || resolveId(booking.retreatId) === bookingRetreatScope),
       );
       setBookings(activeBookings);
-      if (!activeBookings.length) {
+      const candidates = initialBookingId
+        ? activeBookings.filter(candidate => candidate._id === initialBookingId)
+        : activeBookings.filter(canDefaultPaymentBooking);
+      if (!candidates.length && !initialBookingId) {
         setBookingDefaultsMessage('No active booking found for this client.');
         return;
       }
-      const explicitBookingId = resolveId(paymentRequest?.bookingId);
-      const booking = explicitBookingId && resolveId(paymentRequest?.clientId) === formData.clientId
-        ? activeBookings.find(candidate => candidate._id === explicitBookingId)
-        : [...activeBookings].sort((a, b) => new Date(b.checkInDate || 0).getTime() - new Date(a.checkInDate || 0).getTime())[0];
+      const booking = candidates.sort((a, b) => new Date(b.checkInDate || 0).getTime() - new Date(a.checkInDate || 0).getTime())[0];
       if (!booking) {
         setBookingDefaultsMessage('The selected booking is unavailable. Review the booking before creating a request.');
         return;
@@ -258,25 +270,49 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       if (active) setBookingDefaultsLoading(false);
     });
     return () => { active = false; };
-  }, [formData.clientId, isEdit, isDuplicate, hasRetreatContext, bookingRetreatScope]);
+  }, [formData.clientId, isEdit, isDuplicate, initialBookingId, bookingRetreatScope]);
 
-  // PPVC-?: the active-booking-default fill above is silent and forceful --
-  // it auto-switches request type to "balance" and locks the price to the
-  // client's existing booking, with no way to back out of it. That's wrong
-  // when the admin is actually creating a second, separate booking (a
-  // booster) for a client who already has one -- give them an explicit way
-  // to discard the auto-fill and start a plain deposit request instead.
-  const clearBookingDefaults = () => {
-    setBookings([]);
+  // Detach synchronously: even a failed or delayed lookup must not leave
+  // a previous client's booking or outstanding balance in a new request.
+  const resetBooking = (changes: Partial<typeof formData> = {}) => {
     setBookingDefaultsMessage('');
+    setFormError('');
     setFormData(prev => ({
       ...prev,
       bookingId: '',
-      requestType: 'deposit',
-      fullPriceQuote: '',
-      requestedAmount: '',
+      ...(prev.bookingId && !isDuplicate ? {
+        requestType: prev.requestType === 'balance' ? 'deposit' as const : prev.requestType,
+        consentRequired: prev.requestType === 'balance' || prev.consentRequired,
+        fullPriceQuote: '',
+        requestedAmount: '',
+        currency: 'EUR' as const,
+        accommodationKey: undefined,
+        roomType: 'unspecified' as const,
+        roomAdjustmentType: 'none' as const,
+        roomAdjustmentAmount: 0,
+      } : {}),
+      ...changes,
     }));
-    setDepositOverridden(false);
+    if (formData.bookingId && !isDuplicate) setDepositOverridden(false);
+  };
+
+  const changeSelection = (field: 'clientId' | 'retreatId', value: string) => {
+    if (formData[field] === value) return;
+    const changes = field === 'retreatId'
+      ? { retreatId: value, ceremonyId: '', ceremonyNumber: '' }
+      : {
+          clientId: value,
+          ...(!isEdit && !isDuplicate && formData.bookingId && bookingRetreatScope === null
+            ? { retreatId: '', ceremonyId: '', ceremonyNumber: '' } : {}),
+        };
+    if (isEdit) {
+      setFormData(prev => ({ ...prev, ...changes }));
+      return;
+    }
+    setInitialBookingId('');
+    if (field === 'retreatId') setBookingRetreatScope(value);
+    if (!isDuplicate) setBookings([]);
+    resetBooking(changes);
   };
 
   useEffect(() => {
@@ -391,6 +427,14 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
     setFormError('');
     setInvoiceError('');
 
+    if (!isEdit && !isDuplicate && formData.bookingId && !bookings.some(item =>
+      item._id === formData.bookingId &&
+      (!item.clientId || resolveId(item.clientId) === formData.clientId) &&
+      resolveId(item.retreatId) === formData.retreatId
+    )) {
+      setFormError('Verify the linked booking or clear it before creating a new request.');
+      return;
+    }
     const invoiceNumber = String(formData.invoiceNumber || '').trim();
     if (!invoiceNumber || !formData.clientId || !formData.retreatId || !formData.paymentDate || !formData.requestedAmount || (['deposit', 'payment', 'full_payment'].includes(formData.requestType) && !formData.fullPriceQuote)) {
       setFormError('Please fill in all required fields.');
@@ -576,7 +620,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
               <SearchableClientSelect ariaLabel="Client"
                 clients={clients}
                 selectedClientId={formData.clientId}
-                onClientSelect={(clientId) => handleChange('clientId', clientId)}
+                onClientSelect={(clientId) => changeSelection('clientId', clientId)}
                 placeholder="Search client by display number, name, or email"
                 className="w-full"
               />
@@ -590,7 +634,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
               <SearchableRetreatSelect ariaLabel="Retreat"
                 retreats={retreats}
                 selectedRetreatId={formData.retreatId}
-                onRetreatSelect={(retreatId) => setFormData((prev) => ({ ...prev, retreatId, ceremonyId: '', ceremonyNumber: '' }))}
+                onRetreatSelect={(retreatId) => changeSelection('retreatId', retreatId)}
                 placeholder="Search retreat by name or location"
                 className="w-full"
               />
@@ -615,11 +659,18 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
             <div className="md:col-span-2">
               <label htmlFor="bookingId" className="block text-sm font-medium text-gray-700 mb-2">Link existing booking</label>
               <SearchableBookingSelect
-                bookings={bookings}
+                bookings={isEdit ? bookings : bookings.filter(item =>
+                  (!formData.clientId || resolveId(item.clientId) === formData.clientId) &&
+                  (!formData.retreatId || resolveId(item.retreatId) === formData.retreatId)
+                )}
                 clients={clients}
                 retreats={retreats}
                 selectedBookingId={formData.bookingId}
                 onBookingSelect={(bookingId) => {
+                  if (!isEdit && !bookingId) {
+                    resetBooking();
+                    return;
+                  }
                   const booking = bookings.find((item) => resolveId(item._id) === bookingId);
                   setFormData((prev) => ({
                     ...prev,
@@ -649,7 +700,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
                 {formData.bookingId && (
                   <button
                     type="button"
-                    onClick={clearBookingDefaults}
+                    onClick={() => resetBooking({ requestType: 'deposit', consentRequired: true })}
                     className="text-left text-sm font-semibold text-blue-700 underline hover:text-blue-900"
                   >
                     Not a balance payment — making a new booking (e.g. a booster)? Clear this
