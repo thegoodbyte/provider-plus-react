@@ -11,6 +11,7 @@ import AppleButton from './AppleButton';
 import { buildBookingStepOptions, formatRetreatCalendarDate, getSelectedStepCellTone, isBookingStepComplete, retreatEndDateFromStart, retreatMonthGroup, validateRetreatCreateData } from './RetreatsGrid.helpers';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import './RetreatsListRedesign.css';
+import RetreatYear from './RetreatYear';
 import RetreatHolisticView from './RetreatHolisticView';
 import RetreatReferralsHolisticView from './RetreatReferralsHolisticView';
 import { isCancelledBookingStatus } from './retreatClientVisibility';
@@ -32,7 +33,17 @@ const RetreatsGrid: React.FC = () => {
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [houses, setHouses] = useState<House[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'list' | 'holistic' | 'requirements' | 'referrals'>('list');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const params = new URLSearchParams(location.search);
+  const view = params.get('view');
+  const viewMode = view === 'year' || view === 'referrals' || view === 'holistic' || view === 'requirements' ? view : 'list';
+  const year = /^[1-9]\d{3}$/.test(params.get('year') || '') ? Number(params.get('year')) : new Date().getFullYear();
+  const setViewMode = (mode: string, selectedYear = year) => {
+    const query = new URLSearchParams(location.search);
+    query.set('view', mode);
+    if (mode === 'year') query.set('year', String(selectedYear));
+    navigate({ search: query.toString() });
+  };
   const [isLoadingStepData, setIsLoadingStepData] = useState(false);
   const [retreatMatrices, setRetreatMatrices] = useState<Record<string, { items: BookingFlowItem[]; templates: BookingFlowTemplate[] }>>({});
   const [selectedBookingStepKey, setSelectedBookingStepKey] = useState('');
@@ -75,6 +86,8 @@ const RetreatsGrid: React.FC = () => {
         bookingsApi.getAll(),
         referralsApi.getAll(),
       ]);
+      if (!Array.isArray(retreatsResponse.data)) throw new Error('Missing retreat data');
+      setLoadFailed(false);
       const sortedRetreats = [...(retreatsResponse.data || [])].sort((a, b) => {
         const aTime = a.startDate ? new Date(a.startDate).getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.startDate ? new Date(b.startDate).getTime() : Number.MAX_SAFE_INTEGER;
@@ -85,6 +98,7 @@ const RetreatsGrid: React.FC = () => {
       setReferrals(referralsResponse.data || []);
     } catch (error) {
       console.error('Error fetching retreats:', error);
+      setLoadFailed(true);
       setRetreats([]);
       setBookings([]);
       setReferrals([]);
@@ -92,14 +106,6 @@ const RetreatsGrid: React.FC = () => {
       setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const viewParam = params.get('view');
-    if (viewParam === 'referrals' || viewParam === 'holistic' || viewParam === 'requirements' || viewParam === 'list') {
-      setViewMode(viewParam);
-    }
-  }, [location.search]);
 
   const fetchHouses = async () => {
     try {
@@ -478,6 +484,13 @@ const RetreatsGrid: React.FC = () => {
           >
             Retreat List
           </button>
+          <AppleButton variant="ghost" size="sm"
+            aria-pressed={viewMode === 'year'}
+            onClick={() => setViewMode('year')}
+            className={viewMode === 'year' ? 'is-active' : ''}
+          >
+            Year calendar
+          </AppleButton>
           <button
             type="button"
             onClick={() => setViewMode('holistic')}
@@ -565,7 +578,15 @@ const RetreatsGrid: React.FC = () => {
         </div>
       </div>
 
-      {viewMode === 'referrals' ? (
+      {viewMode === 'year' ? (
+        loadFailed ? (
+          <div role="alert" className="retreat-register-empty">
+            Couldn’t load the retreat calendar. <AppleButton onClick={fetchRetreats}>Retry</AppleButton>
+          </div>
+        ) : (
+          <RetreatYear year={year} onYear={next => setViewMode('year', next)} retreats={retreats} routePrefix={routePrefix} />
+        )
+      ) : viewMode === 'referrals' ? (
         <RetreatReferralsHolisticView
           retreats={retreats.filter((r) => r.status !== 'cancelled')}
           bookings={bookings}

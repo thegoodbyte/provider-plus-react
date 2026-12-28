@@ -1,0 +1,170 @@
+.retreat-register-page .retreat-register-header .retreat-register-tabs {
+  display: flex !important;
+  flex-wrap: wrap;
+}
+.retreat-year {
+  padding: clamp(12px, 2vw, 24px);
+  font-size: 13px;
+  container-type: inline-size;
+  --busy: #185564;
+  --free: #e5f5ed;
+}
+.ry-header,
+.ry-controls,
+.ry-key,
+.ry-entry,
+.ry-layout aside li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ry-controls h2 {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ry-controls button {
+  padding: 8px 10px;
+  min-height: 36px;
+}
+.ry-key {
+  gap: 16px;
+  font-weight: 600;
+}
+.ry-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ry-key span:before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--busy);
+}
+.ry-key span + span:before {
+  background: var(--free);
+  border: 1px solid #98c7b4;
+}
+.ry-note,
+.ry-layout aside p {
+  color: var(--re-colors-muted);
+  font-size: 12px;
+  margin: 10px 0 16px;
+}
+.ry-warning {
+  padding: 12px;
+  background: #fff2d9;
+  margin-bottom: 14px;
+}
+.ry-layout {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: start;
+  gap: 20px;
+}
+.ry-layout aside {
+  width: 245px;
+  flex: none;
+  background: var(--re-colors-subtle);
+  padding: 16px;
+  border-radius: 12px;
+}
+.ry-layout aside ul {
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+}
+.ry-layout aside li {
+  border-bottom: 1px solid var(--re-colors-line);
+  padding: 9px 0;
+  font-variant-numeric: tabular-nums;
+}
+.ry-layout aside strong {
+  color: #136143;
+}
+.ry-months {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: 22px 18px;
+}
+.retreat-year h3 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0 0 6px;
+}
+.ry-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px 1px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ry-days > * {
+  line-height: 26px;
+  border-radius: 4px;
+}
+.ry-days small {
+  color: var(--re-colors-muted);
+  font-size: 11px;
+}
+.ry-free {
+  background: var(--free);
+  color: #224c40;
+}
+.ry-days .ry-busy {
+  background: var(--busy);
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.ry-days a:hover,
+.ry-days a:focus-visible {
+  background: #102e38;
+  text-decoration: underline;
+}
+.ry-days [aria-current="date"] {
+  outline: 2px solid #df8114;
+  outline-offset: -2px;
+}
+.ry-entry {
+  font-size: 12px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.ry-entry a,
+.ry-warning a {
+  color: var(--busy);
+  font-weight: 600;
+  text-decoration: underline;
+}
+@container (max-width:720px) {
+  .ry-layout {
+    flex-direction: column;
+  }
+  .ry-layout aside,
+  .ry-months {
+    width: 100%;
+  }
+  .ry-layout aside ul {
+    max-height: 184px;
+  }
+  .ry-days > * {
+    line-height: 32px;
+  }
+}
+
+@media (min-width: 1400px) and (max-width: 1550px) {
+  .workspace-page
+    .retreat-register-header
+    .retreat-register-tabs
+    :is(button, a) {
+    padding-inline: 5px;
+  }
+}
