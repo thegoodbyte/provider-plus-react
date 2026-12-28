@@ -91,8 +91,8 @@ export default function RetreatYear({
         </div>
       </div>
       <p className="ry-note">
-        Arrival and departure days count as busy. Includes disabled retreats,
-        excludes cancellations and ignores list filters.
+        Arrival and departure days count as busy. Disabled and cancelled
+        retreats are excluded. List filters don’t apply.
       </p>
       {invalid.length > 0 && (
         <div role="alert" className="ry-warning">

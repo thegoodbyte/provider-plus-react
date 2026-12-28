@@ -30,7 +30,7 @@ export function retreatYear(year: number, retreats: Retreat[]) {
   const invalid: Retreat[] = [];
   let count = 0;
   for (const retreat of retreats) {
-    if (retreat.status === "cancelled") continue;
+    if (retreat.disabled || retreat.status === "cancelled") continue;
     const start = ordinal(retreat.startDate),
       end = ordinal(retreat.endDate);
     if (!(start <= end)) {

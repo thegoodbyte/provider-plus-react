@@ -12,6 +12,13 @@ for (const width of [1440, 390])
                 retreatRead.retreat,
                 {
                   ...retreatRead.retreat,
+                  _id: "4",
+                  code: "DISABLED",
+                  disabled: true,
+                  endDate: "2099-01-12",
+                },
+                {
+                  ...retreatRead.retreat,
                   _id: "2",
                   code: "SPRING",
                   startDate: "2099-01-15",
@@ -28,10 +35,18 @@ for (const width of [1440, 390])
             }),
       );
       await page.goto("/admin/retreats?year=2099");
+      await expect(
+        page.getByText("DISABLED", { exact: true }).first(),
+      ).toBeVisible();
       await page.getByPlaceholder("Find retreat or code").fill("SPRING");
       await page.getByRole("button", { name: "Year calendar" }).click();
       const calendar = page.getByRole("region", { name: "Year calendar" });
       await expect(calendar.locator(".ry-month")).toHaveCount(12);
+      await expect(calendar.getByText("DISABLED", { exact: true })).toHaveCount(
+        0,
+      );
+      await expect(calendar.getByText("3 retreats")).toBeVisible();
+      await expect(calendar.getByText("342 days free")).toBeVisible();
       const free = page.getByRole("complementary", { name: "Free time" });
       await expect(free.getByText("9 Jan – 14 Jan")).toBeVisible();
       await expect(free.getByText("6 days", { exact: true })).toBeVisible();
@@ -45,7 +60,9 @@ for (const width of [1440, 390])
       await calendar.screenshot({ path: info.outputPath("calendar.png") });
       await page.getByRole("button", { name: "Next year" }).click();
       await expect(free.getByText("365 days")).toBeVisible();
-      await expect(page.getByText(/current or upcoming retreats/)).toHaveCount(0);
+      await expect(page.getByText(/current or upcoming retreats/)).toHaveCount(
+        0,
+      );
       await page.reload();
       await expect(
         calendar.getByRole("heading", { name: "2100" }),
