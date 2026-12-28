@@ -474,7 +474,7 @@ const RetreatsGrid: React.FC = () => {
       <div className="retreat-register-header">
         <div className="retreat-register-heading">
           <h1>Retreats</h1>
-          <p>{enabledRetreats.length} upcoming · {operationalRetreats.reduce((sum, retreat) => sum + openPlaces(retreat), 0)} places still open{enabledRetreats[0]?.startDate ? ` · next one starts in ${Math.max(0, Math.ceil((new Date(enabledRetreats[0].startDate).getTime() - Date.now()) / 86400000))} days` : ''}</p>
+          {viewMode !== 'year' && <p>{enabledRetreats.length} upcoming · {operationalRetreats.reduce((sum, retreat) => sum + openPlaces(retreat), 0)} places still open{enabledRetreats[0]?.startDate ? ` · next one starts in ${Math.max(0, Math.ceil((new Date(enabledRetreats[0].startDate).getTime() - Date.now()) / 86400000))} days` : ''}</p>}
         </div>
         <div className="retreat-register-tabs">
           <button
@@ -788,6 +788,7 @@ const RetreatsGrid: React.FC = () => {
       </div>
       )}
 
+      {viewMode !== 'year' && <>
       {pastRetreats.length > 0 && (
         <div className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
           <button type="button" onClick={() => setPastRetreatsOpen((open) => !open)} className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-gray-700 hover:bg-gray-50" aria-expanded={pastRetreatsOpen}>
@@ -838,6 +839,7 @@ const RetreatsGrid: React.FC = () => {
           </div>
         </div>
       </div>
+      </>}
 
       {ceremonySetupNotice && <p role="status" className="mb-3 rounded border border-amber-300 bg-amber-50 p-3">{ceremonySetupNotice} Open Ceremonies to review or finish setup.</p>}
       {/* Add Retreat Modal */}

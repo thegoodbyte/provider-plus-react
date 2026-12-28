@@ -45,6 +45,7 @@ for (const width of [1440, 390])
       await calendar.screenshot({ path: info.outputPath("calendar.png") });
       await page.getByRole("button", { name: "Next year" }).click();
       await expect(free.getByText("365 days")).toBeVisible();
+      await expect(page.getByText(/current or upcoming retreats/)).toHaveCount(0);
       await page.reload();
       await expect(
         calendar.getByRole("heading", { name: "2100" }),
