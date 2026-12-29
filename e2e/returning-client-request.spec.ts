@@ -120,7 +120,6 @@ for (const width of [1440, 390])
         await page.goto(
           "/admin/payment-requests/new?clientId=" +
             clientId +
-            "&requestType=deposit" +
             link,
         );
         await expect(
@@ -138,11 +137,21 @@ for (const width of [1440, 390])
         await expect(
           page.getByRole("combobox", { name: "Search and select booking" }),
         ).toHaveValue("");
-        await page.getByLabel("Base Booking Price *").fill("2000");
+        await page.getByLabel("Base Booking Price *").fill("4000");
         await page
           .getByRole("combobox", { name: /^Accommodation/ })
           .selectOption("shared");
-        await expect(page.getByLabel("Requested Amount *")).toHaveValue("800");
+        await expect(page.getByLabel("Requested Amount *")).toHaveValue("1600");
+        await expect(page.getByLabel("Request Type", { exact: true })).toHaveValue("deposit");
+        await expect(page.getByLabel("Final balance plan")).toContainText("2,400");
+        if (width === 390) {
+          await page.getByLabel("Itemize this payment request").check();
+          await page.getByRole("button", { name: "+ Discount" }).click();
+          await page.getByLabel("Item 1 description").fill("Return visit discount");
+          await page.getByPlaceholder("%", { exact: true }).fill("10");
+          await expect(page.getByLabel("Requested Amount *")).toHaveValue("1440");
+          await expect(page.getByLabel("Final balance plan")).toContainText("2,160");
+        }
         await page.screenshot({ path: info.outputPath("return.png") });
         await page
           .getByRole("button", { name: "Create Request", exact: true })
@@ -150,6 +159,7 @@ for (const width of [1440, 390])
         await expect(page).toHaveURL(/\/admin\/payment-requests$/);
         expect(posts).toHaveLength(1);
         expect(posts[0].bookingId).toBeUndefined();
+        expect(posts[0].fullPriceQuote).toBe(width === 390 ? 3600 : 4000);
         const after = await snapshot();
         const created = after.requests.filter(
           (r: any) => !before.requests.some((x: any) => x._id === r._id),
@@ -158,10 +168,18 @@ for (const width of [1440, 390])
         expect(created[0]).toMatchObject({
           clientId,
           retreatId,
-          requestedAmount: 800,
+          requestedAmount: width === 390 ? 1440 : 1600,
           requestType: "deposit",
         });
         expect(created[0].bookingId).toBeFalsy();
+        const savedRequest = await f.models.PaymentRequest.findById(created[0]._id).lean();
+        expect(savedRequest.fullPrice).toBe(width === 390 ? 3600 : 4000);
+        if (width === 390) {
+          expect(savedRequest.lineItems[0]).toMatchObject({
+            amount: -400,
+            discountPercent: 10,
+          });
+        }
         const headers = { Authorization: "Bearer " + f.tokens.admin };
         const invalid = await request.post(url + "/payment-requests", {
           headers,

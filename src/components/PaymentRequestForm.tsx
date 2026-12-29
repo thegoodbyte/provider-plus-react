@@ -360,11 +360,24 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
     };
   }, [formData.requestedAmount, formData.currency]);
 
+  // Keep the stored discount on old invoices until the pricing inputs change.
+  const priceInputs = JSON.stringify([
+    formData.requestType, formData.fullPriceQuote, formData.roomAdjustmentType, formData.roomAdjustmentAmount,
+    lineItems.filter(row => row.type !== 'info').map(row => row.type === 'charge'
+      ? ['charge', row.amount] : [row.discountType, row.discountPercent]),
+  ]);
+  const previousPriceInputs = React.useRef(isEdit || isDuplicate ? priceInputs : null);
+
   useEffect(() => {
     if (!itemized) return;
-    const subtotal = lineItems.filter(item => item.type === 'charge').reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const recalculated = lineItems.map(item => item.type === 'discount' && item.discountType === 'percentage'
-      ? { ...item, amount: -(Math.round(subtotal * Number(item.discountPercent || 0)) / 100) }
+    const reprice = previousPriceInputs.current !== priceInputs;
+    previousPriceInputs.current = priceInputs;
+    const charges = lineItems.filter(item => item.type === 'charge');
+    const subtotal = ['deposit', 'payment', 'full_payment'].includes(formData.requestType)
+      ? calculateBookingTotal(Number(formData.fullPriceQuote), formData.roomAdjustmentType, formData.roomAdjustmentAmount, charges)
+      : calculateBookingTotal(0, 'none', 0, charges);
+    const recalculated = lineItems.map(item => reprice && item.type === 'discount' && item.discountType === 'percentage'
+      ? { ...item, amount: -(Math.round(Math.round(subtotal * 100) * Math.round(Number(item.discountPercent || 0) * 100) / 10000) / 100) }
       : item);
     const changed = recalculated.some((item, index) => item.amount !== lineItems[index].amount);
     const total = formData.requestType === 'deposit'
@@ -372,7 +385,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
       : calculateBookingTotal(Number(formData.fullPriceQuote || 0), formData.roomAdjustmentType, formData.roomAdjustmentAmount, ['payment', 'full_payment'].includes(formData.requestType) ? recalculated : []);
     if (formData.requestType !== 'balance' && (formData.requestType !== 'deposit' || !depositOverridden)) setFormData(prev => ({ ...prev, requestedAmount: String(Math.round(total * 100) / 100) }));
     if (changed) setLineItems(recalculated);
-  }, [itemized, lineItems, formData.requestType, formData.fullPriceQuote, formData.roomAdjustmentType, formData.roomAdjustmentAmount, depositOverridden, planSettings.depositPercentage]);
+  }, [priceInputs, itemized, lineItems, formData.requestType, formData.fullPriceQuote, formData.roomAdjustmentType, formData.roomAdjustmentAmount, depositOverridden, planSettings.depositPercentage]);
 
   useEffect(() => {
     const fullPrice = calculateBookingTotal(Number(formData.fullPriceQuote), formData.roomAdjustmentType, formData.roomAdjustmentAmount, itemized && ['deposit', 'payment', 'full_payment'].includes(formData.requestType) ? lineItems : []);
@@ -390,7 +403,12 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
   }, [formData.fullPriceQuote, formData.requestedAmount, formData.requestType, formData.roomAdjustmentType, formData.roomAdjustmentAmount, itemized, lineItems, depositOverridden, planSettings.depositPercentage]);
 
   const handleChange = (field: string, value: any) => {
-    if(field==='requestType'){setFormData(prev=>({...prev,requestType:value,consentRequired:value==='deposit'}));return;}
+    if (field === 'requestType') {
+      setFormError('');
+      if (value === 'deposit') setDepositOverridden(false);
+      setFormData(prev => ({ ...prev, requestType: value, consentRequired: value === 'deposit' }));
+      return;
+    }
     if (field === 'requestedAmount' && formData.requestType === 'deposit') setDepositOverridden(true);
     if (field === 'status' && value === 'cancelled' && !formData.cancellationReason) {
       setFormData(prev => ({ ...prev, status: value, cancellationReason: 'Client did not pay' }));
@@ -478,6 +496,10 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
         return;
       }
 
+      if (itemized && ['deposit', 'payment', 'full_payment'].includes(formData.requestType) && bookingTotal <= 0) {
+        setFormError('Total booking price must be greater than zero.');
+        return;
+      }
       const selectedBooking = bookings.find((booking) => booking._id === formData.bookingId);
       const fullPriceQuote = (formData.requestType === 'balance' ? Number(formData.fullPriceQuote) : calculateBookingTotal(parseFloat(formData.fullPriceQuote), formData.roomAdjustmentType, formData.roomAdjustmentAmount, itemized && ['deposit', 'payment', 'full_payment'].includes(formData.requestType) ? lineItems : []))
         || Number(selectedBooking?.totalAmount)
@@ -687,7 +709,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
                 }}
                 className="w-full"
               />
-              <p className="mt-1 text-xs text-gray-500">Booking is optional: issue the request and record payment first, then create a booking when the client confirms. Attach the existing request or payment to connect them. Editing this link keeps recorded payments unchanged.</p>
+              <p className="mt-1 text-xs text-gray-500">For a new retreat, choose Deposit without linking a booking. Final balance requests require a booking after the deposit is paid. Attach the existing request or payment to connect them. Editing this link keeps recorded payments unchanged.</p>
             </div>
             {bookingDefaultsLoading && (
               <div className="md:col-span-2 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
@@ -747,7 +769,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
                 required
               >
                 {requestTypes.filter((type) => type.active || type.key === formData.requestType).map((type) => (
-                  <option key={type.key} value={type.key}>{type.label}</option>
+                  <option key={type.key} value={type.key} disabled={type.key === 'balance' && !formData.bookingId && formData.requestType !== 'balance'}>{type.label}</option>
                 ))}
               </select>
             </div>
@@ -956,7 +978,7 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
                 />
                 Itemize this payment request
               </label>
-              <p className="mt-1 text-xs text-gray-500">Add booking adjustments such as discounts or extra services. The invoice amount is shown separately above and is never confused with the total booking price.</p>
+              <p className="mt-1 text-xs text-gray-500">Percentage discounts apply to the room-adjusted booking price plus extra charges. The invoice amount is shown separately above and is never confused with the total booking price.</p>
 
               {itemized && (
                 <div className="mt-4 space-y-3">
@@ -1053,7 +1075,10 @@ const PaymentRequestForm: React.FC<PaymentRequestFormProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setLineItems(current => [...current, { type: 'charge', description: '', amount: 0 }])} className="rounded-md border border-blue-300 px-3 py-2 text-sm text-blue-700">+ Charge</button>
-                      <button type="button" onClick={() => setLineItems(current => [...current, { type: 'discount', description: '', amount: 0, discountType: 'percentage' }])} className="rounded-md border border-blue-300 px-3 py-2 text-sm text-blue-700">+ Discount</button>
+                      <button type="button" onClick={() => setLineItems(current => [
+                        ...(current.length === 1 && current[0].type === 'charge' && !current[0].description && !current[0].amount && !current[0].clientId ? [] : current),
+                        { type: 'discount', description: '', amount: 0, discountType: 'percentage' },
+                      ])} className="rounded-md border border-blue-300 px-3 py-2 text-sm text-blue-700">+ Discount</button>
                       <button type="button" onClick={() => setLineItems(current => [...current, { type: 'info', description: '', amount: 0 }])} className="rounded-md border border-blue-300 px-3 py-2 text-sm text-blue-700">+ Information</button>
                     </div>
                     <div className="text-right text-sm">
