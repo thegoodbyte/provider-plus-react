@@ -8,7 +8,7 @@ for (const width of [1440, 390]) test(`retreat WhatsApp notes show actual respon
   const reviews = [
     { _id:'m1',display_id:1367,clientId:'c1',requestType:'ekg_review',status:'approved',reviewChannel:'whatsapp',whatsappStatus:'responded',whatsappDecision:'OK',reviewNotes:'Advisor response received via WhatsApp' },
     { _id:'m2',display_id:1261,clientId:'c1',requestType:'medications_review',status:'caution',reviewChannel:'whatsapp',whatsappStatus:'responded',whatsappDecision:'caution',reviewNotes:'Advisor response received via WhatsApp: '+response },
-    { _id:'m3',display_id:1380,clientId:'c1',requestType:'liver_panel_review',status:'approved',reviewNotes:'Internal advisor note' },
+    { _id:'m3',display_id:1380,clientId:'c1',requestType:'liver_panel_review',status:'pending',reviewMethod:'review_link',advisorAnswer:{decision:'caution'},reviewNotes:'Internal advisor note' },
   ];
   const original = JSON.stringify(reviews);
   await page.route('**/*', async route => {
@@ -24,6 +24,9 @@ for (const width of [1440, 390]) test(`retreat WhatsApp notes show actual respon
   });
   await page.goto('/admin/retreats/r1/tracking');
   const grid=page.locator('.retreat-medical-grid');
+  const reply = grid.locator('.medical-status-pill:visible').filter({ hasText: 'Needs approval' });
+  await expect(reply.getByRole('img', { name: 'Advisor: Caution' })).toBeVisible();
+  await expect(reply.locator('xpath=ancestor::div[contains(@class,"medical-cell-top")]').getByRole('link')).toHaveAttribute('href', '/admin/medical-review-requests/m3');
   const visibleNotes=grid.locator('.medical-cell-notes:visible');
   await expect(visibleNotes).toHaveCount(3);
   await expect(visibleNotes.filter({hasText:'WA: OK'})).toBeVisible();

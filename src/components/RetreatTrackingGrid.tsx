@@ -1,7 +1,8 @@
 import MedicalDocumentTypeIcon from './MedicalDocumentTypeIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Maximize2, Minimize2, RefreshCw } from 'lucide-react';
+import { isAdvisorReplyAwaitingConfirmation } from "./medicalReviewWorkspace";
+import { CircleCheck, TriangleAlert, CircleX, MessageCircle, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Modal } from 'antd';
 import { bookingFlowApi, bookingsApi, documentRequestsApi, medicalArtifactsApi, medicalReviewRequestsApi } from '../services/api';
 import { Retreat, RetreatClient } from '../types';
@@ -47,6 +48,28 @@ const getStageToneClass = (cell: RetreatMedicalCell) => {
   if (cell.decisionTone === 'red') return 'medical-cell-red';
   return 'medical-cell-neutral';
 };
+
+const advisorOutcomes = {
+  OK: [CircleCheck, 'Approved', '#15803d'],
+  caution: [TriangleAlert, 'Caution', '#92400e'],
+  'NOT OK': [CircleX, 'Denied', '#b91c1c'],
+  more_info_needed: [MessageCircle, 'More information needed', '#92400e'],
+  WONT_DO: [MessageCircle, 'Declined to review', '#475569'],
+} as const;
+
+function advisorStatus(review: RetreatMedicalCell['review']) {
+  if (!review || !isAdvisorReplyAwaitingConfirmation(review)) return null;
+  const decision = review.advisorAnswer?.decision;
+  const [Icon, label, color] = advisorOutcomes[decision as keyof typeof advisorOutcomes]
+    || [MessageCircle, 'Replied', '#475569'];
+  const description = `Advisor: ${label}`;
+  return (
+    <span className="inline-flex items-center gap-1" title={description}>
+      <Icon size={15} strokeWidth={2.5} color={color} role="img" aria-label={description} aria-hidden={false} />
+      Needs approval
+    </span>
+  );
+}
 
 const getStageStatusLabel = (cell: RetreatMedicalCell) => {
   if (cell.status === 'missing') return 'Missing';
@@ -186,7 +209,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
               <span className="medical-cell-empty">No MRR yet</span>
             )}
           </div>
-          <span className={`medical-status-pill ${toneClass}`}>{getStageStatusLabel(cell)}</span>
+          <span className={`medical-status-pill ${toneClass}`}>{advisorStatus(cell.review) || getStageStatusLabel(cell)}</span>
         </div>
 
         <div className="medical-cell-subline">
@@ -309,7 +332,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
                       </Link>
                       <span className="text-xs font-semibold uppercase text-gray-500">{index === 0 ? 'Latest' : `Previous ${index}`}</span>
                     </div>
-                    <div className="mt-1 text-sm text-gray-700">{review.reviewDecision || review.decision || review.status || 'Pending'}</div>
+                    <div className="mt-1 text-sm text-gray-700">{advisorStatus(review) || review.reviewDecision || review.decision || review.status || 'Pending'}</div>
                     <div className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{review.reviewNotes || review.overallNotes || review.medicalStaffNotes || 'No review notes.'}</div>
                   </div>
                 ))}

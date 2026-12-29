@@ -35,6 +35,28 @@ describe('RetreatTrackingGrid MRR actions', () => {
     (bookingFlowApi.getItems as jest.Mock).mockResolvedValue({ data: [] });
   });
 
+  it.each([['OK', 'Approved'], ['caution', 'Caution'], ['NOT OK', 'Denied']])(
+    'marks the advisor response %s as provisional until confirmed', async (decision, label) => {
+      const review = {
+        _id: 'review-ekg', clientId: 'client-1', artifactIds: ['artifact-ekg'],
+        requestType: 'ekg_review', status: 'pending', reviewMethod: 'review_link',
+        advisorAnswer: { decision, notes: 'Private draft' },
+      };
+      const list = medicalReviewRequestsApi.getAll as jest.Mock;
+      list.mockResolvedValueOnce({ data: [review] });
+      const grid = <MemoryRouter><RetreatTrackingGrid retreatId="retreat-1" /></MemoryRouter>;
+      const view = render(grid);
+      const icons = await screen.findAllByRole('img', { name: 'Advisor: ' + label });
+      expect(icons[0].parentElement).toHaveTextContent('Needs approval');
+      expect(screen.queryByText('Private draft')).toBeNull();
+      view.unmount();
+      list.mockResolvedValueOnce({ data: [{ ...review, status: 'approved', reviewDecision: 'OK' }] });
+      render(grid);
+      await screen.findAllByText('OK');
+      expect(screen.queryByText('Needs approval')).toBeNull();
+    },
+  );
+
   it('prints the loaded snapshot without mutations, preserves full notes and restores fullscreen/focus', async () => {
     const print = jest.spyOn(window, 'print').mockImplementation(() => {});
     render(<MemoryRouter><RetreatTrackingGrid retreatId="retreat-1" /></MemoryRouter>);
