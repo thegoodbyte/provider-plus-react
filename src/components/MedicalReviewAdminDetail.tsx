@@ -118,6 +118,15 @@ export default function MedicalReviewAdminDetail({
     }
   };
   const answer = request.advisorAnswer;
+  const advisorHandoff = (
+    <MedicalAdvisorHandoff
+      request={request}
+      role={role}
+      advisors={advisors}
+      onSaved={onSaved}
+      hideMethodControls
+    />
+  );
   const events = [
     {
       label: "Document submitted",
@@ -294,13 +303,7 @@ export default function MedicalReviewAdminDetail({
               <p>Choose and save a review method to continue.</p>
             ) : (
               <>
-                <MedicalAdvisorHandoff
-                  request={request}
-                  role={role}
-                  advisors={advisors}
-                  onSaved={onSaved}
-                  hideMethodControls
-                />
+                {!answer && advisorHandoff}
                 <MrrWhatsappDownloadButton
                   requestId={request._id!}
                   requestNumber={request.display_id}
@@ -318,6 +321,7 @@ export default function MedicalReviewAdminDetail({
                 ] || answer.decision}
               </strong>
               <p>{answer.notes}</p>
+              {advisorHandoff}
               {answer.fileReviews?.map((file, index) => (
                 <p key={index}>
                   {file.fileName || file.fileKey || "Document"}:{" "}

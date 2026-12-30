@@ -22,9 +22,9 @@ it('keeps failed saves truthful and awaiting WhatsApp separate from canonical re
  await waitFor(()=>expect(screen.getByRole('button',{name:'Mark sent to advisor'})).toBeEnabled());fireEvent.click(screen.getByRole('button',{name:'Mark sent to advisor'}));expect(await screen.findByRole('alert')).toBeVisible();expect(screen.getByText('Created / Ready to send')).toBeVisible();
  expect(advisorHasResult({...request,status:'awaiting_whatsapp',whatsappStatus:'awaiting_response'})).toBe(false);
 });
-it('shows canonical caution/more-info/declined results and locks handoff controls after a result',()=>{
+it('shows canonical caution/more-info/declined results and locks handoff controls after a result',async()=>{
  render(<MedicalAdvisorHandoff request={{...request,status:'caution',reviewDecision:'caution'}} role="admin" advisors={[]} onSaved={jest.fn()}/>);
- expect(medicalReviewRequestsApi.getAccessLinks).not.toHaveBeenCalled();expect(screen.getByText('Result received — caution')).toBeVisible();expect(screen.getByRole('combobox')).toBeDisabled();expect(screen.queryByRole('button',{name:'Mark sent to advisor'})).not.toBeInTheDocument();
+ expect(await screen.findByText(/No active review link/)).toBeVisible();expect(screen.getByText('Result received — caution')).toBeVisible();expect(screen.getByRole('combobox')).toBeDisabled();expect(screen.queryByRole('button',{name:'Mark sent to advisor'})).not.toBeInTheDocument();
 });
 it('offers the existing canonical reply form only after an explicit WhatsApp handoff',()=>{
  render(<MedicalAdvisorHandoff request={{...request,advisorResponseMethod:'whatsapp_reply',advisorDeliveryStatus:'sent'}} role="admin" advisors={[]} onSaved={jest.fn()}/>);
@@ -75,4 +75,33 @@ it('disables sent again when the generated link expires while the popup remains 
   expect(screen.getByRole('button',{name:'Mark sent to advisor'})).toBeDisabled();
   expect(screen.queryByRole('button',{name:'Copy review link'})).not.toBeInTheDocument();
  }finally{jest.useRealTimers();}
+});
+
+it.each([{advisorAnswer:{decision:'rejected'}},{status:'rejected',reviewDecision:'rejected'},{status:'approved',reviewDecision:'approved'}])('copies an answered review without changing it %j',async result=>{
+ (medicalReviewRequestsApi.getAccessLinks as jest.Mock).mockResolvedValue({data:[activeLink]});
+ render(<MedicalAdvisorHandoff request={{...request,...result}} role="admin" advisors={[]} onSaved={jest.fn()}/>);
+ const field=await screen.findByLabelText('Advisor review link') as HTMLInputElement;
+ expect(field.value).toBe(activeLink.url);
+ const copy=screen.getByRole('button',{name:'Copy review link'});
+ fireEvent.click(copy);
+ expect(await screen.findByText('Review link copied.')).toBeVisible();
+ expect(navigator.clipboard.writeText).toHaveBeenCalledWith(activeLink.url);
+ (navigator.clipboard.writeText as jest.Mock).mockRejectedValueOnce(new Error('blocked'));
+ fireEvent.click(copy);
+ await screen.findByText(/Copy the selected link manually/);
+ expect(field.selectionEnd).toBe(activeLink.url.length);
+ expect(field.selectionStart).toBe(0);
+ expect(medicalReviewRequestsApi.createAccessLink).not.toHaveBeenCalled();
+ expect(medicalReviewRequestsApi.updateAdvisorHandoff).not.toHaveBeenCalled();
+});
+it('replaces an expired link only on request after a decline',async()=>{
+ (medicalReviewRequestsApi.getAccessLinks as jest.Mock).mockResolvedValue({data:[{...activeLink,status:'expired'}]});
+ (medicalReviewRequestsApi.createAccessLink as jest.Mock).mockResolvedValue({data:{...activeLink,url:activeLink.url+'2'}});
+ render(<MedicalAdvisorHandoff request={{...request,status:'rejected',reviewDecision:'rejected'}} role="admin" advisors={[]} onSaved={jest.fn()}/>);
+ await screen.findByText(/review link has expired/);
+ expect(screen.queryByLabelText('Advisor review link')).toBeNull();
+ expect(medicalReviewRequestsApi.createAccessLink).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Generate review link'}));
+ expect(await screen.findByLabelText('Advisor review link')).toHaveValue(activeLink.url+'2');
+ expect(medicalReviewRequestsApi.updateAdvisorHandoff).not.toHaveBeenCalled();
 });
