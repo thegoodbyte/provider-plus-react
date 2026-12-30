@@ -148,16 +148,18 @@ it('navigates across page boundaries in the active ordering',async()=>{
  await screen.findByText('Receipt 26 of 26'); expect(screen.getByRole('button',{name:'Next receipt'})).toBeDisabled(); expect(screen.getByRole('button',{name:'Previous receipt'})).toBeEnabled();
 });
 
-it('exposes account/reference inputs and keeps phone plus optional transaction ID on failed capture',async()=>{
+it('omits account/reference inputs and keeps phone plus optional transaction ID on failed capture',async()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'New receipt'}));
- expect(screen.getByLabelText('Receiving account (optional)')).toBeVisible();
- expect(screen.getByLabelText('Reference (optional)')).toBeVisible();
+ expect(screen.queryByLabelText('Receiving account (optional)')).not.toBeInTheDocument();
+ expect(screen.queryByLabelText('Reference (optional)')).not.toBeInTheDocument();
  expect(screen.getByLabelText('Transaction ID (optional)')).not.toBeRequired();
  fireEvent.change(screen.getByLabelText('Phone number (optional)'),{target:{value:'+420 777 123 456'}});
  fireEvent.change(screen.getByLabelText('Amount received'),{target:{value:'42.00'}});
  api.create.mockRejectedValue(new Error('Timeout'));fireEvent.click(screen.getByRole('button',{name:'Save receipt'}));
  await screen.findByRole('alert');
- expect(api.create).toHaveBeenCalledWith(expect.objectContaining({account:'',externalId:'',phone:'+420 777 123 456'}));
+ expect(api.create.mock.calls[0][0]).not.toHaveProperty('account');
+ expect(api.create.mock.calls[0][0]).not.toHaveProperty('reference');
+ expect(api.create).toHaveBeenCalledWith(expect.objectContaining({externalId:'',phone:'+420 777 123 456'}));
  expect(screen.getByLabelText('Phone number (optional)')).toHaveValue('+420 777 123 456');
 });
 it('finds request by client or number and fills its relationships without reconciling automatically',async()=>{
@@ -404,6 +406,9 @@ it('keeps receipt fields and client/PR together on failed edit and sends one ato
  render(<MemoryRouter initialEntries={['/admin/payments/scratchpad/receipt/edit']}><PaymentScratchpadPage/></MemoryRouter>);
  const picker=await screen.findByLabelText('Payment request (optional)',{exact:true});fireEvent.change(picker,{target:{value:'request'}});fireEvent.change(screen.getByLabelText('Notes (optional)'),{target:{value:'Keep matching'}});fireEvent.click(screen.getByRole('button',{name:'Save receipt',exact:true}));
  await screen.findByRole('alert');expect(picker).toHaveValue('request');expect(screen.getByLabelText('Receipt client (optional)')).toHaveValue('client');expect(screen.getByLabelText('Notes (optional)')).toHaveValue('Keep matching');
+ expect(screen.queryByLabelText(/Receiving account|^Reference \(optional\)/)).toBeNull();
+ expect(api.edit.mock.calls[0][1]).not.toHaveProperty('account');
+ expect(api.edit.mock.calls[0][1]).not.toHaveProperty('reference');
  expect(api.edit).toHaveBeenCalledTimes(1);expect(api.edit).toHaveBeenCalledWith('receipt',expect.objectContaining({revision:0,notes:'Keep matching',matchingDetails:{clientId:'client',paymentRequestId:'request'}}));expect(api.reconcile).not.toHaveBeenCalled();
 });
 

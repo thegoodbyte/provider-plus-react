@@ -36,7 +36,7 @@ const errorText = (e: any) => {
   const message = e?.response?.data?.message;
   return Array.isArray(message) ? message.join(' ') : message || 'Could not save or load this information. Your form values are retained; please retry.';
 };
-const blankForm = () => ({ captureKey: crypto.randomUUID(), receivedDate: new Date().toLocaleDateString('en-CA'), amount: '', currency: 'PLN', provider: 'csob', account: '', payer: '', phone: '', externalId: '', reference: '', requestNumber: '', notes: '', matchingDetails: {clientId:'',paymentRequestId:''} });
+const blankForm = () => ({ captureKey: crypto.randomUUID(), receivedDate: new Date().toLocaleDateString('en-CA'), amount: '', currency: 'PLN', provider: 'csob', payer: '', phone: '', externalId: '', requestNumber: '', notes: '', matchingDetails: {clientId:'',paymentRequestId:''} });
 const defaultFilters = { from: '', to: '', provider: '', account: '', currency: '', search: '', status: 'unassigned', sort: 'date-desc' };
 const historyFields: Record<string,string> = { receivedDate: 'Received date', amountMinor: 'Amount (minor units)', currency: 'Currency', provider: 'Provider', account: 'Account', payer: 'Payer', phone: 'Phone number', externalId: 'Transaction ID', reference: 'Reference', requestNumber: 'Request hint', notes: 'Notes', matchedClientId: 'Client', matchedPaymentRequestId: 'Payment request', matchedBookingId: 'Booking', status: 'Status', reason: 'Reason', message: 'Result' };
 function SearchableSelect({ id, value, options, placeholder, onChange }: { id: string; name: string; value: string; options: Array<{id:string;label:string;sublabel?:string}>; placeholder: string; onChange: (id:string)=>void }) {
@@ -351,7 +351,7 @@ export default function PaymentScratchpadPage() {
 
     {isEdit && selected?.status === 'converted' && Number(selected.amount)>=0 && !selected.paymentMissing && <section className="space-y-4" aria-label="Correct this receipt">
       <h2 className="text-lg font-semibold">Correct this receipt</h2>
-      <p className="text-sm text-slate-600">Correct the date, amount or currency with one reason. Money is saved first, then the date. If either step fails, completed changes remain saved; retry finishes the remaining correction. Allocation stays unchanged. Use Edit receipt details above for payer, provider, account and transaction information.</p>
+      <p className="text-sm text-slate-600">Correct the date, amount or currency with one reason. Money is saved first, then the date. If either step fails, completed changes remain saved; retry finishes the remaining correction. Allocation stays unchanged. Use Edit receipt details above for payer, provider and transaction information.</p>
       {selected.dateCorrectionError && <p role="alert">{selected.dateCorrectionError}</p>}
       {selected.amountCurrencyCorrectionError && <p role="alert">{selected.amountCurrencyCorrectionError}</p>}
       <form onSubmit={saveCorrection} onChange={()=>setDirty(true)} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
@@ -369,7 +369,6 @@ export default function PaymentScratchpadPage() {
       <label>Amount received<input className={fieldClass} inputMode="decimal" pattern="-?[0-9]+(\.[0-9]{1,2})?" required value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} placeholder="5100.00" /></label>
       <label>Currency<select className={fieldClass} value={form.currency} onChange={e => setForm({ ...form, currency: e.target.value, matchingDetails:{...form.matchingDetails,paymentRequestId:''} })}>{currencies.map(c => <option key={c}>{c}</option>)}</select></label>
       <label>Provider<select className={fieldClass} value={form.provider} onChange={e => setForm({ ...form, provider: e.target.value })}>{Object.entries(providers).map(([key, name]) => <option value={key} key={key}>{name}</option>)}</select></label>
-      <label>Receiving account (optional)<input className={fieldClass} maxLength={150} value={form.account} onChange={e=>setForm({...form,account:e.target.value})}/></label><label>Reference (optional)<input className={fieldClass} maxLength={500} value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
       {(['payer', 'externalId', 'phone', 'requestNumber'] as const).map((key, index) => <label key={key}>{['Payer name (optional)', 'Transaction ID (optional)', 'Phone number (optional)', 'Payment request number (optional)'][index]}<input className={fieldClass} type={key === 'phone' ? 'tel' : 'text'} maxLength={key === 'requestNumber' ? 100 : key === 'phone' ? 50 : 200} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}
       <label className="sm:col-span-2">Notes (optional)<textarea className={fieldClass} maxLength={4000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
       {editing && selected?.status !== 'excluded' && <ScratchpadEditMatching clients={clients} requests={requests} currency={form.currency} value={form.matchingDetails} onChange={matchingDetails=>{setForm({...form,matchingDetails});setDirty(true);}} />}
