@@ -15,8 +15,8 @@ for (const viewport of [{width:1365,height:1000},{width:390,height:844}]) test(`
   });
   const marker=`Phone-${viewport.width}-${Date.now()}`;
   await page.goto('/admin/payments/scratchpad/new');
-  await expect(page.getByLabel('Receiving account (optional)')).toBeVisible();
-  await expect(page.getByLabel('Reference (optional)')).toBeVisible();
+  await expect(page.getByLabel('Receiving account (optional)')).toHaveCount(0);
+  await expect(page.getByLabel('Reference (optional)')).toHaveCount(0);
   await expect(page.getByLabel('Transaction ID (optional)')).not.toHaveAttribute('required','');
   await page.getByLabel('Amount received').fill('51.00');
   await page.getByLabel('Payer name (optional)').fill(marker);
