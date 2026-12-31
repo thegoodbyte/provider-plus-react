@@ -251,7 +251,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
         </p>}
         <div className="medical-cell-links">
           {canChange && cell.requirementItemId && cell.bookingId && (
-            <button type="button" className="medical-cell-mini-link" disabled={!!requestingKey || saving}
+            <AppleButton variant="ghost" size="sm" type="button" className="medical-cell-mini-link" disabled={!!requestingKey || saving}
               onClick={() => {
                 setReason('');
                 setChangeError('');
@@ -260,7 +260,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
                   restore: !!cell.exceptionReason });
               }}>
               {cell.exceptionReason ? 'Require again' : 'Mark not required'}
-            </button>
+            </AppleButton>
           )}
           {!reviewId && artifactId ? (
             <Link
@@ -366,11 +366,11 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
             </label>}
           {changeError && <p role="alert" className="text-red-700">{changeError}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" disabled={saving} onClick={() => setChange(null)}>Cancel</button>
-            <button type="submit" className="rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50"
+            <AppleButton variant="secondary" type="button" disabled={saving} onClick={() => setChange(null)}>Cancel</AppleButton>
+            <AppleButton type="submit"
               disabled={saving || (!change.restore && !reason.trim())}>
               {saving ? 'Saving…' : change.restore ? 'Restore requirement' : 'Save exception'}
-            </button>
+            </AppleButton>
           </div>
         </form>}
       </Modal>
