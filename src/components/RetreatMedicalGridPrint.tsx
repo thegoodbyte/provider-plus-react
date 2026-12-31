@@ -167,11 +167,12 @@ export default function RetreatMedicalGridPrint({
                 <tr className={long ? "medical-print-long-row" : "medical-print-short-row"}>
                   <th scope="row">Medical results</th>
                   {cells.map((cell, i) => <td key={data.rows[i].key}>
-                    <Status tone={cell.decisionTone}>{cell.status === "missing" ? "Missing" : cell.status === "artifact_only" ? "Artifact only" : cell.decisionLabel || (cell.status === "pending" ? "Pending" : "Reviewed")}</Status>
+                    <Status tone={cell.decisionTone}>{cell.status === "not_required" ? "Not required" : cell.status === "missing" ? "Missing" : cell.status === "artifact_only" ? "Artifact only" : cell.decisionLabel || (cell.status === "pending" ? "Pending" : "Reviewed")}</Status>
                     <div>{cell.reviewLabel || "No MRR yet"}</div>
                     {cell.artifact && <div>Artifact #{cell.artifact.display_id || cell.artifact._id?.slice(-6) || "unavailable"}</div>}
                     <div>Submitted {cell.submittedAt || "-"}</div>
                     <p className="retreat-medical-print-notes">{cell.notes?.trim() || "No notes yet."}</p>
+                    {cell.exceptionReason && <div>Not required · {cell.exceptionReason}</div>}
                     {cell.documentRequestedAt && <div>Requested {cell.documentRequestedAt}</div>}
                   </td>)}
                 </tr>

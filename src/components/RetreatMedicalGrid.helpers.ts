@@ -36,7 +36,9 @@ export interface RetreatMedicalClientColumn {
 }
 
 export interface RetreatMedicalCell {
-  status: 'missing' | 'artifact_only' | 'pending' | 'reviewed';
+  requirementItemId?: string;
+  exceptionReason?: string;
+  status: 'not_required' | 'missing' | 'artifact_only' | 'pending' | 'reviewed';
   artifact?: MedicalArtifact | null;
   review?: MedicalReviewRequest | null;
   artifactLabel?: string;
@@ -337,9 +339,21 @@ export const buildRetreatMedicalGridData = (
       }
 
       const flowItemKey = stageBookingFlowItemKey[stage.key];
-      const flowItem = bookingId ? bookingFlowItems.find((item) => getObjectId(item.bookingId) === bookingId && item.key === flowItemKey) : undefined;
+      const legacyKey = stage.key === 'ekg' ? 'entry_ekg_received' : stage.key === 'liver' ? 'entry_liver_panel_received' : undefined;
+      const candidates = bookingId ? bookingFlowItems.filter(item => getObjectId(item.bookingId) === bookingId &&
+        (item.key === flowItemKey || (legacyKey && item.key === legacyKey))) : [];
+      const flowItem = candidates.find(item => item.status === 'waived') || candidates.find(item => item.key === flowItemKey) || candidates[0];
+
+      const automatic = !flowItem && booking?.bookingType === 'booster' && stage.key !== 'medications';
+      const waived = flowItem?.status === 'waived';
+      const exceptionReason = automatic ? 'Booster booking' : waived
+        ? (flowItem as BookingFlowItem & { medicalException?: { reason?: string } }).medicalException?.reason || 'Previously waived'
+        : undefined;
+      if (exceptionReason && status === 'missing') status = 'not_required';
 
       return {
+        requirementItemId: flowItem && (waived || ['pending', 'scheduled', 'sent'].includes(flowItem.status)) ? flowItem._id : undefined,
+        exceptionReason,
         status,
         artifact,
         review,

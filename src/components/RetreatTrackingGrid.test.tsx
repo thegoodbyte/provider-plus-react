@@ -4,12 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import RetreatTrackingGrid from './RetreatTrackingGrid';
 import { ceremoniesApi, bookingFlowApi, bookingsApi, documentRequestsApi, medicalArtifactsApi, medicalReviewRequestsApi } from '../services/api';
 
+jest.mock('../context/AuthContext', () => ({ useAuth: () => ({user: { role: 'admin' }}) }));
 jest.mock('../services/api', () => ({
   ceremoniesApi: { getByRetreat: jest.fn(), getParticipants: jest.fn() },
   bookingsApi: { getByRetreatWithDetails: jest.fn() },
   medicalArtifactsApi: { getAll: jest.fn() },
   medicalReviewRequestsApi: { getAll: jest.fn(), getByArtifacts: jest.fn() },
-  bookingFlowApi: { getItems: jest.fn() },
+  bookingFlowApi: { changeMedicalRequirement: jest.fn(), getItems: jest.fn() },
   documentRequestsApi: { requestMissingDocument: jest.fn() },
 }));
 jest.mock('antd', () => ({ Modal: ({ open, children }: any) => open ? <div>{children}</div> : null }));
@@ -33,6 +34,31 @@ describe('RetreatTrackingGrid MRR actions', () => {
     }] });
     (medicalReviewRequestsApi.getByArtifacts as jest.Mock).mockResolvedValue({ data: [] });
     (bookingFlowApi.getItems as jest.Mock).mockResolvedValue({ data: [] });
+  });
+
+  it('requires a reason and restores only the selected booking step', async () => {
+    (medicalArtifactsApi.getAll as jest.Mock).mockResolvedValue({data:[]});
+    (medicalReviewRequestsApi.getAll as jest.Mock).mockResolvedValue({data:[]});
+    const step = { _id:'step', bookingId:'booking-1', key:'ekg_received', status:'pending' };
+    const getItems = bookingFlowApi.getItems as jest.Mock;
+    getItems.mockResolvedValue({data:[step]});
+    render(<MemoryRouter><RetreatTrackingGrid retreatId="retreat-1" /></MemoryRouter>);
+    fireEvent.click((await screen.findAllByText('Mark not required'))[0]);
+    const reason = screen.getByLabelText('Reason for this booking');
+    fireEvent.change(reason, {target:{value:'   '}});
+    expect(screen.getByText('Save exception')).toBeDisabled();
+    fireEvent.change(reason, {target:{value:'  Second retreat  '}});
+    getItems.mockResolvedValue({data:[{...step,status:'waived',medicalException:{reason:'Second retreat'}}]});
+    fireEvent.click(screen.getByText('Save exception'));
+    await screen.findAllByText('Second retreat');
+    expect(bookingFlowApi.changeMedicalRequirement).toHaveBeenCalledWith('booking-1','step',false,'Second retreat');
+    expect(screen.getAllByText('Request from client')).toHaveLength(4);
+    fireEvent.click(screen.getAllByText('Require again')[0]);
+    getItems.mockResolvedValue({data:[step]});
+    fireEvent.click(screen.getByText('Restore requirement'));
+    await screen.findAllByText('Mark not required');
+    expect(bookingFlowApi.changeMedicalRequirement).toHaveBeenLastCalledWith('booking-1','step',true,undefined);
+    expect(documentRequestsApi.requestMissingDocument).not.toHaveBeenCalled();
   });
 
   it.each([['OK', 'Approved'], ['caution', 'Caution'], ['NOT OK', 'Denied']])(

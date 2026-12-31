@@ -64,7 +64,7 @@ export const useBookingRequirements = ({ bookingId, clientId, retreatId, refresh
     finally { setLibraryDocumentsLoading(false); }
   }, [bookingId, libraryDocumentsLoaded, libraryDocumentsLoading]);
   const rows = useMemo(() => buildBookingRequirementRows(items, artifacts, libraryArtifacts, documents, libraryDocuments, reviews).map(row => row.key !== 'ekg' ? row : {
-    ...row, required:ekg.projection?.required!==false, satisfied:!!ekg.projection?.satisfied, uploaded:!!ekg.projection?.latestEvidence,
+    ...row, required:ekg.projection?.state!=='waived' && ekg.projection?.required!==false, satisfied:!!ekg.projection?.satisfied, uploaded:!!ekg.projection?.latestEvidence,
     reviewed:!!ekg.projection && ['accepted','caution','declined','correction_needed'].includes(ekg.projection.state),
     canonicalLabel:ekg.loading?'Loading EKG status…':ekg.projection?.label||'Status unavailable', canonicalState:ekg.projection?.state||'unavailable',
     latestArtifact:ekg.projection?.latestEvidence ? libraryArtifacts.find(a=>a._id===ekg.projection!.latestEvidence!.id) : undefined,

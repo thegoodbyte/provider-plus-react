@@ -1856,6 +1856,12 @@ export const bookingFlowApi = {
     cacheService.clearPattern('booking-flow:');
     return api.post<BookingFlowItem>('/booking-flow/items', data);
   },
+  changeMedicalRequirement: async (bookingId: string, itemId: string, required: boolean, reason?: string) => {
+    const response = await api.patch(`/booking-flow/bookings/${bookingId}/items/${itemId}/medical-requirement`,
+      { required, reason }, { suppressGlobalError: true } as any);
+    cacheService.clearPattern('booking-flow:');
+    return response;
+  },
   updateItem: (id: string, data: Partial<BookingFlowItem>) => {
     cacheService.clearPattern('booking-flow:');
     return api.patch<BookingFlowItem>(`/booking-flow/items/${id}`, data);

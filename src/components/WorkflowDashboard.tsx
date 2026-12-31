@@ -140,7 +140,7 @@ const getMedicalRequirementLabel = (state: BookingMedicalReviewRequirement['stat
     case 'rejected':
       return 'Rejected';
     default:
-      return ({uploaded:'Uploaded',awaiting_review:'Awaiting review',accepted:'Accepted',correction_needed:'Correction needed',declined:'Declined',expired:'Expired',validity_unknown:'Test date needs confirmation',waived:'Waived',not_applicable:'Not applicable'} as Record<string,string>)[state] || state;
+      return ({uploaded:'Uploaded',awaiting_review:'Awaiting review',accepted:'Accepted',correction_needed:'Correction needed',declined:'Declined',expired:'Expired',validity_unknown:'Test date needs confirmation',waived:'Not required',not_applicable:'Not applicable'} as Record<string,string>)[state] || state;
   }
 };
 
@@ -176,7 +176,7 @@ const WorkflowDashboard: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadBookingMedicalRequirements = async (bookingIdValue?: string): Promise<BookingMedicalReviewRequirement[]> => {
+  const loadBookingMedicalRequirements = async (bookingIdValue?: string, summary: WorkflowMedicalRequirement[] = []): Promise<BookingMedicalReviewRequirement[]> => {
     if (!bookingIdValue) {
       return [
         { type: 'ekg', label: 'EKG', state: 'unavailable' },
@@ -195,6 +195,8 @@ const WorkflowDashboard: React.FC = () => {
 
       return Promise.all(sections.map(async (section) => {
         if(section.type==='ekg') return {...section,state:canonical?.data?.state||'unavailable',projection:canonical?.data};
+        const requirement = summary.find(item => item.type === section.type);
+        if (requirement && ['waived', 'not_applicable'].includes(requirement.state)) return requirement;
         const artifact = artifacts
           .filter((item) => item.artifactType === section.type && item.status !== 'voided')
           .sort((a, b) => artifactDate(b) - artifactDate(a))[0];
@@ -283,7 +285,7 @@ const WorkflowDashboard: React.FC = () => {
           ? { requirements: (await clientRequirementsApi.getByClientAndRetreat(clientId, retreatId, inlineErrors)).data || [] }
           : tab === 'payments'
             ? { payments: (await paymentsApi.getByClientAndRetreat(clientId, retreatId, inlineErrors)).data || [] }
-            : { medicalRequirements: await loadBookingMedicalRequirements(selectedBooking._id) };
+            : { medicalRequirements: await loadBookingMedicalRequirements(selectedBooking._id, selectedBooking.medicalRequirements) };
         if (current) setDetailRecords({ bookingId: selectedBooking._id, tab, requirements: [], payments: [], error: Boolean(result.medicalRequirements?.some(item => item.state === 'unavailable')), ...result });
       } catch {
         if (current) setDetailRecords({ bookingId: selectedBooking._id, tab, requirements: [], payments: [], error: true });
@@ -603,7 +605,7 @@ const WorkflowDashboard: React.FC = () => {
                     <div>
                       <div className="workflow-booking-sub">Medical</div>
                       <Badge tone={PILL_TONE[row.unavailable.some(label => /Medical|documents/.test(label)) ? 'unknown' : row.medicalRequirements.every((item) => ['approved','accepted','waived','not_applicable','caution'].includes(item.state)) ? 'ready' : row.medicalRequirements.some((item) => item.state === 'missing' || item.state === 'rejected') ? 'blocked' : 'attention']}>
-                        {row.unavailable.some(label => /Medical|documents/.test(label)) ? 'Unable to load' : row.medicalRequirements.every((item) => ['approved','accepted','waived','not_applicable','caution'].includes(item.state)) ? 'Approved' : 'Incomplete'}
+                        {row.unavailable.some(label => /Medical|documents/.test(label)) ? 'Unable to load' : row.medicalRequirements.every((item) => ['approved','accepted','waived','not_applicable','caution'].includes(item.state)) ? (row.medicalRequirements.some(item => ['waived','not_applicable'].includes(item.state)) ? 'Requirements met' : 'Approved') : 'Incomplete'}
                       </Badge>
                     </div>
                     <div>

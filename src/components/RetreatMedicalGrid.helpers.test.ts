@@ -339,3 +339,17 @@ describe('compact WhatsApp notes in the retreat medical grid', () => {
     expect(getRetreatMedicalNotes({ ...review, reviewNotes:note })).toBe('WA: '+note.trim());
   });
 });
+
+it('separates booster exclusions from per-booking waivers for a returning client', () => {
+  const data = buildRetreatMedicalGridData([
+    { _id: 'a', bookingNumber: 1, clientId: 'returner', bookingType: 'booster' },
+    { _id: 'b', bookingNumber: 2, clientId: 'returner' },
+    { _id: 'c', bookingNumber: 3, clientId: 'returner' },
+  ] as any, [], [], {}, [
+    { _id: 'step', bookingId: 'b', key: 'ekg_received', status: 'waived', medicalException: { reason: 'Second retreat' } },
+  ] as any);
+  expect(data.rows[0].cells.map(cell => cell.exceptionReason)).toEqual(['Booster booking', 'Second retreat', undefined]);
+  expect(data.rows[1].cells.map(cell => cell.status)).toEqual(['not_required','missing','missing']);
+  expect(data.rows[2].cells.every(cell => cell.status === 'missing')).toBe(true);
+  expect(data.totals.missing).toBe(6);
+});

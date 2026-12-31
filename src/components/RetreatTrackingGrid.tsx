@@ -1,3 +1,4 @@
+import { useAuth } from '../context/AuthContext';
 import MedicalDocumentTypeIcon from './MedicalDocumentTypeIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -72,6 +73,7 @@ function advisorStatus(review: RetreatMedicalCell['review']) {
 }
 
 const getStageStatusLabel = (cell: RetreatMedicalCell) => {
+  if (cell.status === 'not_required') return 'Not required';
   if (cell.status === 'missing') return 'Missing';
   if (cell.status === 'artifact_only') return 'Artifact only';
   if (cell.status === 'pending') return cell.decisionLabel || 'Pending';
@@ -84,6 +86,12 @@ const getCellNotes = (cell: RetreatMedicalCell) => {
 };
 
 const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) => {
+  const { user } = useAuth();
+  const canChange = user?.role === 'admin' || user?.role === 'medical_staff';
+  const [change, setChange] = useState<{ bookingId: string; itemId: string; title: string; restore: boolean } | null>(null);
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [changeError, setChangeError] = useState('');
   const location = useLocation();
   const routePrefix = getLocationPrefix(location.pathname);
   const [gridData, setGridData] = useState<RetreatMedicalGridData | null>(null);
@@ -176,6 +184,24 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
     return () => { requestVersion.current += 1; };
   }, [fetchGridData]);
 
+  useEffect(() => { setChange(null); }, [retreatId]);
+
+  const saveRequirement = async () => {
+    if (!change || saving || !canChange || (!change.restore && !reason.trim())) return;
+    setSaving(true);
+    setChangeError('');
+    const version = requestVersion.current;
+    try {
+      await bookingFlowApi.changeMedicalRequirement(change.bookingId, change.itemId, change.restore, change.restore ? undefined : reason.trim());
+      setChange(null);
+      if (version === requestVersion.current) await fetchGridData();
+    } catch (error) {
+      setChangeError(apiErrorMessage(error, 'Could not save this requirement. Refresh and retry.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const summaryCards = useMemo(() => {
     if (!gridData) return [];
 
@@ -220,7 +246,22 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
           {notes}
         </div>
 
+        {cell.exceptionReason && <p className="break-words text-sm font-medium">
+          {cell.status !== 'not_required' && 'Not required · '}{cell.exceptionReason}
+        </p>}
         <div className="medical-cell-links">
+          {canChange && cell.requirementItemId && cell.bookingId && (
+            <button type="button" className="medical-cell-mini-link" disabled={!!requestingKey || saving}
+              onClick={() => {
+                setReason('');
+                setChangeError('');
+                setChange({ bookingId: cell.bookingId!, itemId: cell.requirementItemId!,
+                  title: `${client.clientName} · Booking #${client.bookingNumber} · ${stageKey === 'ekg' ? 'EKG' : stageKey === 'liver' ? 'Liver panel' : 'Medication form'}`,
+                  restore: !!cell.exceptionReason });
+              }}>
+              {cell.exceptionReason ? 'Require again' : 'Mark not required'}
+            </button>
+          )}
           {!reviewId && artifactId ? (
             <Link
               to={`/${routePrefix}/medical-review-requests/new?artifactId=${encodeURIComponent(artifactId)}`}
@@ -246,7 +287,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
               </button>
               {cell.documentRequestedAt && <span className="medical-cell-mini-muted">Requested {cell.documentRequestedAt}</span>}
             </div>
-          ) : (
+          ) : cell.exceptionReason ? null : (
             <span className="medical-cell-mini-muted">Upload an artifact before creating an MRR</span>
           )}
           {(cell.reviews.length > 1 || cell.artifacts.length > 1) && (
@@ -312,6 +353,27 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
     <div className={`retreat-medical-grid${isFullscreen ? ' medical-grid-fullscreen' : ''}`}>
       {printSnapshot?.retreatId === retreatId && <RetreatMedicalGridPrint {...printSnapshot} onClose={() => setPrintSnapshot(null)} />}
       <Toast toast={toast} onDismiss={dismissToast} />
+      <Modal open={!!change} title={change?.restore ? 'Require again' : 'Mark not required'}
+        footer={null} onCancel={() => !saving && setChange(null)} zIndex={11000}>
+        {change && <form className="space-y-4" onSubmit={event => { event.preventDefault(); void saveRequirement(); }}>
+          <p className="font-semibold">{change.title}</p>
+          <p>This changes only this booking. Files and medical decisions stay unchanged.</p>
+          {change.restore ? <p>The previous requirement status will be restored and reminders may resume.</p> :
+            <label className="block">Reason for this booking
+              <textarea required maxLength={500} rows={3} value={reason} disabled={saving}
+                placeholder="For example, returning for a second retreat"
+                className="mt-1 block w-full rounded border p-2" onChange={event => setReason(event.target.value)} />
+            </label>}
+          {changeError && <p role="alert" className="text-red-700">{changeError}</p>}
+          <div className="flex justify-end gap-3">
+            <button type="button" disabled={saving} onClick={() => setChange(null)}>Cancel</button>
+            <button type="submit" className="rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50"
+              disabled={saving || (!change.restore && !reason.trim())}>
+              {saving ? 'Saving…' : change.restore ? 'Restore requirement' : 'Save exception'}
+            </button>
+          </div>
+        </form>}
+      </Modal>
       <Modal
         title={historyView ? `${historyView.clientName} · ${historyView.stage} history` : 'Medical history'}
         open={Boolean(historyView)}
