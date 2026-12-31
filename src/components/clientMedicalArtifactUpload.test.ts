@@ -61,7 +61,7 @@ describe('clientMedicalArtifactUpload helpers', () => {
       { _id: 'other-client', clientId: 'client-2', artifactType: 'ekg', documentType: 'EKG', documentStage: 'entry', receivedAt: '2026-08-02' } as any,
       { _id: 'voided', clientId: 'client-1', artifactType: 'ekg', documentType: 'EKG', documentStage: 'entry', status: 'voided', receivedAt: '2026-08-03' } as any,
       { _id: 'ceremony', clientId: 'client-1', artifactType: 'ceremony_ekg', documentType: 'EKG', documentStage: 'in_ceremony', receivedAt: '2026-08-04' } as any,
-    ], 'client-1', 'ekg', 'EKG');
+    ], 'client-1', 'ekg');
 
     expect(artifacts.map((artifact) => artifact._id)).toEqual(['new', 'old']);
   });
@@ -79,4 +79,13 @@ describe('clientMedicalArtifactUpload helpers', () => {
     expect(result).toHaveLength(2);
     expect(result[0].files?.[0]?.fileName).toBe('ekg.pdf');
   });
+});
+
+it('counts corrected uploads only once and retains separately uploaded files', () => {
+  const rows: any[] = [
+    { _id: 'first', clientId: 'a', artifactType: 'ekg', documentType: 'Liver' },
+    { _id: 'second', clientId: 'a', artifactType: 'liver_panel', documentType: 'Liver' },
+  ];
+  expect(getClientEntryMedicalArtifacts(rows, 'a', 'ekg')).toEqual([]);
+  expect(getClientEntryMedicalArtifacts(rows, 'a', 'liver_panel')).toEqual(rows);
 });

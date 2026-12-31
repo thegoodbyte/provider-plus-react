@@ -109,3 +109,10 @@ it("shows missing-source information to staff and keeps artifact navigation out 
   mount({ ...base, artifactIds: ["source-a"] }, jest.fn(), "medical_advisor");
   expect(screen.queryByRole("link", { name: /Original artifact/ })).not.toBeInTheDocument();
 });
+
+it("distinguishes the corrected document from the original review", () => {
+  mount({ ...base, requestType: "ekg_review", artifactIds: [
+    { _id: "source", artifactType: "ekg", documentType: "Liver" },
+  ] });
+  expect(screen.getByText("Current document: Liver Panel. Original review: EKG.")).toBeVisible();
+});

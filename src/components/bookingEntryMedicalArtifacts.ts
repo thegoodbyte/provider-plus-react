@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import { MedicalArtifact } from '../types';
 
 export type EntryMedicalType = 'ekg' | 'liver_panel';
@@ -5,6 +6,8 @@ export type EntryMedicalType = 'ekg' | 'liver_panel';
 const normalized = (value: unknown) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
 
 export const entryMedicalType = (artifact: MedicalArtifact): EntryMedicalType | undefined => {
+  const resolved = effectiveArtifactType(artifact);
+  if (resolved === 'ekg' || resolved === 'liver_panel') return resolved;
   const values = [artifact.artifactType, artifact.documentType, artifact.data?.artifactType, artifact.data?.documentType, artifact.title]
     .map(normalized);
   if (values.some(value => value === 'ekg' || value === 'ecg' || value.includes('electrocardiogram'))) return 'ekg';

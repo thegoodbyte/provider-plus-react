@@ -1469,7 +1469,7 @@ const ClientDetailsPage: React.FC = () => {
                     </h3>
                     {(() => {
                       // Find entry EKG artifacts from medical artifacts
-                      const entryEkgArtifacts = getClientEntryMedicalArtifacts(medicalArtifacts, clientId || '', 'ekg', 'EKG');
+                      const entryEkgArtifacts = getClientEntryMedicalArtifacts(medicalArtifacts, clientId || '', 'ekg');
 
                       const latestEkg = entryEkgArtifacts[0];
                       const hasEkg = !!latestEkg;
@@ -1480,7 +1480,7 @@ const ClientDetailsPage: React.FC = () => {
                             <p className="text-xs text-gray-600">Booking-specific EKG status is shown above. These are stored file records.</p>
                             {latestEkg && (
                               <>
-                                <div><dt className="text-xs text-gray-600">Medical review:</dt><dd><ArtifactReviewStatus artifactId={latestEkg._id} state={artifactReviews} /></dd></div>
+                                <div><dt className="text-xs text-gray-600">Medical review:</dt><dd><ArtifactReviewStatus artifact={latestEkg} artifactId={latestEkg._id} state={artifactReviews} /></dd></div>
 
                                 <div className="flex justify-between">
                                   <dt className="text-xs text-gray-600">Received:</dt>
@@ -1555,7 +1555,7 @@ const ClientDetailsPage: React.FC = () => {
                     </h3>
                     {(() => {
                       // Find entry Liver Panel artifacts from medical artifacts
-                      const entryLiverArtifacts = getClientEntryMedicalArtifacts(medicalArtifacts, clientId || '', 'liver_panel', 'Liver');
+                      const entryLiverArtifacts = getClientEntryMedicalArtifacts(medicalArtifacts, clientId || '', 'liver_panel');
 
                       const latestLiver = entryLiverArtifacts[0];
                       const hasLiver = !!latestLiver;
@@ -1575,7 +1575,7 @@ const ClientDetailsPage: React.FC = () => {
                             </div>
                             {latestLiver && (
                               <>
-                                <div><dt className="text-xs text-gray-600">Medical review:</dt><dd><ArtifactReviewStatus artifactId={latestLiver._id} state={artifactReviews} /></dd></div>
+                                <div><dt className="text-xs text-gray-600">Medical review:</dt><dd><ArtifactReviewStatus artifact={latestLiver} artifactId={latestLiver._id} state={artifactReviews} /></dd></div>
                                 <div className="flex justify-between">
                                   <dt className="text-xs text-gray-600">Received:</dt>
                                   <dd className="text-xs font-medium">

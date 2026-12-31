@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import MedicalArtifactDocumentViewer from './MedicalArtifactDocumentViewer';
 import QuickMrrClientIdentity from './QuickMrrClientIdentity';
 import MedicalDocumentTypeIcon from './MedicalDocumentTypeIcon';
@@ -364,6 +365,8 @@ const MedicalArtifactDetailPage: React.FC = () => {
     try {
       const response = await medicalArtifactsApi.update(id, {
         ...form,
+        ...(artifact && ['ekg', 'liver_panel'].includes(artifact.artifactType || '') && form.documentStage === 'entry' && ['EKG', 'Liver'].includes(form.documentType)
+          ? { artifactType: effectiveArtifactType({ ...artifact, ...form }) } : {}),
         bookingId: form.bookingId || undefined,
         ceremonyNumber: isCeremonyStage && form.ceremonyNumber ? Number(form.ceremonyNumber) : undefined,
       });
@@ -404,7 +407,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
       setQuickMrrGroups(groups.data || []);
       setQuickMrrTypes(types.data || []);
       const matchingGroup = (groups.data || []).find((group) => getObjectId(group.retreatId as any) === getObjectId(artifact?.retreatId as any)) || groups.data?.[0];
-      setQuickMrr({ requestType: reviewTypeByArtifact(artifact?.artifactType || 'other'), documentStage: artifact?.documentStage || '', advisorId: advisors.some((item) => item._id === savedAdvisor) ? savedAdvisor : advisors.length === 1 ? advisors[0]._id || '' : '', groupId: matchingGroup?._id || '', notifyClient: true });
+      setQuickMrr({ requestType: reviewTypeByArtifact(artifact ? effectiveArtifactType(artifact) : 'other'), documentStage: artifact?.documentStage || '', advisorId: advisors.some((item) => item._id === savedAdvisor) ? savedAdvisor : advisors.length === 1 ? advisors[0]._id || '' : '', groupId: matchingGroup?._id || '', notifyClient: true });
       setQuickMrrOpen(true);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Unable to load the quick MRR form.');
@@ -468,7 +471,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
 
   const handleDeleteArtifact = async () => {
     if (!id || !artifact?._id) return;
-    const label = `#${artifact.display_id || artifact._id.slice(-6)} ${artifact.title || getArtifactTypeLabel(artifact.artifactType)}`;
+    const label = `#${artifact.display_id || artifact._id.slice(-6)} ${artifact.title || getArtifactTypeLabel(effectiveArtifactType(artifact))}`;
     const confirmed = window.confirm(`Delete medical artifact ${label}? This removes the artifact record from Provider Plus.`);
     if (!confirmed) return;
 
@@ -550,7 +553,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
   const detailItems = [
     { label: 'Title', value: artifact.title || '-' },
     { label: 'Description', value: artifact.description || '-' },
-    { label: 'Type', value: getArtifactTypeLabel(artifact.artifactType) },
+    { label: 'Type', value: getArtifactTypeLabel(effectiveArtifactType(artifact)) },
     { label: 'Stage', value: documentStageLabels[artifact.documentStage || 'entry'] || artifact.documentStage || '-' },
     { label: 'Client', value: clientLabel },
     { label: 'Retreat', value: artifact.retreatId ? String(typeof artifact.retreatId === 'object' ? (artifact.retreatId as any).name || (artifact.retreatId as any).code || artifact.retreatId._id : artifact.retreatId) : '-' },
@@ -579,7 +582,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
       <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4">
         <div className="font-semibold text-amber-950">Possible document mismatch</div>
         <div className="mt-1 text-sm text-amber-900">
-          This was uploaded as {getArtifactTypeLabel(artifact.artifactType)}, but AI review suggests it looks more like {artifactTypeLabels[artifact.classification.detectedType as keyof typeof artifactTypeLabels] || artifact.classification.detectedType}
+          This was uploaded as {getArtifactTypeLabel(effectiveArtifactType(artifact))}, but AI review suggests it looks more like {artifactTypeLabels[artifact.classification.detectedType as keyof typeof artifactTypeLabels] || artifact.classification.detectedType}
           {typeof artifact.classification.confidence === 'number' ? ` (${Math.round(artifact.classification.confidence * 100)}% confidence)` : ''}.
           {artifact.classification.explanation ? ` ${artifact.classification.explanation}` : ''}
         </div>
@@ -985,7 +988,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
       )}
       <div className="mb-5 space-y-2">
         <h1 className="text-2xl font-semibold text-gray-900">Medical Artifact #{artifact.display_id || '-'}</h1>
-        <div className="mt-2 flex items-center gap-3 text-sm text-gray-600"><MedicalDocumentTypeIcon type={artifact.artifactType} fallbackType={artifact.documentType} />{getArtifactTypeLabel(artifact.artifactType)} for {clientLabel}</div>
+        <div className="mt-2 flex items-center gap-3 text-sm text-gray-600"><MedicalDocumentTypeIcon type={effectiveArtifactType(artifact)} fallbackType={artifact.documentType} />{getArtifactTypeLabel(effectiveArtifactType(artifact))} for {clientLabel}</div>
       </div>
 
     {['questionnaire', 'medications_form', 'medication_list', 'food_intake', 'other'].includes(String(artifact.artifactType)) && (
@@ -1197,7 +1200,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">Record</h2>
             <dl className="space-y-2">
               <div><dt className="text-gray-500">Client</dt><dd className="font-medium text-gray-900">{getClientLabel(artifact.clientId)}</dd></div>
-              <div><dt className="text-gray-500">Type</dt><dd className="font-medium text-gray-900">{getArtifactTypeLabel(artifact.artifactType)}</dd></div>
+              <div><dt className="text-gray-500">Type</dt><dd className="font-medium text-gray-900">{getArtifactTypeLabel(effectiveArtifactType(artifact))}</dd></div>
               <div><dt className="text-gray-500">Document stage</dt><dd className="font-medium text-gray-900">{documentStageLabels[artifact.documentStage || 'entry'] || artifact.documentStage || '-'}</dd></div>
               <div>
                 <dt className="text-gray-500">Booking</dt>

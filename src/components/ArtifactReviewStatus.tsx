@@ -1,3 +1,4 @@
+import { reviewTypeMismatch } from './entryDocumentType';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { medicalReviewRequestsApi } from '../services/api';
@@ -19,7 +20,7 @@ export function useArtifactReviews(ids: Array<string | undefined>, refreshKey: u
   return { ...state, loading: state.key !== key || state.loading, retry: () => setRetry(x => x + 1) };
 }
 
-export default function ArtifactReviewStatus({ artifactId, state }: { artifactId?: string; state: ReturnType<typeof useArtifactReviews> }) {
+export default function ArtifactReviewStatus({ artifactId, artifact, state }: { artifact?: import('../types').MedicalArtifact; artifactId?: string; state: ReturnType<typeof useArtifactReviews> }) {
   const location = useLocation();
   const section = location.pathname.split('/').filter(Boolean)[0];
   const prefix = ['admin', 'medical', 'staff', 'user'].includes(section) ? `/${section}` : '/admin';
@@ -30,6 +31,7 @@ export default function ArtifactReviewStatus({ artifactId, state }: { artifactId
   return <div className="my-2 text-sm" aria-label="Medical review requests">
     {reviews.length ? reviews.map(review => <div key={review._id}>
       <Link className="text-blue-700 underline" to={`${prefix}/medical-review-requests/${review._id}`}>MRR #{review.display_id || review._id}</Link>
+      {artifact && reviewTypeMismatch(artifact, review.requestType) && <strong className="block">{reviewTypeMismatch(artifact, review.requestType)}</strong>}
       {' · '}{(review.status || 'Unknown status').replace(/_/g, ' ')}
       {(review.reviewDecision || review.decision) && <> · {String(review.reviewDecision || review.decision).replace(/_/g, ' ')}</>}
     </div>) : <><strong>MRR missing</strong>{' · '}<Link className="text-blue-700 underline" to={`${prefix}/medical-review-requests/new?artifactId=${encodeURIComponent(artifactId)}`}>Create MRR</Link></>}

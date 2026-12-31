@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import type { BookingDocument } from '../types';
 import QuickMrrClientIdentity from './QuickMrrClientIdentity';
 import { libraryArtifacts } from './documentLibraryRecords';
@@ -129,7 +130,7 @@ export const isRetreatFuture = (retreat?: Retreat, now = new Date()) => {
   return end.getTime() >= startOfToday.getTime();
 };
 
-const getCompactDocumentType = (artifact: MedicalArtifact) => getMedicalDocumentType(artifact.artifactType, artifact.documentType);
+const getCompactDocumentType = (artifact: MedicalArtifact) => getMedicalDocumentType(effectiveArtifactType(artifact), artifact.documentType);
 
 const getSearchText = (artifact: MedicalArtifact) => [
   artifact.display_id,
@@ -459,7 +460,7 @@ const MedicalArtifactsPage: React.FC = () => {
       if (retreatId && !artifactRetreatSearch.includes(retreatId)) return false;
       if (stageFilter !== 'all' && (artifact.documentStage || 'entry') !== stageFilter) return false;
       if (documentTypeFilter !== 'all' && (artifact.documentType || 'other') !== documentTypeFilter) return false;
-      if (artifactTypeFilter !== 'all' && artifact.artifactType !== artifactTypeFilter) return false;
+      if (artifactTypeFilter !== 'all' && effectiveArtifactType(artifact) !== artifactTypeFilter) return false;
       if (statusFilter !== 'all' && (artifact.status || 'stored') !== statusFilter) return false;
       if (reviewFilter === 'has_review' && artifactReviews.length === 0) return false;
       if (reviewFilter === 'no_review' && artifactReviews.length > 0) return false;
@@ -503,7 +504,7 @@ const MedicalArtifactsPage: React.FC = () => {
   const openBulkAssign = async () => {
     const selectedArtifacts = artifacts.filter((artifact) => artifact._id && selectedArtifactIds.has(artifact._id));
     if (!selectedArtifacts.length) return;
-    const suggestedTypes = new Set(selectedArtifacts.map((artifact) => quickReviewTypeForArtifact(artifact.artifactType)));
+    const suggestedTypes = new Set(selectedArtifacts.map((artifact) => quickReviewTypeForArtifact(effectiveArtifactType(artifact))));
     const fallbackType = suggestedTypes.size === 1 ? (Array.from(suggestedTypes)[0] as NonNullable<MedicalReviewRequest['requestType']>) : 'general_clearance';
     setBulkAssignForm({ requestType: fallbackType, advisorId: '', groupId: '', notifyClient: true });
     setBulkAssignError('');
@@ -674,7 +675,7 @@ const MedicalArtifactsPage: React.FC = () => {
   };
 
   const openQuickMrr = async (artifact: MedicalArtifact) => {
-    const fallbackType = quickReviewTypeForArtifact(artifact.artifactType);
+    const fallbackType = quickReviewTypeForArtifact(effectiveArtifactType(artifact));
     setQuickMrrForm({ requestType: fallbackType, advisorId: '', groupId: '', notifyClient: true });
     setQuickMrrArtifact(artifact);
     try {
@@ -684,7 +685,7 @@ const MedicalArtifactsPage: React.FC = () => {
       setQuickMrrAdvisors(advisors);
       setQuickMrrGroups(groups.data || []);
       setQuickMrrTypes(types.data || []);
-      setQuickMrrForm({ requestType: quickReviewTypeForArtifact(artifact.artifactType), advisorId: advisors[0]?._id || '', groupId: matchingGroup?._id || '', notifyClient: true });
+      setQuickMrrForm({ requestType: quickReviewTypeForArtifact(effectiveArtifactType(artifact)), advisorId: advisors[0]?._id || '', groupId: matchingGroup?._id || '', notifyClient: true });
     } catch (error: any) {
       showError(apiErrorMessage(error, 'Unable to load the Quick MRR form.'));
     }

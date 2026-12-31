@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import type { MedicalArtifact, MedicalArtifactCreateInput } from '../types';
 
 export type ClientMedicalArtifactUploadContext = {
@@ -15,12 +16,12 @@ export const getClientEntryMedicalArtifacts = (
   artifacts: MedicalArtifact[] = [],
   clientId: string,
   artifactType: 'ekg' | 'liver_panel',
-  documentType: 'EKG' | 'Liver',
+
 ) => artifacts
   .filter((artifact) => (
     getMedicalArtifactEntityId(artifact.clientId) === clientId
     && (artifact.documentStage === 'entry' || !artifact.documentStage)
-    && (artifact.documentType === documentType || artifact.artifactType === artifactType)
+    && effectiveArtifactType(artifact) === artifactType
     && artifact.status !== 'voided'
   ))
   .sort((a, b) => new Date(b.receivedAt || b.createdAt || 0).getTime() - new Date(a.receivedAt || a.createdAt || 0).getTime());

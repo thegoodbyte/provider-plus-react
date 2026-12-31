@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSpinner from './LoadingSpinner';
@@ -242,7 +243,7 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
           medicalReviewGroupId: prev.medicalReviewGroupId,
           artifactIds: artifact._id ? Array.from(new Set([...prev.artifactIds, artifact._id])) : prev.artifactIds,
           ...getArtifactDocumentMeta(artifact),
-          requestType: reviewTypeByArtifact(artifact.artifactType),
+          requestType: reviewTypeByArtifact(effectiveArtifactType(artifact)),
         }));
       }
 
@@ -474,7 +475,7 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
               <div className="mrr-artifact-card">
                 <span className="mrr-artifact-monogram">{selectedArtifact.artifactType === 'liver_panel' ? 'LP' : selectedArtifact.artifactType === 'ekg' ? 'EK' : 'MR'}</span>
                 <div><strong>#{selectedArtifact.display_id || '—'} {selectedArtifact.title}</strong>
-                <div className="capitalize">{formatArtifactType(selectedArtifact.artifactType)} · {selectedArtifact.files?.length || 0} file(s)</div>
+                <div className="capitalize">{formatArtifactType(effectiveArtifactType(selectedArtifact))} · {selectedArtifact.files?.length || 0} file(s)</div>
                 <small>
                   {formatDocumentMeta(selectedArtifact.documentStage, selectedArtifact.documentType, selectedArtifact.ceremonyNumber)}
                 </small></div>

@@ -5,6 +5,7 @@ import { medicalArtifactsApi, medicalReviewRequestsApi } from "../services/api";
 jest.mock("../services/api", () => ({
   medicalArtifactsApi: {
     getOne: jest.fn(),
+    update: jest.fn(),
     generateEnglishTranslation: jest.fn(),
     getFileBlob: jest.fn(),
   },
@@ -150,4 +151,21 @@ it("enables the English viewer after generation returns the new file and keeps o
   expect(medicalArtifactsApi.generateEnglishTranslation).toHaveBeenCalledTimes(
     1,
   );
+});
+
+it.each([
+  ["ekg", "EKG", "Liver", "liver_panel"],
+  ["liver_panel", "Liver", "EKG", "ekg"],
+])("saves both classifications when correcting %s", async (artifactType, documentType, next, expected) => {
+  (medicalReviewRequestsApi.getByArtifact as jest.Mock).mockResolvedValue({ data: [] });
+  const entry = { ...artifact, artifactType, documentType, documentStage: "entry" };
+  (medicalArtifactsApi.getOne as jest.Mock).mockResolvedValue({ data: entry });
+  (medicalArtifactsApi.update as jest.Mock).mockResolvedValue({ data: { ...entry, artifactType: expected, documentType: next } });
+  render(<MemoryRouter initialEntries={["/admin/medical-artifacts/artifact-1345/edit"]}>
+    <Routes><Route path="/admin/medical-artifacts/:id/edit" element={<MedicalArtifactDetailPage />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.change(await screen.findByLabelText(/Document type/), { target: { value: next } });
+  fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+  await waitFor(() => expect(medicalArtifactsApi.update).toHaveBeenCalledWith(entry._id,
+    expect.objectContaining({ documentType: next, artifactType: expected })));
 });

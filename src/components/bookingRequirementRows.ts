@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import { BookingDocument, BookingFlowItem, MedicalArtifact, MedicalReviewRequest } from '../types';
 import { hasReceivedEvidence, isReviewedStatus, isSatisfiedStatus } from './bookingStatusSelectors';
 
@@ -38,6 +39,10 @@ export const mergeArtifacts = (groups: MedicalArtifact[][]) => {
   return groups.flat().filter((artifact) => { const key = artifact._id || `${artifact.artifactType}:${artifact.title}:${artifact.createdAt}`; if (seen.has(key)) return false; seen.add(key); return true; });
 };
 export const artifactMatches = (artifact: MedicalArtifact, definition: RequirementDefinition) => {
+  const resolved = effectiveArtifactType(artifact);
+  if ((definition.key === 'ekg' || definition.key === 'liver') && (resolved === 'ekg' || resolved === 'liver_panel')) {
+    return definition.artifactTypes.includes(resolved);
+  }
   if (artifact.artifactType && definition.artifactTypes.includes(artifact.artifactType)) return true;
   if (definition.documentTypes?.includes(artifact.documentType)) return true;
   const data = artifact.data || {};

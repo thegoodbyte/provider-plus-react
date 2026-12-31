@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, FileText, MessageSquarePlus, NotebookText, ScanSearch, UserRound, CalendarDays, ShieldAlert } from 'lucide-react';
@@ -116,10 +117,10 @@ const MedicalClientView: React.FC = () => {
 
           const artifactRecords = Array.from(groupArtifactsByRetreat.entries()).map(([retreatId, retreatArtifacts]) => {
             const latestEkg = retreatArtifacts
-              .filter((artifact) => artifact.artifactType === 'ekg' || artifact.artifactType === 'ceremony_ekg' || artifact.documentType === 'EKG')
+              .filter((artifact) => effectiveArtifactType(artifact) === 'ekg' || artifact.artifactType === 'ceremony_ekg')
               .sort((a, b) => new Date((b.receivedAt || b.createdAt || 0) as string).getTime() - new Date((a.receivedAt || a.createdAt || 0) as string).getTime())[0];
             const latestLiver = retreatArtifacts
-              .filter((artifact) => artifact.artifactType === 'liver_panel' || artifact.documentType === 'Liver')
+              .filter((artifact) => effectiveArtifactType(artifact) === 'liver_panel')
               .sort((a, b) => new Date((b.receivedAt || b.createdAt || 0) as string).getTime() - new Date((a.receivedAt || a.createdAt || 0) as string).getTime())[0];
             const existing = records.find((record) => getArtifactId(record.retreatId) === retreatId);
             const latestArtifact = [latestEkg, latestLiver].filter(Boolean).sort((a, b) =>

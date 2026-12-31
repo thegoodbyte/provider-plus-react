@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import React, { useState, useEffect } from 'react';
 import { ClientMedical, MedicalArtifact } from '../types';
 import { clientMedicalApi, medicalArtifactsApi } from '../services/api';
@@ -143,7 +144,7 @@ const ComprehensiveMedicalTrackingTab: React.FC<ComprehensiveMedicalTrackingTabP
     if (!medicalData) return [];
     const getArtifactStatus = (type: 'ekg' | 'liver_panel') =>
       medicalArtifacts
-        .filter((artifact) => artifact.artifactType === type || (type === 'ekg' ? artifact.documentType === 'EKG' : artifact.documentType === 'Liver'))
+        .filter((artifact) => effectiveArtifactType(artifact) === type)
         .sort((a, b) => new Date(b.receivedAt || b.createdAt || 0).getTime() - new Date(a.receivedAt || a.createdAt || 0).getTime())[0];
     const ekgArtifact = getArtifactStatus('ekg');
     const liverArtifact = getArtifactStatus('liver_panel');

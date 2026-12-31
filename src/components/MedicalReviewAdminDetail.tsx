@@ -1,3 +1,4 @@
+import { reviewTypeMismatch } from './entryDocumentType';
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MedicalReviewRequest } from "../types";
@@ -154,11 +155,16 @@ export default function MedicalReviewAdminDetail({
     .filter((e) => e.at)
     .sort((a, b) => +new Date(a.at!) - +new Date(b.at!));
   const canDecide = ["admin", "medical_staff"].includes(role);
+  const mismatches = new Set<string>();
   const sourceArtifacts = new Map<string, string>();
   if (canDecide) {
     for (const artifact of [request.medicalArtifactId, ...(request.artifactIds || [])]) {
       const id = recordId(artifact);
       if (id) {
+        if (artifact && typeof artifact === 'object') {
+          const mismatch = reviewTypeMismatch(artifact, request.requestType);
+          if (mismatch) mismatches.add(mismatch);
+        }
         sourceArtifacts.set(id, (typeof artifact === "object" && artifact?.title) || sourceArtifacts.get(id) || "");
       }
     }
@@ -208,6 +214,7 @@ export default function MedicalReviewAdminDetail({
           )}{" "}
           · {retreatLabel(request)}
         </p>
+        {Array.from(mismatches, message => <p key={message} className="font-semibold text-amber-900">{message}</p>)}
         {canDecide && (sourceArtifacts.size ? (
           <ul aria-label="Original artifacts" className="flex flex-wrap gap-x-4 gap-y-2">
             {Array.from(sourceArtifacts, ([id, title], index) => (

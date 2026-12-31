@@ -1,3 +1,4 @@
+import { effectiveArtifactType } from './entryDocumentType';
 import MedicalReviewShareMessage from './MedicalReviewShareMessage';
 import MedicalAdvisorHandoff from './MedicalAdvisorHandoff';
 import useMedicalReviewToolsNavigate from './useMedicalReviewToolsNavigate';
@@ -1538,8 +1539,8 @@ const MedicalReviewRequestsPage: React.FC = () => {
       medicationArtifacts.find((artifact) => String(artifact.data?.intakeId || '') === String(medication?._id || ''));
     const bpReadings = reviewContext?.bloodPressureReadings || [];
     const allArtifacts = reviewContext?.artifacts?.all || [];
-    const entryEkg = allArtifacts.filter((artifact) => artifact.documentStage === 'entry' && (artifact.artifactType === 'ekg' || artifact.documentType === 'EKG'));
-    const entryLiver = allArtifacts.filter((artifact) => artifact.documentStage === 'entry' && (artifact.artifactType === 'liver_panel' || artifact.documentType === 'Liver'));
+    const entryEkg = allArtifacts.filter((artifact) => artifact.documentStage === 'entry' && effectiveArtifactType(artifact) === 'ekg');
+    const entryLiver = allArtifacts.filter((artifact) => artifact.documentStage === 'entry' && effectiveArtifactType(artifact) === 'liver_panel');
     const preCeremony = allArtifacts.filter((artifact) => artifact.documentStage === 'pre_ceremony');
     const ceremonyData = allArtifacts.filter((artifact) => artifact.documentStage === 'in_ceremony' || artifact.documentStage === 'post_ceremony');
     const questionnaireValues = flattenMedicalValues(questionnaire?.answers || {});

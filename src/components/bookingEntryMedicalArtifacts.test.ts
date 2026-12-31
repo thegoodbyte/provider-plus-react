@@ -17,3 +17,8 @@ describe('booking entry medical artifact matching', () => {
     expect(mergeMedicalArtifacts([{ _id: 'a', documentType: 'EKG' } as any], [{ _id: 'a', artifactType: 'ekg' } as any])).toHaveLength(1);
   });
 });
+
+it('prioritizes explicit corrections over old entry types and filenames', () => {
+  expect(entryMedicalType({ documentType: 'Liver', artifactType: 'ekg', title: 'EKG' } as any)).toBe('liver_panel');
+  expect(entryMedicalType({ documentType: 'EKG', artifactType: 'liver_panel', title: 'Liver panel' } as any)).toBe('ekg');
+});
