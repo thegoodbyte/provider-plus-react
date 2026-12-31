@@ -5710,6 +5710,37 @@
         ]
       }
     },
+    "/booking-flow/bookings/{bookingId}/items/{id}/medical-requirement": {
+      "patch": {
+        "operationId": "BookingFlowController_changeMedicalRequirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BookingFlow"
+        ]
+      }
+    },
     "/booking-flow/bookings/{bookingId}/medication-stop-plan": {
       "get": {
         "operationId": "BookingFlowController_getMedicationStopPlan",

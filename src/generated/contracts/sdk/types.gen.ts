@@ -2121,6 +2121,20 @@ export type BookingFlowControllerGetBookingActionLogsResponses = {
 
 export type BookingFlowControllerGetBookingActionLogsResponse = BookingFlowControllerGetBookingActionLogsResponses[keyof BookingFlowControllerGetBookingActionLogsResponses];
 
+export type BookingFlowControllerChangeMedicalRequirementData = {
+    body?: never;
+    path: {
+        bookingId: string;
+        id: string;
+    };
+    query?: never;
+    url: '/booking-flow/bookings/{bookingId}/items/{id}/medical-requirement';
+};
+
+export type BookingFlowControllerChangeMedicalRequirementResponses = {
+    200: unknown;
+};
+
 export type BookingFlowControllerGetMedicationStopPlanData = {
     body?: never;
     path: {
