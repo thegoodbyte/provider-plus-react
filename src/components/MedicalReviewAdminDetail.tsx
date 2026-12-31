@@ -1,3 +1,4 @@
+import { MedicalReviewAssignment } from './MedicalReviewAssignment';
 import { reviewTypeMismatch } from './entryDocumentType';
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -228,6 +229,7 @@ export default function MedicalReviewAdminDetail({
           </ul>
         ) : <p>No original artifact linked.</p>)}
       </header>
+      <MedicalReviewAssignment request={request} advisors={advisors} role={role} onSaved={onSaved} />
       <Card className="mr-card mr-metadata">
         <div>
           <span>Assigned to</span>

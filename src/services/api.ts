@@ -1513,6 +1513,14 @@ export const medicalReviewRequestsApi = {
   sendPendingEmail: (id: string, clientId: string) =>
     api.post<{status: string}>(`/medical-review-requests/pending-email/${id}/send/${clientId}`, {}, { timeout: 90000, suppressGlobalError: true } as any),
   getWorkspace: () => api.get<MedicalReviewRequest[]>('/medical-review-requests/workspace-index', {suppressGlobalError:true} as any),
+  assignAdvisor: async (id: string, assignedToUserId: string, expectedUpdatedAt?: string) => {
+    const response = await api.patch<MedicalReviewRequest>(`/medical-review-requests/${id}`, {
+      assignedToUserId, expectedUpdatedAt: expectedUpdatedAt ?? '',
+    }, { suppressGlobalError: true } as any);
+    cacheService.clearPattern('medical-review-requests:');
+    invalidateBookingRequirements();
+    return response;
+  },
   setReviewMethod: (id:string, method:'whatsapp'|'review_link'|'direct', expectedUpdatedAt?:string) => {
     cacheService.clearPattern('medical-review-requests:');
     return api.patch<MedicalReviewRequest>(`/medical-review-requests/${id}/review-method`, {method,expectedUpdatedAt}, {suppressGlobalError:true} as any);

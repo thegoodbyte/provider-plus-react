@@ -1,3 +1,4 @@
+import { MedicalReviewAssignment } from './MedicalReviewAssignment';
 import { effectiveArtifactType } from './entryDocumentType';
 import MedicalReviewShareMessage from './MedicalReviewShareMessage';
 import MedicalAdvisorHandoff from './MedicalAdvisorHandoff';
@@ -2019,6 +2020,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
           </div>
         )}
 
+      {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalReviewAssignment key={`assignment-${selected._id}`} request={selected} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
       {isDetailView && selected && ['admin','medical_staff'].includes(user?.role || '') && <MedicalAdvisorHandoff key={`advisor-handoff-${selected._id}`} request={selected} contextClient={reviewContext?.client} role={user?.role || ''} advisors={medicalAdvisors} onSaved={r=>{setSelected(r);setRequests(current=>current.map(item=>item._id===r._id?r:item))}}/>}
 
       {!isDetailView && (

@@ -218,6 +218,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
     ekg: '',
     liver_panel: '',
   });
+  const [uploadOnly, setUploadOnly] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadDocumentType, setUploadDocumentType] = useState<UploadDocumentType>('additional');
   const [uploadDocumentStage, setUploadDocumentStage] = useState<NonNullable<MedicalArtifact['documentStage']>>('entry');
@@ -290,8 +291,12 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
 
   useEffect(() => {
     loadMedicalArtifacts();
+    let active = true;
+    setMedicalAdvisors([]);
+    setAdvisorSelections({ ekg: '', liver_panel: '' });
     usersApi.getAll()
       .then((response) => {
+        if (!active) return;
         const advisors = (response.data || []).filter((user) => user.role === 'medical_advisor' && user.isActive !== false);
         setMedicalAdvisors(advisors);
         if (advisors.length === 1) {
@@ -299,9 +304,11 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
         }
       })
       .catch((advisorError) => {
+        if (!active) return;
         console.error('Error loading medical advisors:', advisorError);
         setMedicalAdvisors([]);
       });
+    return () => { active = false; };
   }, [bookingId, bookingNumber, clientId, retreatId]);
 
   const artifactsByType = useMemo(() => {
@@ -380,17 +387,25 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
     if (!artifact._id) return undefined;
     const advisorId = advisorSelections[section.type];
     const advisor = medicalAdvisors.find((item) => item._id === advisorId);
+    if (!advisor) {
+      setError('Select an active medical advisor before creating a review.');
+      return;
+    }
     setCreatingReviewFor(artifact._id);
     setError(null);
     try {
       const response = await medicalReviewRequestsApi.createFromArtifact(artifact._id, section.requestType, {
-        ...(advisorId ? { assignedToUserId: advisorId } : {}),
-        medicalStaffNotes: `${artifact.title} linked to booking ${bookingNumber || bookingId}${advisor?.email ? ` and assigned to ${advisor.email}` : ' and added to the unassigned review queue'}.`,
+        assignedToUserId: advisor._id,
+        medicalStaffNotes: `${artifact.title} linked to booking ${bookingNumber || bookingId}.`,
       });
+      const assigned = response.data.assignedToUserId;
+      if ((typeof assigned === 'string' ? assigned : assigned?._id) !== advisor._id) {
+        message.warning('This document already has a review. Open it to check the advisor.');
+      }
       await loadMedicalArtifacts();
       return response.data;
     } catch (reviewError: any) {
-      setError(reviewError?.response?.data?.message || reviewError?.message || 'Unable to create medical review request.');
+      message.error('Document saved. ' + apiErrorMessage(reviewError, 'Could not create the review. Check the document before retrying.'));
       return undefined;
     } finally {
       setCreatingReviewFor(null);
@@ -401,6 +416,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
     documentType: UploadDocumentType = 'additional',
     stage: NonNullable<MedicalArtifact['documentStage']> = 'entry'
   ) => {
+    setUploadOnly(false);
     setUploadDocumentType(documentType);
     setUploadDocumentStage(stage);
     setUploadTitle('');
@@ -414,16 +430,21 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
     openUploadModal(uploadRequest.documentType || (uploadRequest.stage === 'entry' ? 'EKG' : 'additional'), uploadRequest.stage);
   }, [uploadRequest]);
 
+  const artifactType = getArtifactTypeForDocument(uploadDocumentType, uploadDocumentStage);
+  const section = uploadDocumentStage === 'entry'
+    ? medicalTestSections.find(item => item.type === artifactType)
+    : undefined;
+
   const handleUpload = async () => {
     if (!selectedFiles.length) {
       setError('Choose at least one document to upload.');
       return;
     }
 
-    const artifactType = getArtifactTypeForDocument(uploadDocumentType, uploadDocumentStage);
-    const section = uploadDocumentStage === 'entry'
-      ? medicalTestSections.find((item) => item.type === artifactType)
-      : undefined;
+    if (section && !uploadOnly && !medicalAdvisors.some(user => user._id === advisorSelections[section.type])) {
+      setError('Select an active medical advisor or uncheck Create medical review request to upload only.');
+      return;
+    }
     const documentLabel = uploadDocumentOptions.find((item) => item.value === uploadDocumentType)?.label || 'Medical document';
     setUploadingType(artifactType);
     setError(null);
@@ -466,7 +487,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
         }
         const uploadedArtifact = uploadResponse.data?.artifact || created.data;
         if (section) {
-          await createReviewRequest(uploadedArtifact, section);
+          if (!uploadOnly) await createReviewRequest(uploadedArtifact, section);
           await markBookingFlowReceived(section.type, uploadedArtifact);
         }
       }
@@ -626,7 +647,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                   )}
                 </div>
                 <div>
-                  <span className="booking-medical-required-label">Medical advisor (optional)</span>
+                  <span className="booking-medical-required-label">Medical advisor</span>
                   {loading ? (
                     <span>Loading…</span>
                   ) : latestReview?._id ? (
@@ -639,7 +660,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                       onChange={(event) => setAdvisorSelections((current) => ({ ...current, [section.type]: event.target.value }))}
                       className="booking-medical-advisor-select"
                     >
-                      <option value="">Leave unassigned</option>
+                      <option value="">Select an advisor</option>
                       {medicalAdvisors.map((advisor) => (
                         <option key={advisor._id} value={advisor._id}>
                           {[advisor.firstName, advisor.lastName].filter(Boolean).join(' ') || advisor.email}
@@ -732,7 +753,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                               variant="primary"
                               size="sm"
                               type="button"
-                              disabled={!artifact._id || creatingReviewFor === artifact._id}
+                              disabled={!selectedAdvisorId || !artifact._id || creatingReviewFor === artifact._id}
                               onClick={() => createReviewRequest(artifact, section)}
                             >
                               <Send size={16} /> {creatingReviewFor === artifact._id ? 'Creating...' : 'Create Review'}
@@ -796,6 +817,34 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                 </select>
               </div>
 
+              {section && (
+                <fieldset disabled={Boolean(uploadingType)} className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={!uploadOnly} onChange={event => {
+                      setUploadOnly(!event.target.checked);
+                      setError(null);
+                    }} />
+                    Create medical review request
+                  </label>
+                  {uploadOnly ? <p className="text-sm">Upload only. You can create the review from the saved document later.</p> : (
+                    <>
+                      <label htmlFor="booking-review-advisor" className="block text-sm font-semibold">Medical advisor (required)</label>
+                      <select id="booking-review-advisor" required value={advisorSelections[section.type]}
+                        className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base"
+                        onChange={event => {
+                          const value = event.target.value;
+                          setAdvisorSelections(current => ({ ...current, [section.type]: value }));
+                          setError(null);
+                        }}>
+                        <option value="">{medicalAdvisors.length ? 'Select an advisor' : 'No active advisors available'}</option>
+                        {medicalAdvisors.map(user => <option key={user._id} value={user._id}>
+                          {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
+                        </option>)}
+                      </select>
+                    </>
+                  )}
+                </fieldset>
+              )}
               <div>
                 <label htmlFor="booking-medical-upload-title-input" className="mb-1 block text-sm font-semibold text-slate-700">Title (optional)</label>
                 <input

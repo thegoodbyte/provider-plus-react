@@ -1,15 +1,15 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import BookingMedicalUpload from './BookingMedicalUpload';
 import { bookingFlowApi, bloodPressureReadingsApi, medicalArtifactsApi, medicalReviewRequestsApi } from '../services/api';
 import { usersApi } from '../services/usersApi';
 
 jest.mock('../services/api', () => ({
-  bookingFlowApi: { getItems: jest.fn() },
+  bookingFlowApi: { getItems: jest.fn(), generateForBooking: jest.fn() },
   bloodPressureReadingsApi: { getByClient: jest.fn(), update: jest.fn(), delete: jest.fn() },
   medicalArtifactsApi: { getForBooking: jest.fn(), getAll: jest.fn(), create: jest.fn(), uploadFiles: jest.fn(), delete: jest.fn() },
-  medicalReviewRequestsApi: { getByArtifact: jest.fn(), create: jest.fn() },
+  medicalReviewRequestsApi: { createFromArtifact: jest.fn(), getByArtifact: jest.fn(), create: jest.fn() },
 }));
 
 jest.mock('../services/usersApi', () => ({
@@ -52,4 +52,32 @@ describe('BookingMedicalUpload loading state', () => {
     expect(screen.queryByText('Loading EKG files…')).not.toBeInTheDocument();
     expect(screen.getByText('No Liver Panel file uploaded yet.')).toBeInTheDocument();
   });
+});
+
+it.each([true, false])('entry liver upload uses only the active advisor when review creation is %s', async createReview => {
+  jest.clearAllMocks();
+  (usersApi.getAll as jest.Mock).mockResolvedValue({ data: [
+    { _id: 'advisor', firstName: 'Active', role: 'medical_advisor', isActive: true },
+    { _id: 'inactive', firstName: 'Inactive', role: 'medical_advisor', isActive: false },
+    { _id: 'staff', role: 'medical_staff', isActive: true },
+  ] });
+  (bookingFlowApi.getItems as jest.Mock).mockResolvedValue({ data: [] });
+  (bloodPressureReadingsApi.getByClient as jest.Mock).mockResolvedValue({ data: [] });
+  (medicalArtifactsApi.getForBooking as jest.Mock).mockResolvedValue({ data: [] });
+  (medicalArtifactsApi.create as jest.Mock).mockResolvedValue({ data: { _id: 'doc', title: 'Entry liver' } });
+  (medicalArtifactsApi.uploadFiles as jest.Mock).mockResolvedValue({ data: {} });
+  (medicalReviewRequestsApi.createFromArtifact as jest.Mock).mockResolvedValue({ data: { assignedToUserId: 'advisor' } });
+  const done = jest.fn();
+  render(<MemoryRouter><BookingMedicalUpload hideRequiredDocumentCards bookingId="b" clientId="c" retreatId="r"
+    uploadRequest={{ stage: 'entry', documentType: 'Liver', key: 1 }} onUploadComplete={done} /></MemoryRouter>);
+  const advisor = await screen.findByLabelText('Medical advisor (required)');
+  await waitFor(() => expect(advisor).toHaveValue('advisor'));
+  expect(advisor.querySelectorAll('option')).toHaveLength(2);
+  if (!createReview) fireEvent.click(screen.getByLabelText('Create medical review request'));
+  fireEvent.change(screen.getByLabelText('Files'), { target: { files: [new File(['test'], 'sample.pdf')] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+  await waitFor(() => expect(done).toHaveBeenCalled());
+  if (createReview) expect(medicalReviewRequestsApi.createFromArtifact).toHaveBeenCalledWith(
+    'doc', 'liver_panel_review', expect.objectContaining({ assignedToUserId: 'advisor' }));
+  else expect(medicalReviewRequestsApi.createFromArtifact).not.toHaveBeenCalled();
 });
