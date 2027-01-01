@@ -37,6 +37,7 @@ import './ClientsGrid.css';
 import { getPaymentAmountInBookingCurrency } from './retreatPaymentUtils';
 import { bookingFinancialSummary } from './bookingFinancialSummary';
 import { filterRetreatEmailTemplates, normalizeTemplateLanguage, retreatEmailTemplateSearchText, RetreatEmailTemplateLanguage } from './retreatEmailTemplateFilters';
+import CopyRetreatClients from './CopyRetreatClients';
 import { activeRetreatClients, isCancelledBookingStatus } from './retreatClientVisibility';
 import { formatDateForInput, getHouseIdValue, getHouseTown, getRetreatHouseBedrooms, getRetreatTown, staffRoleOptions } from './retreatDetailUtils';
 
@@ -1372,6 +1373,7 @@ const RetreatDetailView: React.FC<RetreatDetailViewProps> = ({ retreatId, onBack
                 >
                   <Icon icon={RefreshCw} className="w-4 h-4" />
                 </AppleButton>
+                <CopyRetreatClients clients={sortedClients} loading={isLoading} />
                 <AppleButton
                   variant="secondary"
                   size="sm"
