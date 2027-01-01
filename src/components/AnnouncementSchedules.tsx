@@ -18,7 +18,7 @@ const calendar = (value?: string) =>
     : "—";
 const state = (value: string) =>
   ({
-    not_applied: "Preview · defaults not applied",
+    not_applied: "Preview · no delivery queued",
     not_generated: "Not generated",
     paused: "Paused",
     generated: "Deliveries generated",
@@ -84,7 +84,7 @@ export function AnnouncementDateExample({
             )}{" "}
             → sends {date(result.scheduledFor)} (Prague time).{" "}
             {result.past && <strong>This send time is in the past. </strong>}
-            Calculated preview; saving a default does not apply it to retreats.
+            Calculated preview. Retreats using defaults follow saved changes automatically.
           </>
         ))}
     </aside>

@@ -12,6 +12,7 @@ jest.mock("../services/api", () => ({
     setRuleActive: jest.fn(),
     save: jest.fn(),
     prepare: jest.fn(),
+    changeMode: jest.fn(),
     applyDefaults: jest.fn(),
     restoreDefaults: jest.fn(),
     generate: jest.fn(),
@@ -320,4 +321,20 @@ it('shows missing translations and saves only explicitly selected future emails 
   expect(announcementsApi.prepare).toHaveBeenCalledWith('trip',['rule']);
   expect(announcementsApi.setEnabled).not.toHaveBeenCalled();
   expect(screen.getByText('Review schedule and enable sending')).toHaveAttribute('href','/admin/retreats/trip/announcements');
+});
+
+it("shows inherited dates and requires confirmation before changing a retreat", async () => {
+  (announcementsApi.get as jest.Mock).mockResolvedValue({data:{
+    ...data, mode:'inherit', automation:{enabled:false,paused:false},
+    inherited:[{ruleId:'source',title:'Arrival reminder',past:true,at:rule.scheduledFor}]
+  }});
+  mount('retreat');
+  expect(await screen.findByText('Arrival reminder')).toBeVisible();
+  expect(screen.getByText(/Past date/)).toBeVisible();
+  expect(screen.queryByText('+ Add announcement')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Customize'}));
+  expect(screen.getByText(/starts paused/)).toBeVisible();
+  expect(announcementsApi.changeMode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
+  await waitFor(()=>expect(announcementsApi.changeMode).toHaveBeenCalledWith('retreat','custom'));
 });

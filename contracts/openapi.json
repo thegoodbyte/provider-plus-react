@@ -3958,6 +3958,20 @@
         ]
       }
     },
+    "/announcements/automation": {
+      "patch": {
+        "operationId": "AnnouncementsController_automation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Announcements"
+        ]
+      }
+    },
     "/announcements/date-preview": {
       "post": {
         "operationId": "AnnouncementsController_datePreview",
@@ -4015,6 +4029,13 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
             "description": ""
           }
         },
@@ -4117,6 +4138,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
             "description": ""
           }
         },

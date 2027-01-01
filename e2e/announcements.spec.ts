@@ -207,3 +207,39 @@ for (const width of [390,1440]) test(`prepare a paused email schedule at ${width
   expect(writes).toEqual([`/announcements/retreats/${retreatId}/prepare`]);
   await expect(setup.getByRole('link')).toHaveAttribute('href',`/admin/retreats/${retreatId}/announcements`);
 });
+
+for (const width of [390,1440]) test(`preview automatic schedules safely at ${width}px`, async ({page}) => {
+  await page.setViewportSize({width,height:950});
+  const writes:string[] = [];
+  const rule = {_id:'rule',title:'Departure follow-up',emailTemplateId:template,active:true,days:2,timing:'after_end',sendTime:'10:00',useRecipientLanguage:true};
+  await page.route('**/*',async route=>{
+    const req = route.request();
+    if (!['fetch','xhr'].includes(req.resourceType())) return route.continue();
+    const path = new URL(req.url()).pathname.replace(/^\/api\//,'/');
+    if (req.method()!=='GET') {
+      writes.push(path);
+      expect(req.postDataJSON()).toEqual({action:'activate'});
+      return route.fulfill({json:{generated:1}});
+    }
+    if (path==='/environment/status') return route.fulfill({json:{environment:'local',production:false,enabledJobs:[]}});
+    if (path==='/communications/email-safety') return route.fulfill({json:{enabled:true,recipient:'test@example.invalid'}});
+    if (path==='/communications/templates') return route.fulfill({json:[template]});
+    if (path==='/announcements/library') return route.fulfill({json:{automation:{enabled:!!writes.length,paused:false},rules:[rule],deliveries:[],settings:{enabled:false},coverage:[
+      {_id:retreatId,retreatCode:'EXAMPLE',startDate:'2030-01-01',enabled:false,count:writes.length,mode:'inherit',inherited:[{ruleId:'rule',at:'2030-01-10T09:00:00Z'}]},
+    ]}});
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/admin/announcements');
+  const setup=page.getByRole('region',{name:'Automatic schedules'});
+  await expect(setup.getByText('Departure follow-up')).toBeVisible();
+  await expect(setup.getByText(/Missing Czech/)).toBeVisible();
+  const activate=setup.getByRole('button',{name:'Turn on automatic sending'});
+  await activate.click();
+  await setup.getByRole('button',{name:'Cancel'}).click();
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await activate.click();
+  await setup.getByRole('button',{name:'Confirm'}).click();
+  await expect(setup.getByText('Automatic sending is on for defaults.')).toBeVisible();
+  expect(writes).toEqual(['/announcements/automation']);
+});

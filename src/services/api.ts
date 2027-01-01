@@ -2416,6 +2416,8 @@ export const integrationApi = {
 };
 
 export const announcementsApi = {
+  automation: (action:string) => api.patch('/announcements/automation',{action}),
+  changeMode: (id:string,mode:string) => api.patch(`/announcements/retreats/${id}/settings`,{mode}),
   sendTest: (id: string, bookingId: string) => api.post(`/announcements/rules/${id}/test`, { bookingId }),
   setRuleActive: (retreatId: string | undefined, ruleId: string, active: boolean) => api.patch(retreatId ? `/announcements/retreats/${retreatId}/rules/${ruleId}/active` : `/announcements/library/${ruleId}/active`, { active }),
   get: (retreatId?: string) => api.get(retreatId ? `/announcements/retreats/${retreatId}` : '/announcements/library'),

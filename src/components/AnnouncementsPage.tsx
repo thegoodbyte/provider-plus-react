@@ -18,6 +18,7 @@ import "./AnnouncementsPage.css";
 import Card, { CardHeader } from "./ui/Card";
 
 type Rule = {
+  eventTypes?:string[];
   _id?: string;
   sourceRuleId?: string;
   defaultRule?: Rule | null;
@@ -56,6 +57,7 @@ type Delivery = {
   history: { at: string; status: string; message?: string; actor?: string }[];
 };
 type Coverage = {
+  mode?:Mode; inherited?:Slot[];
   _id: string;
   retreatCode?: string;
   name: string;
@@ -66,6 +68,7 @@ type Coverage = {
   available: { ruleId: string; at: string }[];
 };
 type Data = {
+  mode?:Mode; inherited?:Slot[]; automation?:{enabled:boolean;paused:boolean};
   coverage?: Coverage[];
   testRecipients?: { bookingId: string; name: string; language: string }[];
   testEmails?: { _id: string; subject: string; to: string[]; status: string; sentAt?: string; createdAt?: string; errorMessage?: string }[];
@@ -203,6 +206,269 @@ function RetreatEmailSetup({data, templates, reload}: {data: Data; templates: Em
       {current.enabled ? 'Manage schedule and delivery history' : 'Review schedule and enable sending'}
     </Link>
   </section>;
+}
+
+const types = {
+  regular: "Regular",
+  booster: "Booster",
+  workshop: "Workshop",
+  learning_weekend: "Learning weekend",
+};
+const modes = { inherit: "Use defaults", custom: "Customize", disabled: "Off" };
+type Mode = keyof typeof modes;
+type Slot = { ruleId: string; at?: string; past: boolean; title?: string };
+function AutomaticSchedule({
+  data,
+  templates,
+  retreatId,
+  busy,
+  mutate,
+}: {
+  data: Data;
+  templates: EmailTemplate[];
+  retreatId?: string;
+  busy: boolean;
+  mutate: (work: () => Promise<unknown>) => Promise<void>;
+}) {
+  const [selected, select] = useState("");
+  const [pending, confirmAction] = useState("");
+  const { enabled, paused } = data.automation!;
+  const rows = data.coverage || [];
+  const row = rows.find((r) => r._id === selected) || rows[0];
+  const mode = retreatId ? data.mode : row?.mode;
+  const slots = (retreatId ? data.inherited : row?.inherited) || [];
+  const count = (m: Mode) => rows.filter((r) => r.mode === m).length;
+  const actions: Record<string, string> = {
+    activate: "Turn on automatic sending",
+    pause: "Pause all retreat emails",
+    resume: "Resume retreat emails",
+    inherit: "Use defaults",
+    custom: "Customize this retreat",
+    disabled: "Turn off for this retreat",
+  };
+  const hints: Record<string, string> = {
+    activate: `This allows real emails for ${count("inherit")} listed retreats and future retreats using defaults. Past dates are skipped. Check translations and email safety first.`,
+    pause: "This stops automatic retreat emails, including custom schedules.",
+    resume: "Enabled schedules can send again. Missed dates will be skipped.",
+    inherit:
+      "This replaces local changes with the latest defaults. " +
+      (enabled && !paused
+        ? "Future dates can send automatically."
+        : "Automatic sending is currently off."),
+    custom:
+      "Your own schedule starts paused. Review the dates and enable sending when ready. Changes to defaults will no longer apply.",
+    disabled:
+      "Automatic retreat emails stop for this retreat. Delivery history stays available.",
+  };
+  const apply = () =>
+    mutate(async () => {
+      if (retreatId) await announcementsApi.changeMode(retreatId, pending);
+      else await announcementsApi.automation(pending);
+      confirmAction("");
+    });
+  const action = paused ? "resume" : enabled ? "pause" : "activate";
+  return (
+    <section
+      aria-label="Automatic schedules"
+      className="my-4 space-y-4 rounded-xl border bg-white p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">
+            {retreatId ? "Email schedule" : "Automatic schedules"}
+          </h2>
+          <p className="text-sm">
+            {retreatId
+              ? "Choose how this retreat handles emails."
+              : `${count("inherit")} using defaults · ${count("custom")} custom · ${count("disabled")} off`}
+          </p>
+        </div>
+        {retreatId ? (
+          <div className="flex flex-wrap gap-1">
+            {(Object.keys(modes) as Mode[]).map((m) => (
+              <AppleButton
+                key={m}
+                size="sm"
+                variant={mode === m ? "primary" : "secondary"}
+                aria-pressed={mode === m}
+                disabled={busy}
+                onClick={() => confirmAction(mode === m ? "" : m)}
+              >
+                {modes[m]}
+              </AppleButton>
+            ))}
+          </div>
+        ) : (
+          !pending && (
+            <div className="flex flex-wrap gap-2">
+              {[action, ...(!enabled && !paused ? ["pause"] : [])].map((a) => (
+                <AppleButton
+                  key={a}
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => confirmAction(a)}
+                >
+                  {actions[a]}
+                </AppleButton>
+              ))}
+            </div>
+          )
+        )}
+      </div>
+      {pending && (
+        <div role="alert" className="space-y-2 rounded-lg bg-amber-50 p-3">
+          <strong>{actions[pending]}?</strong>
+          <p>{hints[pending]}</p>
+          <div className="flex flex-wrap gap-2">
+            <AppleButton disabled={busy} onClick={apply}>
+              Confirm
+            </AppleButton>
+            <AppleButton
+              disabled={busy}
+              variant="secondary"
+              onClick={() => confirmAction("")}
+            >
+              Cancel
+            </AppleButton>
+          </div>
+        </div>
+      )}
+      <div className="rounded-lg bg-slate-50 p-3">
+        {paused ? (
+          <strong>All automatic retreat emails are paused.</strong>
+        ) : retreatId && mode === "disabled" ? (
+          <strong>Emails are off for this retreat.</strong>
+        ) : retreatId && mode === "custom" ? (
+          <strong>Only the rules below apply to this retreat.</strong>
+        ) : (
+          <>
+            <strong>
+              {enabled
+                ? "Automatic sending is on for defaults."
+                : "Preview only · Defaults will not send."}
+            </strong>
+            <p>
+              Dates follow arrival and departure automatically. Changes to
+              defaults apply to all retreats using them. Custom schedules stay
+              independent.
+            </p>
+          </>
+        )}
+        {!paused &&
+          (!data.worker?.enabled ||
+            data.worker.lastError ||
+            !data.worker.lastFinishedAt ||
+            Date.now() - Date.parse(data.worker.lastFinishedAt) > 1200000) && (
+            <p className="text-amber-800">
+              Check the automatic sender.{" "}
+              {data.worker?.lastError || "No recent successful run."}
+            </p>
+          )}
+        {retreatId && (
+          <Link className="text-blue-700 underline" to="/admin/announcements">
+            Manage default emails
+          </Link>
+        )}
+      </div>
+      {!retreatId &&
+        (row ? (
+          <label className="block font-medium">
+            Preview a retreat
+            <select
+              className="mt-1 block w-full min-w-0 rounded-lg border p-2"
+              value={row._id}
+              onChange={(e) => select(e.target.value)}
+            >
+              {rows.map((r) => (
+                <option key={r._id} value={r._id}>
+                  {r.retreatCode || r.name} · {r.startDate.slice(0, 10)} ·{" "}
+                  {r.mode === "inherit"
+                    ? "Defaults"
+                    : r.mode === "custom"
+                      ? r.enabled
+                        ? "Custom"
+                        : "Custom (paused)"
+                      : "Off"}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>No upcoming retreats or follow-ups.</p>
+        ))}
+      {mode === "inherit" && (
+        <div>
+          <h3 className="font-semibold">Email dates · Prague time</h3>
+          {!slots.length && <p>No active defaults for this retreat type.</p>}
+          {slots.map((slot) => {
+            const rule = data.rules.find((r) => r._id === slot.ruleId);
+            const template =
+              rule && templates.find((t) => t._id === templateId(rule));
+            const languages = templates
+              .filter(
+                (t) =>
+                  t === template ||
+                  (template?.templateKey &&
+                    t.templateKey === template.templateKey),
+              )
+              .filter((t) => t.subject?.trim() && t.bodyText?.trim())
+              .map(templateLanguage);
+            const missing = ["cz", "pl", "en"].filter(
+              (l) => !languages.includes(l),
+            );
+            return (
+              <div
+                key={slot.ruleId}
+                className="flex flex-wrap items-center justify-between gap-2 border-b py-3"
+              >
+                <div>
+                  <strong>{slot.title || rule?.title}</strong>
+                  {rule && (
+                    <p className="text-sm">{announcementTiming(rule)}</p>
+                  )}
+                  {rule && !template && (
+                    <p role="alert">Template unavailable</p>
+                  )}
+                  {template &&
+                    rule?.useRecipientLanguage &&
+                    !!missing.length && (
+                      <p className="text-sm text-amber-800">
+                        Missing {missing.map(languageLabel).join(", ")}. These
+                        recipients will be skipped.
+                      </p>
+                    )}
+                </div>
+                <span>
+                  {slot.at ? dateLabel(slot.at) : "Check retreat dates"}
+                  {slot.past ? " · Past date" : ""}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!retreatId && row && (
+        <Link
+          className="block text-blue-700 underline"
+          to={`/admin/retreats/${row._id}/announcements`}
+        >
+          View or change this retreat’s schedule →
+        </Link>
+      )}
+      {!retreatId &&
+        !data.rules.some(
+          (r) =>
+            r.active &&
+            r.timing === "after_end" &&
+            !/^test$/i.test(r.title.trim()),
+        ) && (
+          <p>
+            No follow-up emails yet. Choose “Add announcement” and “After the
+            retreat ends” to create one.
+          </p>
+        )}
+    </section>
+  );
 }
 
 const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
@@ -413,7 +679,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
         action={<div className="flex min-w-0 flex-wrap items-center gap-2">
           <nav className="flex flex-wrap gap-1" aria-label="Announcement views"><AppleButton size="sm" variant={!scheduledTab ? 'primary' : 'secondary'} aria-pressed={!scheduledTab} onClick={() => setScheduledTab(false)}>Announcement rules</AppleButton><AppleButton size="sm" variant={scheduledTab ? 'primary' : 'secondary'} aria-pressed={scheduledTab} onClick={() => setScheduledTab(true)}>Scheduled deliveries</AppleButton></nav>
           <EmailSafetySettings compact />
-          <AppleButton disabled={loading || busy || !data} onClick={() => edit()}>+ Add announcement</AppleButton>
+          {(!data?.mode || data.mode==="custom") && <AppleButton disabled={loading || busy || !data} onClick={() => edit()}>+ Add announcement</AppleButton>}
         </div>} /></Card> : <header className="announcement-header">
         <div>
           <span className="announcement-eyebrow">RETREAT COMMUNICATIONS</span>
@@ -421,7 +687,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
           <p>
             {retreatId
               ? "What each participant receives, before arrival and after the retreat."
-              : "Defaults are reusable. Select emails for each retreat below, then review and enable sending."}
+              : "Set the timing once for all retreats. Preview exact dates below."}
           </p>
         </div>
         <AppleButton
@@ -435,7 +701,8 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
       {scheduledTab && <AnnouncementSchedules retreatId={retreatId} />}
       <div hidden={scheduledTab}>
       {!retreatId && <EmailSafetySettings compact />}
-      {!retreatId && data?.coverage && <RetreatEmailSetup data={data} templates={templates} reload={load} />}
+      {data?.automation && <AutomaticSchedule key={retreatId} {...{data,templates,retreatId,busy,mutate}} />}
+      {!retreatId && !data?.automation && data?.coverage && <RetreatEmailSetup data={data} templates={templates} reload={load} />}
       {!retreatId && data && <h2 className="text-lg font-semibold">Reusable defaults</h2>}
       {testMessage && <p role="status" className="announcement-help">{testMessage}</p>}
       {error && (
@@ -444,10 +711,10 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
         </div>
       )}
       {loading && <p role="status">Loading announcements…</p>}
-      {retreatId && data && <div className="announcement-control-bar"><div><strong>Test an announcement</strong><p>Choose whose language and booking details to preview. Every test goes only to the configured safety inbox, even with safety mode off.</p><label>Sample participant<select aria-label="Sample participant" value={testBookingId} onChange={event => setTestBookingId(event.target.value)}><option value="">Choose a participant</option>{(data.testRecipients || []).map(person => <option key={person.bookingId} value={person.bookingId}>{person.name} ({person.language})</option>)}</select></label></div></div>}
+      {retreatId && data && (!data.mode || data.mode==="custom") && <div className="announcement-control-bar"><div><strong>Test an announcement</strong><p>Choose whose language and booking details to preview. Every test goes only to the configured safety inbox, even with safety mode off.</p><label>Sample participant<select aria-label="Sample participant" value={testBookingId} onChange={event => setTestBookingId(event.target.value)}><option value="">Choose a participant</option>{(data.testRecipients || []).map(person => <option key={person.bookingId} value={person.bookingId}>{person.name} ({person.language})</option>)}</select></label></div></div>}
       {data && (
         <>
-          {retreatId && (
+          {retreatId && (!data.mode || data.mode==="custom") && (
             <div className="announcement-control-bar">
               <div>
                 <strong>
@@ -514,7 +781,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
               ))}
             </nav>
           )}
-          {(view === "schedule" || !retreatId) && (
+          {(!data.mode || data.mode==="custom") && (view === "schedule" || !retreatId) && (
             <>
               {retreatId && (
                 <div className="announcement-toolbar">
@@ -596,6 +863,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
                       <article>
                         <div className="announcement-card-heading">
                           <h2>{rule.title}</h2>
+                          {!retreatId && <small>{/^test$/i.test(rule.title.trim())?'Excluded from automatic schedules':rule.eventTypes?.map(t=>types[t as keyof typeof types]).join(', ') || 'All retreat types'}</small>}
                           <span className="announcement-badge">
                             {rule.active ? "Active" : "Paused"}
                           </span>
@@ -944,6 +1212,12 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
                     }
                   />
                 </label>
+                {!retreatId && <fieldset><legend>Apply to retreat types</legend>
+                  {Object.entries(types).map(([id,label])=>{
+                    const chosen=editor.eventTypes || Object.keys(types);
+                    return <label key={id}><input type="checkbox" checked={chosen.includes(id)} disabled={chosen.length===1 && chosen.includes(id)}
+                      onChange={e=>setEditor({...editor,eventTypes:e.target.checked?[...chosen,id]:chosen.filter(t=>t!==id)})}/>{label}</label>
+                  })}</fieldset>}
                 <p>
                   0 days before = arrival day. 0 days after = departure day. Use
                   any number from 0 to 365.
@@ -1083,7 +1357,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
                 <p>
                   {retreatId
                     ? "Applies only to this retreat. Already sent emails remain in history."
-                    : "Saved to the default schedule. Apply it separately from each retreat’s Announcements tab."}
+                    : "Saved to the default schedule. Retreats using defaults update automatically."}
                 </p>
                 <p>
                   Saving does not send an email now. Automatic sending must be

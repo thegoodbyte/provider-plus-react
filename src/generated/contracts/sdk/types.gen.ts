@@ -1269,6 +1269,17 @@ export type AppControllerGetHelloResponses = {
 
 export type AppControllerGetHelloResponse = AppControllerGetHelloResponses[keyof AppControllerGetHelloResponses];
 
+export type AnnouncementsControllerAutomationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/announcements/automation';
+};
+
+export type AnnouncementsControllerAutomationResponses = {
+    200: unknown;
+};
+
 export type AnnouncementsControllerDatePreviewData = {
     body?: never;
     path?: never;
@@ -1309,8 +1320,12 @@ export type AnnouncementsControllerLibraryData = {
 };
 
 export type AnnouncementsControllerLibraryResponses = {
-    200: unknown;
+    200: {
+        [key: string]: unknown;
+    };
 };
+
+export type AnnouncementsControllerLibraryResponse = AnnouncementsControllerLibraryResponses[keyof AnnouncementsControllerLibraryResponses];
 
 export type AnnouncementsControllerCreateLibraryData = {
     body?: never;
@@ -1371,8 +1386,12 @@ export type AnnouncementsControllerRetreatData = {
 };
 
 export type AnnouncementsControllerRetreatResponses = {
-    200: unknown;
+    200: {
+        [key: string]: unknown;
+    };
 };
+
+export type AnnouncementsControllerRetreatResponse = AnnouncementsControllerRetreatResponses[keyof AnnouncementsControllerRetreatResponses];
 
 export type AnnouncementsControllerDefaultsData = {
     body?: never;
