@@ -2,6 +2,7 @@ import { effectiveArtifactType } from './entryDocumentType';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSpinner from './LoadingSpinner';
+import CreateRetreatPacketModal, { reviewerName } from './CreateRetreatPacketModal';
 import MrrCreatedModal from './MrrCreatedModal';
 import SearchableMedicalTrackingSelect from './SearchableMedicalTrackingSelect';
 import { clientsApi, communicationsApi, medicalArtifactsApi, medicalReviewRequestsApi, medicalTrackingApi, retreatsApi } from '../services/api';
@@ -154,6 +155,7 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
   const [reviewGroups, setReviewGroups] = useState<MedicalReviewGroup[]>([]);
   const [selectedArtifact, setSelectedArtifact] = useState<MedicalArtifact | null>(null);
   const [clientArtifacts, setClientArtifacts] = useState<MedicalArtifact[]>([]);
+  const [creatingPacket, setCreatingPacket] = useState(false);
   const [isArtifactModalOpen, setIsArtifactModalOpen] = useState(false);
   const [form, setForm] = useState<FormState>({
     medicalTrackingId: '',
@@ -445,6 +447,8 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
   }
 
   const selectedArtifacts = clientArtifacts.filter((artifact) => artifact._id && form.artifactIds.includes(artifact._id));
+  const canCreatePacket = !isEdit && !!form.retreatId && !matchingGroups.length
+    && (user?.role === 'admin' || user?.role === 'medical_staff');
   const isAdmin = user?.role === 'admin' || user?.originalRole === 'admin';
 
   return (
@@ -502,8 +506,14 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
               <div>Booking: {getBookingLabel(selectedArtifact) || '—'}</div>
               <div>Retreat: {selectedRetreat?.code || selectedRetreat?.retreatCode || selectedRetreat?.name || form.retreatId || '—'}</div>
               <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-gray-700">Medical Review Packet <span className="text-red-600">*</span></label>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="mrr-packet" className="text-sm font-medium text-gray-700">Medical Review Packet <span className="text-red-600">*</span></label>
+                  {canCreatePacket && (
+                    <AppleButton variant="secondary" size="sm" onClick={() => setCreatingPacket(true)}>Create packet</AppleButton>
+                  )}
+                </div>
                 <select
+                  id="mrr-packet"
                   value={form.medicalReviewGroupId}
                   required
                   onChange={(e) => setForm({ ...form, medicalReviewGroupId: e.target.value })}
@@ -516,11 +526,11 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                {reviewGroups.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-700">No medical review packets exist yet. Create one in Medical Review Requests first.</p>
-                )}
-                {reviewGroups.length > 0 && matchingGroups.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-700">No packet is linked to this retreat. You can still choose another available packet or create a retreat packet first.</p>
+                {!matchingGroups.length && (
+                  <p className="mt-1 text-xs text-amber-700">
+                    {form.retreatId ? 'No packet is linked to this retreat.' : 'No medical review packets are available.'}
+                    {reviewGroups.length > 0 && ' You can also choose another available packet.'}
+                  </p>
                 )}
                 {selectedGroup && (
                   <p className="mt-1 text-xs text-gray-500">
@@ -604,7 +614,7 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
                 <label className="mrr-field-label">Medical reviewer <span>*</span><small>Required</small></label>
                 <div className="mrr-reviewer-list">
                   {medicalUsers.map((medicalUser) => {
-                    const name = [medicalUser.firstName, medicalUser.lastName].filter(Boolean).join(' ') || medicalUser.email;
+                    const name = reviewerName(medicalUser);
                     const initials = [medicalUser.firstName, medicalUser.lastName].filter(Boolean).map(value => value?.[0]).join('').slice(0, 2) || 'MR';
                     const language = (medicalUser.preferredReviewLanguage || 'en').toUpperCase();
                     const understood = (medicalUser.understoodReviewLanguages || ['en']).map((item) => item.toUpperCase()).join(', ');
@@ -716,6 +726,27 @@ const MedicalReviewRequestEditorPage: React.FC = () => {
         </footer>
       </form>
 
+      {creatingPacket && canCreatePacket && (
+        <CreateRetreatPacketModal
+          retreatId={form.retreatId}
+          retreat={selectedRetreat}
+          reviewers={medicalUsers}
+          reviewerId={form.assignedToUserId}
+          onClose={() => setCreatingPacket(false)}
+          onSelect={(groups, packetId, reviewer) => {
+            setReviewGroups(groups);
+            setForm(previous => ({
+              ...previous,
+              medicalReviewGroupId: packetId,
+              ...(!previous.assignedToUserId && reviewer ? {
+                assignedToUserId: reviewer._id || '',
+                assignedTo: reviewerName(reviewer),
+              } : {}),
+            }));
+            setCreatingPacket(false);
+          }}
+        />
+      )}
       <Modal
         open={isArtifactModalOpen}
         onClose={() => setIsArtifactModalOpen(false)}

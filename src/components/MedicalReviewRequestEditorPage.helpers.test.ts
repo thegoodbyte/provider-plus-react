@@ -17,9 +17,9 @@ describe('groupMatchesRetreat', () => {
     )).toBe(true);
   });
 
-  it('does not match a packet for a different retreat', () => {
+  it('prefers different retreat IDs over identical retreat labels', () => {
     expect(groupMatchesRetreat(
-      { _id: 'group-2', title: 'Other packet', retreatId: 'retreat-2', retreatName: 'JNO-09-01-26' } as any,
+      { _id: 'group-2', title: 'Other packet', retreatId: 'retreat-2', retreatName: 'BEN-08-03-26' } as any,
       'retreat-1',
       { _id: 'retreat-1', code: 'BEN-08-03-26' } as any,
     )).toBe(false);

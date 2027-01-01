@@ -10,7 +10,7 @@ const normalizeRetreatLabel = (value?: string | null) => String(value || '').tri
 
 export const groupMatchesRetreat = (group: MedicalReviewGroup, retreatId: string, retreat?: Retreat | null) => {
   const groupRetreatId = getObjectId(group.retreatId as any);
-  if (groupRetreatId && retreatId && groupRetreatId === retreatId) return true;
+  if (groupRetreatId && retreatId) return groupRetreatId === retreatId;
   const groupRetreatLabel = normalizeRetreatLabel(group.retreatName);
   if (!groupRetreatLabel || !retreat) return false;
   return [retreat.code, retreat.retreatCode, retreat.name]

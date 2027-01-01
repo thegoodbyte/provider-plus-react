@@ -12,7 +12,7 @@ jest.mock('../services/api', () => ({
   clientsApi: { getAll: jest.fn() },
   retreatsApi: { getAll: jest.fn() },
   medicalArtifactsApi: { getOne: jest.fn(), getAll: jest.fn() },
-  medicalReviewRequestsApi: { getGroups: jest.fn(), getNextDisplayId: jest.fn(), getRequestTypes: jest.fn(), getOne: jest.fn(), downloadForWhatsapp: jest.fn() },
+  medicalReviewRequestsApi: { createGroup: jest.fn(), getGroups: jest.fn(), getNextDisplayId: jest.fn(), getRequestTypes: jest.fn(), getOne: jest.fn(), downloadForWhatsapp: jest.fn() },
   communicationsApi: { getSettings: jest.fn() },
 }));
 jest.mock('../services/usersApi', () => ({ usersApi: { getAll: jest.fn() } }));
@@ -90,4 +90,71 @@ it('opens the Link Client Files dialog, and closes it via the Done button', asyn
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
   expect(screen.queryByRole('dialog', { name: 'Link Client Files' })).not.toBeInTheDocument();
+});
+
+describe('creating a packet in a new request', () => {
+  const packet = { _id: 'packet', retreatId: 'trip', title: 'Spring', groupType: 'retreat', reviewerUserId: 'advisor' };
+  const mount = async () => {
+    (medicalArtifactsApi.getOne as jest.Mock).mockResolvedValue({ data: {
+      _id: 'file', title: 'EKG report', artifactType: 'ekg', clientId: 'client-1', retreatId: 'trip',
+    } });
+    (retreatsApi.getAll as jest.Mock).mockResolvedValue({ data: [{ _id: 'trip', code: 'Spring', endDate: '2099-04-03T00:00:00Z' }] });
+    (usersApi.getAll as jest.Mock).mockResolvedValue({ data: [{ _id: 'advisor', firstName: 'Alex', role: 'medical_advisor' }] });
+    render(<MemoryRouter initialEntries={['/new?artifactId=file']}><MedicalReviewRequestEditorPage /></MemoryRouter>);
+    await screen.findByLabelText(/Medical Review Packet/);
+  };
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Create packet' }));
+    return within(screen.getByRole('dialog', { name: 'Create retreat packet' }));
+  };
+
+  it('preserves the draft on cancel and keeps other options on successful creation', async () => {
+    mockUser = { role: 'medical_staff' };
+    (medicalReviewRequestsApi.getGroups as jest.Mock).mockResolvedValue({ data: [{ _id: 'other', title: 'Other', retreatId: 'other' }] });
+    (medicalReviewRequestsApi.createGroup as jest.Mock).mockResolvedValue({ data: packet });
+    await mount();
+    const select = screen.getByLabelText(/Medical Review Packet/);
+    fireEvent.change(select, { target: { value: 'other' } });
+    fireEvent.click(screen.getByRole('button', { name: /Alex/ }));
+    const dialog = open();
+    expect(dialog.getByLabelText('Packet reviewer')).toHaveValue('advisor');
+    fireEvent.click(dialog.getByText('Cancel'));
+    expect(select).toHaveValue('other');
+    expect(medicalReviewRequestsApi.createGroup).not.toHaveBeenCalled();
+    fireEvent.click(open().getByText('Create packet'));
+    await waitFor(() => expect(select).toHaveValue('packet'));
+    expect(medicalReviewRequestsApi.createGroup).toHaveBeenCalledWith({
+      retreatId: 'trip', title: 'Spring', groupType: 'retreat', reviewerUserId: 'advisor', endDate: '2099-04-03', reviewRequestIds: [],
+    });
+    expect(screen.getByRole('option', { name: 'Other' })).toBeInTheDocument();
+    expect(screen.getByText('Create Request')).toBeEnabled();
+  });
+
+  it('recovers a lost response on retry without creating another packet', async () => {
+    (medicalReviewRequestsApi.createGroup as jest.Mock).mockRejectedValueOnce(new Error('timeout'));
+    await mount();
+    const dialog = open();
+    const submit = dialog.getByText('Create packet');
+    expect(submit).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Packet reviewer'), { target: { value: 'advisor' } });
+    fireEvent.click(submit);
+    await dialog.findByRole('alert');
+    (medicalReviewRequestsApi.getGroups as jest.Mock).mockResolvedValue({ data: [packet] });
+    fireEvent.click(dialog.getByText('Create packet'));
+    await waitFor(() => expect(screen.getByLabelText(/Medical Review Packet/)).toHaveValue('packet'));
+    expect(medicalReviewRequestsApi.createGroup).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Create Request')).toBeEnabled();
+  });
+
+  it('hides creation when the retreat already has a packet', async () => {
+    (medicalReviewRequestsApi.getGroups as jest.Mock).mockResolvedValue({ data: [packet] });
+    await mount();
+    expect(screen.queryByText('Create packet')).not.toBeInTheDocument();
+  });
+
+  it('does not offer creation to advisors', async () => {
+    mockUser = { role: 'medical_advisor' };
+    await mount();
+    expect(screen.queryByText('Create packet')).not.toBeInTheDocument();
+  });
 });
