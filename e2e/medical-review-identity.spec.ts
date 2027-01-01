@@ -32,3 +32,31 @@ for (const width of [1440, 390]) for (const scenario of ['unpopulated', 'populat
   const bounds = await identity.boundingBox(); expect(bounds).toBeTruthy(); expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
   await heading.locator('..').screenshot({ path: `../mrr-identity-screenshots/${scenario}-${width}.png` });
 });
+
+for (const width of [390, 1440]) {
+  test(`signed-in medical advisor sees the profile gender at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const client = { _id: 'client1', firstName: 'Test', lastName: 'Client', display_id: 321 };
+    const review = { _id: 'review1', display_id: 123, clientId: client, requestType: 'ekg_review', status: 'pending', artifactIds: [] };
+    await page.addInitScript(() => {
+      localStorage.setItem('user', JSON.stringify({ id: 'advisor', role: 'medical_advisor', email: 'advisor@example.invalid' }));
+    });
+    await page.route('**/*', route => {
+      const req = route.request();
+      if (!['xhr', 'fetch'].includes(req.resourceType())) return route.continue();
+      const path = new URL(req.url()).pathname;
+      if (path.endsWith('/queue')) return route.fulfill({ json: [review] });
+      if (path.endsWith('/context')) return route.fulfill({ json: {
+        client: { ...client, gender: 'prefer-not-to-say', screeningData: { gender: 'male' } },
+        artifacts: { all: [] }, reviewHistory: [],
+      } });
+      if (path.endsWith('/client-messages')) return route.fulfill({ json: { messages: [], skippedNotifications: [] } });
+      return route.fulfill({ json: path === '/environment/status' ? { environment: 'local', production: false } : [] });
+    });
+    await page.goto('/medical/review-requests/review1');
+    const identity = page.getByRole('region', { name: 'Review identity' });
+    await expect(identity).toContainText('Test Client');
+    await expect(identity.getByText('Gender: Prefer not to say')).toBeVisible();
+    expect(await identity.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
+  });
+}

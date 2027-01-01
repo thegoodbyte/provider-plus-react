@@ -17,7 +17,7 @@ it.each(['admin', 'medical_advisor'])('renders saved translated messages at the 
   (useAuth as jest.Mock).mockReturnValue({ user: { role, email: 'staff@example.com' } });
   (medicalReviewRequestsApi.getAll as jest.Mock).mockResolvedValue({ data: [request] });
   (medicalReviewRequestsApi.getQueue as jest.Mock).mockResolvedValue({ data: [request] });
-  (medicalReviewRequestsApi.getContext as jest.Mock).mockResolvedValue({ data: { artifacts: { all: [] } } });
+  (medicalReviewRequestsApi.getContext as jest.Mock).mockResolvedValue({ data: { client: { _id: "client-1", gender: "female", screeningData: { gender: "male" } }, artifacts: { all: [] } } });
   (medicalReviewRequestsApi.getAccessLinks as jest.Mock).mockResolvedValue({ data: [] });
   (medicalReviewRequestsApi.getClientMessages as jest.Mock).mockResolvedValue({ data: { messages: [{ _id: 'saved-email', subject: 'Translated client message', bodyText: 'Proszę przesłać nowe zdjęcie.', to: ['client@example.com'], status: 'sent' }], skippedNotifications: [] } });
   (usersApi.findAll as jest.Mock).mockResolvedValue({ data: [] });
@@ -25,6 +25,7 @@ it.each(['admin', 'medical_advisor'])('renders saved translated messages at the 
   render(<MemoryRouter initialEntries={[`${route}/mrr-1325`]}><Routes><Route path={`${route}/:id`} element={<MedicalReviewRequestsPage />} /></Routes></MemoryRouter>);
   expect(await screen.findByText('Proszę przesłać nowe zdjęcie.')).toBeInTheDocument();
   expect(screen.getByRole('link', {name:'Client ID: 1201'})).toHaveAttribute('href', role === 'admin' ? '/admin/clients/client-1' : '/medical/client/client-1');
+  expect(screen.getByRole('region', { name: 'Review identity' })).toHaveTextContent('Gender: Female');
   expect(screen.queryByText('ID: client-1')).not.toBeInTheDocument();
   const advisorLink = screen.queryByRole('button', { name: 'Advisor review link', exact: true });
   if (role === 'admin') {

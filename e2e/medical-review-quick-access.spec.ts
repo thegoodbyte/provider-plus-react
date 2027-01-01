@@ -20,6 +20,7 @@ for(const width of [390,834,1194,1440])test(`single-record medical quick review 
  try{
   await page.goto(`/medical-reviews/liver/mrr-${seed.alpha.display_id}/${seed.token}`);
   await expect(page.getByText('Synthetic Client',{exact:true})).toBeVisible();
+  await expect(page.getByText('Gender: Female', {exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Choose a decision',exact:true})).toBeEnabled();
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByText('Liver Panel Review',{exact:true})).toBeVisible();

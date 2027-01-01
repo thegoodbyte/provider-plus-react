@@ -49,6 +49,7 @@ describe('MedicalReviewQuickAccessPage', () => {
     api.getQuickAccess.mockResolvedValue({ data: { request, artifacts: imageArtifacts } } as any);
     render(<MedicalReviewQuickAccessPage />);
     expect(await screen.findByText('Ewa Franus')).toBeInTheDocument();
+    expect(screen.getByText('Gender: Not recorded')).toBeInTheDocument();
     expect(screen.getAllByText('Liver Panel Review').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Retreat NOV-29').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Awaiting review').length).toBeGreaterThan(0);

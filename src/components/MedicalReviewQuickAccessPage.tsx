@@ -1,3 +1,4 @@
+import { medicalReviewGender } from './medicalReviewGender';
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AlertTriangle, Ban, CheckCircle2, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react';
@@ -354,6 +355,7 @@ const QuickAccessReview: React.FC<{
             <div className="md:flex md:items-center md:gap-4 lg:flex-col lg:items-start lg:gap-1">
               <div className="hidden text-xs font-semibold uppercase tracking-wide text-gray-500 md:block">MRR #{request.display_id ?? '—'}</div>
               <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl md:mt-0 lg:text-2xl">{clientName}</h1>
+              <span className="text-sm text-gray-700">Gender: {medicalReviewGender(request.clientId)}</span>
               <div className="mt-2 flex flex-wrap items-center gap-2 md:mt-0">
                 <span className="rounded-full bg-green-50 px-3 py-1 text-sm font-semibold text-green-800">{requestTypeLabel}</span>
                 {retreatLabel && <span className="rounded-full border border-gray-200 px-3 py-1 text-sm font-semibold text-gray-700">Retreat {retreatLabel}</span>}

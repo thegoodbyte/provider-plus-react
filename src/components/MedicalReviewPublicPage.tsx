@@ -1,3 +1,4 @@
+import { medicalReviewGender } from './medicalReviewGender';
 import MedicalDocumentTypeIcon from './MedicalDocumentTypeIcon';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -42,6 +43,7 @@ const MedicalReviewPublicPage: React.FC = () => {
         <div className="mt-1 text-sm text-gray-600">
           {typeof request.clientId === 'string' ? 'Client record' : `${request.clientId?.firstName || ''} ${request.clientId?.lastName || ''}`.trim()}
         </div>
+        <div className="text-sm text-gray-700">Gender: {medicalReviewGender(request.clientId)}</div>
       </div>
 
       <div className="space-y-4">

@@ -1,3 +1,4 @@
+import { medicalReviewGender } from './medicalReviewGender';
 import { MedicalReviewAssignment } from './MedicalReviewAssignment';
 import { effectiveArtifactType } from './entryDocumentType';
 import MedicalReviewShareMessage from './MedicalReviewShareMessage';
@@ -1709,7 +1710,9 @@ const MedicalReviewRequestsPage: React.FC = () => {
     if (today < new Date(today.getFullYear(), date.getMonth(), date.getDate())) age -= 1;
     return age > 0 ? `${age}` : '';
   })();
-  const selectedClientGender = String((reviewContext?.client as any)?.gender || (reviewContext?.client as any)?.screeningData?.gender || '').trim();
+  const selectedClientGender = medicalReviewGender(
+    getId(reviewContext?.client) === selectedClientProfileId ? reviewContext?.client : selected?.clientId,
+  );
   const retreatStartDate = (() => {
     const retreat: any = typeof selected?.retreatId === 'object' ? selected.retreatId : (reviewContext as any)?.booking?.retreat;
     const value = retreat?.startDate || retreat?.dateFrom || retreat?.checkInDate;
@@ -1902,7 +1905,8 @@ const MedicalReviewRequestsPage: React.FC = () => {
                   </span>
                   <span className="text-gray-400">·</span>
                   <span className="text-sm font-semibold text-gray-700">{selectedClientDisplayId && selectedClientProfileId ? <a href={`${isMedicalRoute ? '/medical/client' : '/admin/clients'}/${selectedClientProfileId}`} className="text-blue-800 underline decoration-blue-200 underline-offset-4 hover:text-blue-950">Client ID: {selectedClientDisplayId}</a> : selectedClientDisplayId ? `Client ID: ${selectedClientDisplayId}` : 'Client ID unavailable'}</span>
-                  {(selectedClientAge || selectedClientGender) && <><span className="text-gray-400">·</span><span className="text-sm text-gray-500">{[selectedClientAge ? `${selectedClientAge} yo` : '', selectedClientGender].filter(Boolean).join(' · ')}</span></>}
+                  {selectedClientAge && <span className="text-sm text-gray-500">· {selectedClientAge} yo</span>}
+                  <span className="text-sm text-gray-700">Gender: {selectedClientGender}</span>
                 </section>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2 py-1 font-semibold text-gray-700"><MedicalDocumentTypeIcon type={selected.requestType} fallbackType={selected.documentType} />{formatCompactDocumentMeta(selected) || getRequestTypeLabel(selected.requestType)}</span>
@@ -2399,6 +2403,7 @@ const MedicalReviewRequestsPage: React.FC = () => {
                   <h2 className="text-xl font-semibold text-gray-900">#{selected.display_id || '—'} Review Request</h2>
                   <div className="text-sm text-gray-600">
                     {selectedClientName}
+                    <span className="ml-2">Gender: {selectedClientGender}</span>
                   </div>
                   <div className="mt-1 text-sm font-medium text-gray-900">{formatCompactDocumentMeta(selected) || getRequestTypeLabel(selected.requestType)}</div>
                   <div className="mt-1 text-xs text-gray-500">
