@@ -55,7 +55,18 @@ type Delivery = {
   attachments?: { fileName: string }[];
   history: { at: string; status: string; message?: string; actor?: string }[];
 };
+type Coverage = {
+  _id: string;
+  retreatCode?: string;
+  name: string;
+  startDate: string;
+  enabled: boolean;
+  count: number;
+  next?: string;
+  available: { ruleId: string; at: string }[];
+};
 type Data = {
+  coverage?: Coverage[];
   testRecipients?: { bookingId: string; name: string; language: string }[];
   testEmails?: { _id: string; subject: string; to: string[]; status: string; sentAt?: string; createdAt?: string; errorMessage?: string }[];
   rules: Rule[];
@@ -125,6 +136,74 @@ const statusLabel = (status: string) =>
     skipped: "Skipped",
     cancelled: "Cancelled",
   })[status] || status;
+
+function RetreatEmailSetup({data, templates, reload}: {data: Data; templates: EmailTemplate[]; reload: () => Promise<void>}) {
+  const [selected, setSelected] = useState('');
+  const [ids, setIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [failure, setFailure] = useState('');
+  const rows = data.coverage || [];
+  const current = rows.find(row => row._id === selected) || rows[0];
+  const worker = data.worker;
+  const healthy = worker?.enabled && !worker.lastError && worker.lastFinishedAt &&
+    Date.now() - Date.parse(worker.lastFinishedAt) < 20 * 60_000;
+  const status = (row: Coverage) => !row.count ? 'No schedule' : !row.enabled ? 'Paused' :
+    !row.next ? 'No future emails' : healthy ? 'Enabled' : 'Check worker';
+  if (!current) return <p>No retreats with upcoming email dates.</p>;
+  const available = current.available.filter(option => data.rules.some(rule => rule._id === option.ruleId));
+  const prepare = async () => {
+    if (saving || current.enabled || !ids.length) return;
+    setSaving(true);
+    setFailure('');
+    try {
+      await announcementsApi.prepare(current._id, ids);
+      setIds([]);
+      setMessage('Schedule saved and paused. Open the retreat to review recipients and enable automatic sending.');
+      await reload();
+    } catch (error) {
+      setFailure(apiErrorMessage(error, 'Could not save this schedule. Refresh and retry.'));
+    } finally { setSaving(false); }
+  };
+  return <section className="my-4 space-y-3 rounded-xl border bg-white p-4" aria-label="Retreat email setup">
+    <h2 className="text-lg font-semibold">Sending by retreat</h2>
+    <p>{rows.filter(row => row.enabled && row.next).length} of {rows.length} retreats have automatic sending enabled with upcoming emails.</p>
+    {!healthy && <p role="alert">Automatic sender needs attention. {worker?.lastError || 'Check the last worker run before enabling delivery.'}</p>}
+    <label className="block font-medium">Choose a retreat
+      <select className="mt-1 block w-full rounded border p-2" value={current._id} disabled={saving}
+        onChange={event => { setSelected(event.target.value); setIds([]); setMessage(''); setFailure(''); }}>
+        {rows.map(row => <option key={row._id} value={row._id}>{row.retreatCode || row.name} · {row.startDate.slice(0,10)} · {status(row)}</option>)}
+      </select>
+    </label>
+    <p><strong>{status(current)}</strong> · {current.count} saved emails{current.next && ' · Next date ' + dateLabel(current.next)}</p>
+    {!current.enabled && available.length > 0 && <fieldset disabled={saving} className="space-y-2">
+      <legend className="font-semibold">Select emails to add · Prague time</legend>
+      <p className="text-sm">Only future dates are available. Saving keeps this retreat paused and preserves existing emails.</p>
+      {available.map(({ruleId,at}) => {
+        const rule = data.rules.find(item => item._id === ruleId)!;
+        const template = templates.find(item => item._id === templateId(rule));
+        const languages = templates.filter(item => item === template || (template?.templateKey && item.templateKey === template.templateKey))
+          .filter(item => item.subject?.trim() && item.bodyText?.trim()).map(templateLanguage);
+        const missing = ['cz','pl','en'].filter(language => !languages.includes(language));
+        return <label key={ruleId} className="flex items-start gap-3 rounded border p-3">
+          <input type="checkbox" disabled={!template} className="mt-1" checked={ids.includes(ruleId)}
+            onChange={event => setIds(event.target.checked ? [...ids,ruleId] : ids.filter(id => id !== ruleId))} />
+          <span><strong>{rule.title}</strong> · {announcementTiming(rule)}
+            <small className="block">{dateLabel(at)} · {template?.name || 'Template unavailable'} · {rule.useRecipientLanguage ? 'Recipient language' : 'Fixed language'}</small>
+            {template && rule.useRecipientLanguage && missing.length > 0 &&
+              <small className="block font-medium text-amber-800">Missing translations: {missing.map(languageLabel).join(', ')}. These recipients will not receive this email.</small>}
+          </span>
+        </label>;
+      })}
+      <AppleButton disabled={saving || !ids.length} onClick={prepare}>Save paused schedule</AppleButton>
+    </fieldset>}
+    {failure && <p role="alert">{failure}</p>}
+    {message && <p role="status">{message}</p>}
+    <Link className="inline-block font-semibold text-blue-700 underline" to={`/admin/retreats/${current._id}/announcements`}>
+      {current.enabled ? 'Manage schedule and delivery history' : 'Review schedule and enable sending'}
+    </Link>
+  </section>;
+}
 
 const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
   const { toast, showError, dismiss } = useToast();
@@ -342,7 +421,7 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
           <p>
             {retreatId
               ? "What each participant receives, before arrival and after the retreat."
-              : "Build a reusable email timeline, then apply it from a retreat’s Announcements tab."}
+              : "Defaults are reusable. Select emails for each retreat below, then review and enable sending."}
           </p>
         </div>
         <AppleButton
@@ -356,6 +435,8 @@ const AnnouncementsPage: React.FC<{ retreatId?: string }> = ({ retreatId }) => {
       {scheduledTab && <AnnouncementSchedules retreatId={retreatId} />}
       <div hidden={scheduledTab}>
       {!retreatId && <EmailSafetySettings compact />}
+      {!retreatId && data?.coverage && <RetreatEmailSetup data={data} templates={templates} reload={load} />}
+      {!retreatId && data && <h2 className="text-lg font-semibold">Reusable defaults</h2>}
       {testMessage && <p role="status" className="announcement-help">{testMessage}</p>}
       {error && (
         <div role="alert" className="announcement-error">

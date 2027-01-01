@@ -4171,6 +4171,29 @@
         ]
       }
     },
+    "/announcements/retreats/{id}/prepare": {
+      "post": {
+        "operationId": "AnnouncementsController_prepare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Announcements"
+        ]
+      }
+    },
     "/announcements/retreats/{id}/restore-defaults": {
       "post": {
         "operationId": "AnnouncementsController_restoreDefaults",

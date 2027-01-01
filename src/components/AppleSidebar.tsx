@@ -58,6 +58,7 @@ const FULL_MENU_SECTIONS: MenuSection[] = [
     Icon: FiCalendar,
     items: [
       { id: 'retreats', label: 'Retreats', Icon: FiCalendar },
+      { id: 'announcements', label: NAVIGATION['announcements'].label, Icon: FiMail },
       { id: 'retreat-staffing', label: NAVIGATION['retreat-staffing'].label, Icon: FiUsers },
       { id: 'ceremonies', label: 'Ceremonies', Icon: FiClock },
       { id: 'bookings', label: 'Bookings', Icon: FiBookOpen },
@@ -70,7 +71,6 @@ const FULL_MENU_SECTIONS: MenuSection[] = [
       { id: 'booking-step-deadlines', label: 'Step Deadlines', Icon: FiCalendar },
       { id: 'scheduled-reminders', label: 'Scheduled Reminders', Icon: FiBell },
       { id: 'website-crm', label: NAVIGATION['website-crm'].label, Icon: FiGlobe },
-      { id: 'announcements', label: NAVIGATION['announcements'].label, Icon: FiMail },
       { id: 'reserve-lists', label: 'Reserve Lists', Icon: FiBookmark },
       { id: 'booking-documents', label: 'Document Library', Icon: FiFileText },
       { id: 'booking-document-types', label: NAVIGATION['booking-document-types'].label, Icon: FiSettings },

@@ -175,3 +175,35 @@ test("announcement wizard, retreat timeline and failure history", async ({
     .toBeTruthy();
   await page.screenshot({ path: "/tmp/ppvc614-mobile.png", fullPage: true });
 });
+
+for (const width of [390,1440]) test(`prepare a paused email schedule at ${width}px`, async ({page}) => {
+  await page.setViewportSize({width,height:950});
+  const writes:string[] = [];
+  const rule = {_id:'rule',title:'Departure follow-up',emailTemplateId:template,active:true,days:2,timing:'after_end',sendTime:'10:00',useRecipientLanguage:true};
+  await page.route('**/*',async route=>{
+    const req = route.request();
+    if (!['fetch','xhr'].includes(req.resourceType())) return route.continue();
+    const path = new URL(req.url()).pathname.replace(/^\/api\//,'/');
+    if (req.method()!=='GET') {
+      writes.push(path);
+      expect(req.postDataJSON()).toEqual({ruleIds:['rule']});
+      return route.fulfill({json:{generated:1}});
+    }
+    if (path==='/environment/status') return route.fulfill({json:{environment:'local',production:false,enabledJobs:[]}});
+    if (path==='/communications/email-safety') return route.fulfill({json:{enabled:true,recipient:'test@example.invalid'}});
+    if (path==='/communications/templates') return route.fulfill({json:[template]});
+    if (path==='/announcements/library') return route.fulfill({json:{rules:[rule],deliveries:[],settings:{enabled:false},coverage:[
+      {_id:retreatId,retreatCode:'EXAMPLE',startDate:'2030-01-01',enabled:false,count:writes.length,available:writes.length?[]:[{ruleId:'rule',at:'2030-01-10T09:00:00Z'}]},
+    ]}});
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/admin/announcements');
+  const setup=page.getByRole('region',{name:'Retreat email setup'});
+  const save=setup.getByRole('button',{name:'Save paused schedule'});
+  await expect(save).toBeDisabled();
+  await setup.getByRole('checkbox').check();
+  await save.click();
+  await expect(setup.getByText('Paused',{exact:true})).toBeVisible();
+  expect(writes).toEqual([`/announcements/retreats/${retreatId}/prepare`]);
+  await expect(setup.getByRole('link')).toHaveAttribute('href',`/admin/retreats/${retreatId}/announcements`);
+});

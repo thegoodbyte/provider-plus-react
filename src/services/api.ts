@@ -2423,6 +2423,7 @@ export const announcementsApi = {
     const path = retreatId ? `/announcements/retreats/${retreatId}/rules` : '/announcements/library';
     return ruleId ? api.patch(`${path}/${ruleId}`, body) : api.post(path, body);
   },
+  prepare: (retreatId: string, ruleIds: string[]) => api.post(`/announcements/retreats/${retreatId}/prepare`, { ruleIds }),
   applyDefaults: (retreatId: string) => api.post(`/announcements/retreats/${retreatId}/defaults`),
   restoreDefaults: (retreatId: string) => api.post(`/announcements/retreats/${retreatId}/restore-defaults`),
   generate: (retreatId: string) => api.post(`/announcements/retreats/${retreatId}/generate`),

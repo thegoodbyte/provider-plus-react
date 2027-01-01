@@ -11,6 +11,7 @@ jest.mock("../services/api", () => ({
     sendTest: jest.fn(),
     setRuleActive: jest.fn(),
     save: jest.fn(),
+    prepare: jest.fn(),
     applyDefaults: jest.fn(),
     restoreDefaults: jest.fn(),
     generate: jest.fn(),
@@ -302,4 +303,21 @@ it('combines template search and language filtering and preserves the saved choi
   expect(screen.getByLabelText('Template language')).toHaveValue('');
   fireEvent.change(screen.getByLabelText('Search email templates'), { target: { value: 'welcome cz alias' } });
   expect(screen.getByRole('status')).toHaveTextContent('1 matching email template.');
+});
+
+it('shows missing translations and saves only explicitly selected future emails without enabling delivery', async () => {
+  const coverage = [{_id:'trip',retreatCode:'TRIP',startDate:'2027-01-15',enabled:false,count:0,
+    available:[{ruleId:'rule',at:'2027-01-25T10:00:00Z'},{ruleId:'test',at:'2027-01-26T10:00:00Z'}]}];
+  (announcementsApi.get as jest.Mock).mockResolvedValue({data:{...data,coverage,rules:[rule,{...rule,_id:'test',title:'Test'}]}});
+  (announcementsApi.prepare as jest.Mock).mockResolvedValue({});
+  mount();
+  const save = await screen.findByRole('button',{name:'Save paused schedule'});
+  expect(save).toBeDisabled();
+  expect(screen.getAllByText(/Missing translations: Czech, English/)).toHaveLength(2);
+  fireEvent.click(screen.getByRole('checkbox',{name:/^Thank you for participating/}));
+  fireEvent.click(save);
+  await screen.findByText(/Schedule saved and paused/);
+  expect(announcementsApi.prepare).toHaveBeenCalledWith('trip',['rule']);
+  expect(announcementsApi.setEnabled).not.toHaveBeenCalled();
+  expect(screen.getByText('Review schedule and enable sending')).toHaveAttribute('href','/admin/retreats/trip/announcements');
 });

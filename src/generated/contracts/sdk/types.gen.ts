@@ -1400,6 +1400,19 @@ export type AnnouncementsControllerGenerateResponses = {
     201: unknown;
 };
 
+export type AnnouncementsControllerPrepareData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/announcements/retreats/{id}/prepare';
+};
+
+export type AnnouncementsControllerPrepareResponses = {
+    201: unknown;
+};
+
 export type AnnouncementsControllerRestoreDefaultsData = {
     body?: never;
     path: {

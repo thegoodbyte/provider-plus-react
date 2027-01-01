@@ -165,6 +165,14 @@ describe('AppleSidebar "Simple view" nav preference (PPVC-1036)', () => {
     userRole: 'admin',
   };
 
+  it.each(['simple','full'] as const)('opens retreat emails directly from %s navigation', navPreference => {
+    const onItemClick = jest.fn();
+    render(<AppleSidebar {...baseProps} onItemClick={onItemClick} user={{role:'admin', email:'admin@example.com', navPreference}} />);
+    fireEvent.change(screen.getByPlaceholderText('Filter menu...'), {target:{value:'Retreat emails'}});
+    fireEvent.click(screen.getByRole('button', {name:'Retreat emails'}));
+    expect(onItemClick).toHaveBeenCalledWith('announcements');
+  });
+
   it.each(['simple', 'full'] as const)('shows one searchable Referrals link in %s view', navPreference => {
     const onItemClick = jest.fn();
     render(<AppleSidebar {...baseProps} onItemClick={onItemClick}
