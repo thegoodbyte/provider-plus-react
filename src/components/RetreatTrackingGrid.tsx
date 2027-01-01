@@ -228,7 +228,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
         <div className="medical-cell-top">
           <div className="medical-cell-title">
             {reviewId ? (
-              <Link to={`/${routePrefix}/medical-review-requests/${reviewId}`} className="medical-cell-link">
+              <Link to={`/${routePrefix}/medical-review-requests/${reviewId}`} data-mrr-action="open" className="medical-cell-link">
                 {cell.reviewLabel}
               </Link>
             ) : (
@@ -265,7 +265,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
           {!reviewId && artifactId ? (
             <Link
               to={`/${routePrefix}/medical-review-requests/new?artifactId=${encodeURIComponent(artifactId)}`}
-              className="medical-cell-create-mrr"
+              data-mrr-action="create" className="medical-cell-create-mrr"
               aria-label={`Create MRR for ${client.clientName} ${stageKey}`}
             >
               Create MRR
@@ -389,7 +389,7 @@ const RetreatTrackingGrid: React.FC<RetreatTrackingGridProps> = ({ retreatId }) 
                 {historyView.cell.reviews.map((review, index) => (
                   <div key={review._id || index} className={`rounded-lg border p-3 ${index === 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link to={`/${routePrefix}/medical-review-requests/${review._id}`} className="font-semibold text-blue-700 hover:underline">
+                      <Link to={`/${routePrefix}/medical-review-requests/${review._id}`} data-mrr-action="open">
                         MRR #{review.display_id || review._id?.slice(-6)}
                       </Link>
                       <span className="text-xs font-semibold uppercase text-gray-500">{index === 0 ? 'Latest' : `Previous ${index}`}</span>

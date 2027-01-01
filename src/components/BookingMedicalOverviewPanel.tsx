@@ -278,11 +278,11 @@ const BookingMedicalOverviewPanel: React.FC<BookingMedicalOverviewPanelProps> = 
                 </div>
                 <span className="booking-medical-decision" style={{ background: tone.chip, color: tone.ink }}>{tone.label}</span>
                 {review
-                  ? <button className="booking-medical-review-reference" type="button" onClick={() => openReview(review)}>MRR #{review.display_id || review._id}</button>
+                  ? <button className="booking-medical-review-reference" type="button" data-mrr-action="open" onClick={() => openReview(review)}>MRR #{review.display_id || review._id}</button>
                   : artifactRequiresMrr(artifact) ? <span className="booking-medical-review-reference">NO MRR</span> : <span className="booking-medical-review-reference booking-medical-muted">No review needed</span>}
                 <div className="booking-medical-record-actions">
                   <button type="button" onClick={() => openArtifact(artifact)}>Open</button>
-                  {review ? <button type="button" onClick={() => openReview(review)}>View review</button> : artifactRequiresMrr(artifact) ? <button className="is-primary" type="button" onClick={() => createReview(artifact)}>Create MRR</button> : null}
+                  {review ? <button type="button" data-mrr-action="open" onClick={() => openReview(review)}>View review</button> : artifactRequiresMrr(artifact) ? <button data-mrr-action="create" type="button" onClick={() => createReview(artifact)}>Create MRR</button> : null}
                 </div>
               </article>;
             })}</div> : null}

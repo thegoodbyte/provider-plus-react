@@ -1067,7 +1067,7 @@ const MedicalArtifactsPage: React.FC = () => {
                       <>
                         <button
                           type="button"
-                          onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)}
+                          data-mrr-action="open" onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)}
                           className="w-fit text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline"
                         >
                           {getReviewLabel(latestReview)}
@@ -1089,11 +1089,11 @@ const MedicalArtifactsPage: React.FC = () => {
                     ) : (
                       <div className="flex items-center gap-2"><button
                         type="button"
-                        onClick={() => handleRequestReview(artifact)}
+                        data-mrr-action="create" onClick={() => handleRequestReview(artifact)}
                         className="w-fit text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline"
                       >
                         Create MRR
-                      </button><button type="button" title="Quick MRR" aria-label={`Quick MRR for artifact #${artifact.display_id}`} onClick={() => openQuickMrr(artifact)} disabled={!artifact._id} className="inline-flex h-6 w-6 items-center justify-center rounded border border-amber-300 bg-amber-50 text-amber-800"><Zap className="h-3.5 w-3.5" /></button></div>
+                      </button><button type="button" title="Quick MRR" aria-label={`Quick MRR for artifact #${artifact.display_id}`} data-mrr-action="create" onClick={() => openQuickMrr(artifact)} disabled={!artifact._id} className="mrr-icon inline-flex h-6 w-6 items-center justify-center rounded border border-amber-300 bg-amber-50 text-amber-800"><Zap className="h-3.5 w-3.5" /></button></div>
                     )}
                     <ReviewResultBadge review={latestReview} />
                   </div>
@@ -1122,8 +1122,8 @@ const MedicalArtifactsPage: React.FC = () => {
                       <button
                         type="button"
                         title={`Open ${getReviewLabel(latestReview)}`}
-                        onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                        data-mrr-action="open" onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)}
+                        className="mrr-icon inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                       >
                         <FileText className="h-3.5 w-3.5" />
                       </button>
@@ -1131,8 +1131,8 @@ const MedicalArtifactsPage: React.FC = () => {
                       <button
                         type="button"
                         title="Send for medical review"
-                        onClick={() => handleRequestReview(artifact)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
+                        data-mrr-action="create" onClick={() => handleRequestReview(artifact)}
+                        className="mrr-icon inline-flex h-8 w-8 items-center justify-center rounded-md border border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
                       >
                         <Send className="h-3.5 w-3.5" />
                       </button>
@@ -1221,7 +1221,7 @@ const MedicalArtifactsPage: React.FC = () => {
             <div className={`flex items-center justify-between px-3 py-2 ${tone.split(' ').slice(1).join(' ')}`}><span className="font-bold">#{artifact.display_id} <span className="ml-1 text-sm uppercase">{outcomeLabel[outcome] || 'Stored'}</span></span><span className="rounded border border-current px-2 py-1 text-xs font-bold uppercase">{getDocumentStageLabel(artifact.documentStage)}</span></div>
             <div className="p-3">
               <div className="flex gap-3"><div className="flex h-16 w-14 shrink-0 items-center justify-center rounded border border-slate-200 text-xs font-bold text-slate-400">PDF</div><div className="min-w-0"><button type="button" onClick={() => navigate(`${artifact._id}`)} className="text-left text-lg font-bold text-cyan-700">{getClientName(artifact.clientId)}</button><div className="text-sm text-slate-500">Client #{typeof artifact.clientId === 'object' ? artifact.clientId.display_id || String(getObjectId(artifact.clientId) || '').slice(-6) : String(getObjectId(artifact.clientId) || '').slice(-6)}</div><div className="text-sm text-slate-500">{getBookingLabel(artifact.bookingId) || 'No booking linked'}</div></div></div>
-              <div className="mt-3 border-t border-slate-100 pt-3"><div className="flex items-center gap-2 text-base font-semibold text-slate-800"><compactDocumentType.Icon aria-hidden="true" className="h-6 w-6 shrink-0" />{getDocumentTypeLabel(artifact.documentType, artifact.artifactType)}</div><div className="text-sm text-slate-500">{artifact.title || 'Medical artifact'} · {artifact.files?.length || 0} file(s)</div>{latestReview ? <div className="mt-2 text-sm text-slate-600">{latestReview.requestType?.replace(/_/g, ' ')} · {latestReview.status || 'pending'}</div> : <div className="mt-2 flex items-center gap-2"><button type="button" onClick={() => handleRequestReview(artifact)} className="text-sm font-semibold text-cyan-700">Create MRR</button><button type="button" title="Quick MRR" aria-label={`Quick MRR for artifact #${artifact.display_id}`} onClick={() => openQuickMrr(artifact)} disabled={!artifact._id} className="inline-flex h-6 w-6 items-center justify-center rounded border border-amber-300 bg-amber-50 text-amber-800"><Zap className="h-3.5 w-3.5" /></button></div>}{latestReview?._id && <button type="button" onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)} className="mt-1 text-sm font-semibold text-cyan-700">Open {getReviewLabel(latestReview)}</button>}</div>
+              <div className="mt-3 border-t border-slate-100 pt-3"><div className="flex items-center gap-2 text-base font-semibold text-slate-800"><compactDocumentType.Icon aria-hidden="true" className="h-6 w-6 shrink-0" />{getDocumentTypeLabel(artifact.documentType, artifact.artifactType)}</div><div className="text-sm text-slate-500">{artifact.title || 'Medical artifact'} · {artifact.files?.length || 0} file(s)</div>{latestReview ? <div className="mt-2 text-sm text-slate-600">{latestReview.requestType?.replace(/_/g, ' ')} · {latestReview.status || 'pending'}</div> : <div className="mt-2 flex items-center gap-2"><button type="button" data-mrr-action="create" onClick={() => handleRequestReview(artifact)} className="text-sm font-semibold text-cyan-700">Create MRR</button><button type="button" title="Quick MRR" aria-label={`Quick MRR for artifact #${artifact.display_id}`} data-mrr-action="create" onClick={() => openQuickMrr(artifact)} disabled={!artifact._id} className="mrr-icon inline-flex h-6 w-6 items-center justify-center rounded border border-amber-300 bg-amber-50 text-amber-800"><Zap className="h-3.5 w-3.5" /></button></div>}{latestReview?._id && <button type="button" data-mrr-action="open" onClick={() => navigate(`/admin/medical-review-requests/${latestReview._id}`)} className="mt-1 text-sm font-semibold text-cyan-700">Open {getReviewLabel(latestReview)}</button>}</div>
               <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => navigate(`${artifact._id}`)} className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold">View</button><button type="button" onClick={() => navigate(`${artifact._id}/edit`)} className="rounded border border-slate-300 px-3 py-2 text-sm font-semibold">Edit</button></div>
             </div>
           </article>;
@@ -1377,7 +1377,7 @@ const MedicalArtifactsPage: React.FC = () => {
                           <div className="flex flex-col gap-1">
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/medical-review-requests/${row.reviewRequestId}`)}
+                              data-mrr-action="open" onClick={() => navigate(`/admin/medical-review-requests/${row.reviewRequestId}`)}
                               className="w-fit text-xs font-semibold text-blue-700 hover:text-blue-900 hover:underline"
                             >
                               MRR #{row.reviewRequestDisplayId || row.reviewRequestId.slice(-6)}
@@ -1413,8 +1413,8 @@ const MedicalArtifactsPage: React.FC = () => {
                             <button
                               type="button"
                               title="Create MRR"
-                              onClick={() => navigate(`/admin/medical-review-requests/new?artifactId=${row.artifactId}`)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50"
+                              data-mrr-action="create" onClick={() => navigate(`/admin/medical-review-requests/new?artifactId=${row.artifactId}`)}
+                              className="mrr-icon inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50"
                             >
                               <Send className="h-3.5 w-3.5" />
                             </button>

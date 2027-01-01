@@ -736,7 +736,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() => navigate(`${routePrefix}/medical-review-requests/${request._id}`)}
+                        data-mrr-action="open" onClick={() => navigate(`${routePrefix}/medical-review-requests/${request._id}`)}
                         className="text-left text-sm font-semibold text-blue-700 hover:text-blue-900"
                       >
                         Medical Review #{request.display_id || request._id}
@@ -766,7 +766,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
               <p className="text-sm text-gray-500">All medical review requests linked to this artifact.</p>
             </div>
             <AppleButton
-              onClick={() => navigate(`${routePrefix}/medical-review-requests/new?artifactId=${artifact._id}`, { state: location.state })}
+              data-mrr-action={reviewRequests.length ? undefined : 'create'} onClick={() => navigate(`${routePrefix}/medical-review-requests/new?artifactId=${artifact._id}`, { state: location.state })}
             >
               <Plus className="h-4 w-4" />
               Create MRR
@@ -781,7 +781,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
                     <div>
                       <button
                         type="button"
-                        onClick={() => navigate(`${routePrefix}/medical-review-requests/${request._id}`)}
+                        data-mrr-action="open" onClick={() => navigate(`${routePrefix}/medical-review-requests/${request._id}`)}
                         className="text-left text-base font-semibold text-blue-700 hover:text-blue-900"
                       >
                         Medical Review #{request.display_id || request._id}
@@ -922,7 +922,7 @@ const MedicalArtifactDetailPage: React.FC = () => {
             <Zap className="h-4 w-4" />
             <span className="hidden sm:inline">Quick MRR</span>
           </AppleButton>
-          <AppleButton variant="secondary" onClick={() => navigate(`${routePrefix}/medical-review-requests/new?artifactId=${artifact._id}`, { state: location.state })}>
+          <AppleButton variant="secondary" data-mrr-action={reviewRequests.length ? undefined : 'create'} onClick={() => navigate(`${routePrefix}/medical-review-requests/new?artifactId=${artifact._id}`, { state: location.state })}>
             <Plus className="h-4 w-4" />
             Full MRR
           </AppleButton>

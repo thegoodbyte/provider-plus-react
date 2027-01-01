@@ -109,7 +109,7 @@ const MedicalItemCard: React.FC<MedicalItemCardProps> = ({
       {previousReview && (
         <div className="medical-item-card-actions">
           <span className="medical-item-card-meta">Earlier review · {previousReview.artifactRef}</span>
-          <AppleButton variant="ghost" size="sm" onClick={previousReview.onOpen}>{previousReview.reference}</AppleButton>
+          <AppleButton variant="ghost" size="sm" data-mrr-action="open" onClick={previousReview.onOpen}>{previousReview.reference}</AppleButton>
         </div>
       )}
 
@@ -118,8 +118,8 @@ const MedicalItemCard: React.FC<MedicalItemCardProps> = ({
         <div className="medical-item-card-actions">
           {state === 'missing' && onRequestFromClient && <button type="button" onClick={onRequestFromClient}>Request from client</button>}
           {onOpenFile && <button type="button" onClick={onOpenFile}>Open file</button>}
-          {state === 'received' && onCreateMrr && <button type="button" className="is-primary" onClick={onCreateMrr}>Create MRR</button>}
-          {state !== 'missing' && state !== 'received' && mrr && onOpenMrr && <button type="button" onClick={onOpenMrr}>{mrr}</button>}
+          {state === 'received' && onCreateMrr && <button type="button" data-mrr-action="create" onClick={onCreateMrr}>Create MRR</button>}
+          {state !== 'missing' && state !== 'received' && mrr && onOpenMrr && <button type="button" data-mrr-action="open" onClick={onOpenMrr}>{mrr}</button>}
           {(state === 'missing' || state === 'declined') && onUploadFile && <button type="button" className="is-primary" onClick={onUploadFile}>{state === 'missing' ? 'Upload file' : 'Upload another'}</button>}
         </div>
       </div>

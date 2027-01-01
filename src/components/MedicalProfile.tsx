@@ -388,7 +388,7 @@ const MedicalProfile: React.FC = () => {
                       <p>{medicalData.liverPanelAdvisorNotes}</p>
                     </div>
                   )}
-                  {medicalData.liverPanelSource?.review?._id && <p><a className="medical-review-link" href={`${routePrefix}/medical-review-requests/${medicalData.liverPanelSource.review._id}`}>MRR #{medicalData.liverPanelSource.review.display_id || '—'}</a></p>}
+                  {medicalData.liverPanelSource?.review?._id && <p><a data-mrr-action="open" href={`${routePrefix}/medical-review-requests/${medicalData.liverPanelSource.review._id}`}>MRR #{medicalData.liverPanelSource.review.display_id || '—'}</a></p>}
                   {!documentUrl(medicalData.liverPanelSource) && <p>No accessible file is available for this document.</p>}
                   {documentUrl(medicalData.liverPanelSource) && (
                     <a
@@ -432,7 +432,7 @@ const MedicalProfile: React.FC = () => {
                       <p>{medicalData.ekgAdvisorNotes}</p>
                     </div>
                   )}
-                  {medicalData.ekgSource?.review?._id && <p><a className="medical-review-link" href={`${routePrefix}/medical-review-requests/${medicalData.ekgSource.review._id}`}>MRR #{medicalData.ekgSource.review.display_id || '—'}</a></p>}
+                  {medicalData.ekgSource?.review?._id && <p><a data-mrr-action="open" href={`${routePrefix}/medical-review-requests/${medicalData.ekgSource.review._id}`}>MRR #{medicalData.ekgSource.review.display_id || '—'}</a></p>}
                   {!documentUrl(medicalData.ekgSource) && <p>No accessible file is available for this document.</p>}
                   {documentUrl(medicalData.ekgSource) && (
                     <a

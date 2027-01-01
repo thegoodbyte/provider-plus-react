@@ -30,10 +30,10 @@ export default function ArtifactReviewStatus({ artifactId, artifact, state }: { 
   const reviews = state.reviews[artifactId] || [];
   return <div className="my-2 text-sm" aria-label="Medical review requests">
     {reviews.length ? reviews.map(review => <div key={review._id}>
-      <Link className="text-blue-700 underline" to={`${prefix}/medical-review-requests/${review._id}`}>MRR #{review.display_id || review._id}</Link>
+      <Link data-mrr-action="open" to={`${prefix}/medical-review-requests/${review._id}`}>MRR #{review.display_id || review._id}</Link>
       {artifact && reviewTypeMismatch(artifact, review.requestType) && <strong className="block">{reviewTypeMismatch(artifact, review.requestType)}</strong>}
       {' · '}{(review.status || 'Unknown status').replace(/_/g, ' ')}
       {(review.reviewDecision || review.decision) && <> · {String(review.reviewDecision || review.decision).replace(/_/g, ' ')}</>}
-    </div>) : <><strong>MRR missing</strong>{' · '}<Link className="text-blue-700 underline" to={`${prefix}/medical-review-requests/new?artifactId=${encodeURIComponent(artifactId)}`}>Create MRR</Link></>}
+    </div>) : <><strong>MRR missing</strong>{' · '}<Link data-mrr-action="create" to={`${prefix}/medical-review-requests/new?artifactId=${encodeURIComponent(artifactId)}`}>Create MRR</Link></>}
   </div>;
 }

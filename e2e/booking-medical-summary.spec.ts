@@ -55,7 +55,10 @@ for (const width of [1440, 390]) {
       await expect(card).toHaveAttribute('data-state', 'received');
       await expect(card.getByText(`Artifact #${current}`, { exact: true })).toBeVisible();
       await expect(card.getByText(`Earlier review · Artifact #${prior}`)).toBeVisible();
-      await expect(card.getByRole('button', { name: `MRR #${mrr}` })).toBeVisible();
+      const existing = card.getByRole('button', { name: `MRR #${mrr}` });
+      await expect(existing).toBeVisible();
+      await expect(existing).toHaveCSS('background-color', 'rgb(219, 234, 254)');
+      await expect(card.getByRole('button', { name: 'Create MRR' })).toHaveCSS('background-color', 'rgb(252, 211, 77)');
     }
     await page.locator('.booking-medical-required-grid').screenshot({ path: info.outputPath('medical-summary.png') });
     expect(writes).toEqual([]);

@@ -638,7 +638,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                     <button
                       type="button"
                       className="booking-medical-inline-link"
-                      onClick={() => navigate(`/medical-review-requests/${latestReview._id}`)}
+                      data-mrr-action="open" onClick={() => navigate(`/medical-review-requests/${latestReview._id}`)}
                     >
                       Review #{latestReview.display_id || latestReview._id}
                     </button>
@@ -707,7 +707,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                               <button
                                 type="button"
                                 className="booking-medical-inline-link"
-                                onClick={() => navigate(`/medical-review-requests/${review._id}`)}
+                                data-mrr-action="open" onClick={() => navigate(`/medical-review-requests/${review._id}`)}
                               >
                                 Review #{review.display_id || review._id}
                               </button>
@@ -744,7 +744,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                               variant="secondary"
                               size="sm"
                               type="button"
-                              onClick={() => navigate(`/medical-review-requests/${review._id}`)}
+                              data-mrr-action="open" onClick={() => navigate(`/medical-review-requests/${review._id}`)}
                             >
                               <Eye size={16} /> Review #{review.display_id || review._id}
                             </AppleButton>
@@ -754,7 +754,7 @@ const BookingMedicalUpload: React.FC<BookingMedicalUploadProps> = ({
                               size="sm"
                               type="button"
                               disabled={!selectedAdvisorId || !artifact._id || creatingReviewFor === artifact._id}
-                              onClick={() => createReviewRequest(artifact, section)}
+                              data-mrr-action="create" onClick={() => createReviewRequest(artifact, section)}
                             >
                               <Send size={16} /> {creatingReviewFor === artifact._id ? 'Creating...' : 'Create Review'}
                             </AppleButton>

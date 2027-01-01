@@ -6,6 +6,7 @@ import { ConfigProvider } from 'antd';
 import { appTheme } from './design/theme';
 import './design/tokens.css';
 import './design/system.css';
+import './design/medical-review-actions.css';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

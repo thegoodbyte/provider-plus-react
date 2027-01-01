@@ -1,0 +1,45 @@
+/* Only the action indicates whether a review exists. Decision badges retain
+   their own clinical colors. Keep text labels and keyboard focus visible. */
+#root [data-mrr-action="create"] {
+  --mrr-fill: #fcd34d;
+  --mrr-hover: #fbbf24;
+  --mrr-border: #d97706;
+  --mrr-ink: #512900;
+}
+
+#root [data-mrr-action="open"] {
+  --mrr-fill: #dbeafe;
+  --mrr-hover: #bfdbfe;
+  --mrr-border: #93c5fd;
+  --mrr-ink: #1e40af;
+}
+
+#root [data-mrr-action] {
+  background: var(--mrr-fill);
+  color: var(--mrr-ink);
+  border: 1px solid var(--mrr-border);
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#root [data-mrr-action]:not(.mrr-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 5px 9px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+#root [data-mrr-action]:hover:not(:disabled) {
+  background: var(--mrr-hover);
+  text-decoration: underline;
+}
+
+#root [data-mrr-action]:focus-visible {
+  outline: 3px solid #1e40af;
+  outline-offset: 2px;
+}

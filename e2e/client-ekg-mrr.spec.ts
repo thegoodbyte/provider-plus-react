@@ -85,6 +85,7 @@ for (const [index, width] of [1440, 390].entries())
       "href",
       "/admin/medical-review-requests/new?artifactId=" + row.ekgId,
     );
+    await expect(card.getByRole("link", { name: "Create MRR", exact: true })).toHaveCSS("background-color", "rgb(252, 211, 77)");
     for (const n of [1, 2, 3])
       await expect(
         card.getByText("synthetic-ekg-" + n + ".jpg", { exact: true }).first(),
@@ -150,6 +151,7 @@ for (const [index, width] of [1440, 390].entries())
       "href",
       "/admin/medical-review-requests/" + created[0]._id,
     );
+    await expect(card.getByRole("link", { name: "MRR #" + created[0].display_id, exact: true })).toHaveCSS("background-color", "rgb(219, 234, 254)");
     await expect(card).toContainText("not sent");
     await expect(
       card.getByRole("link", { name: "Create MRR", exact: true }),
